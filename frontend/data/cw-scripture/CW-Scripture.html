@@ -82,6 +82,7 @@
   <span class="pill" title="Connection to OBS"><span class="dot" id="obsDot"></span><span id="obsTxt">OBS: connecting…</span></span>
   <span class="pill"><span class="dot" id="micDot"></span><span id="micTxt">Microphone off</span></span>
   <span class="grow"></span>
+  <button id="addOverlay" class="gold" title="Adds the lower-thirds layer to the scene you are on" disabled>+ Add lower thirds to this scene</button>
   <button id="popOut" title="Open the overlay in a window (for testing without OBS)">Preview window</button>
 </header>
 
@@ -235,6 +236,10 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 let style = Object.assign({}, CW.DEFAULT_STYLE, load('cwStyle', {}));
 const cfg = Object.assign({ mode: 'auto', lang: 'en-GH', port: 4455, pass: '', version: 'KJV', oneByOne: true, follow: true, repeat: 45 }, load('cwCfg', {}));
 const saveCfg = () => save('cwCfg', cfg);
+// inside CW Studio the panel is opened with the built-in link's port and password in its address
+const urlQ = new URLSearchParams(location.search);
+const inStudio = urlQ.has('password');
+if (inStudio) { cfg.port = +urlQ.get('port') || 4466; cfg.pass = urlQ.get('password'); }
 
 /* ---------------- Bibles (loaded when first needed) ---------------- */
 const loading = {};
@@ -249,7 +254,8 @@ let bc = null; try { bc = new BroadcastChannel('cwscripture'); } catch (e) {}
 const link = CW.OBSLink({ port: cfg.port, password: cfg.pass });
 link.onState = (s, why) => {
   $('#obsDot').className = 'dot ' + (s === 'ok' ? 'ok' : s === 'error' ? 'bad' : 'warn');
-  $('#obsTxt').textContent = s === 'ok' ? 'Linked' : s === 'error' ? 'Link: ' + why : 'Ready';
+  $('#obsTxt').textContent = s === 'ok' ? (inStudio ? 'Linked to CW Studio' : 'OBS connected') : s === 'error' ? 'Link: ' + why : (inStudio ? 'Linking…' : 'OBS: not found — is OBS open?');
+  $('#addOverlay').disabled = s !== 'ok';
   if (s === 'ok') sendStyle();
 };
 link.onEvent = m => { if (m.type === 'hello') { sendStyle(); if (onAir) send({ type: 'show', data: onAir, style }); } };
@@ -505,9 +511,40 @@ setInterval(() => tickAutos(false), 1000);
 
 /* ---------------- settings ---------------- */
 $('#lang').value = cfg.lang; $('#lang').onchange = () => { cfg.lang = $('#lang').value; saveCfg(); if (listening) { rec.stop(); } };
-$('#port').value = cfg.port; $('#pass').value = cfg.pass; $('#repeat').value = cfg.repeat;
+$('#port').value = cfg.port; $('#pass').value = inStudio ? '••••••' : cfg.pass; if (inStudio) { $('#port').disabled = $('#pass').disabled = $('#reconnect').disabled = true; } $('#repeat').value = cfg.repeat;
 $('#repeat').onchange = () => { cfg.repeat = Math.max(5, +$('#repeat').value || 45); saveCfg(); };
 $('#reconnect').onclick = () => { cfg.port = +$('#port').value || 4455; cfg.pass = $('#pass').value; saveCfg(); link.reconnect({ port: cfg.port, password: cfg.pass }); };
+// one click: put the lower-thirds layer into the current scene
+function overlayUrl() {
+  const dir = decodeURIComponent(location.pathname).replace(/[^/]*$/, '');
+  return 'http://absolute' + encodeURI(dir) + 'overlay.html?port=' + cfg.port + '&password=' + encodeURIComponent(cfg.pass || '');
+}
+$('#addOverlay').onclick = async () => {
+  const b = $('#addOverlay'); b.disabled = true; const name = 'CW Lower Thirds';
+  try {
+    const sc = await link.request('GetCurrentProgramScene');
+    const scene = sc.responseData.currentProgramSceneName || sc.responseData.sceneName;
+    let made = false;
+    try {
+      await link.request('CreateInput', { sceneName: scene, inputName: name, inputKind: 'browser_source', sceneItemEnabled: true,
+        inputSettings: { is_local_file: false, url: overlayUrl(), width: 1920, height: 1080, shutdown: false, restart_when_active: false, reroute_audio: false, css: '' } });
+      made = true;
+    } catch (e) {
+      // it already exists (in another scene): show the same layer in this scene too
+      await link.request('SetInputSettings', { inputName: name, inputSettings: { url: overlayUrl(), is_local_file: false } }).catch(() => {});
+      await link.request('CreateSceneItem', { sceneName: scene, sourceName: name, sceneItemEnabled: true });
+    }
+    // keep it on top of the cameras
+    const items = await link.request('GetSceneItemList', { sceneName: scene });
+    const it = items.responseData.sceneItems.find(x => x.sourceName === name);
+    if (it) await link.request('SetSceneItemIndex', { sceneName: scene, sceneItemId: it.sceneItemId, sceneItemIndex: items.responseData.sceneItems.length - 1 }).catch(() => {});
+    flash('Lower thirds added to “' + scene + '”' + (made ? '' : ' (same layer as your other scenes)') + '.', true);
+  } catch (e) {
+    flash('Could not add it: ' + ((e && e.requestStatus && e.requestStatus.comment) || 'unknown problem') + '. In CW Studio, check Tools → WebSocket Server Settings is switched on.', false);
+  }
+  b.disabled = !link.ok;
+};
+function flash(t, ok) { const m = $('#micMsg'); m.className = 'msg show ' + (ok ? 'ok' : 'bad'); m.textContent = t; clearTimeout(window.flashT); window.flashT = setTimeout(() => { m.className = 'msg'; }, 9000); }
 $('#popOut').onclick = () => window.open('overlay.html', 'cwOverlay', 'width=960,height=560');
 
 /* ---------------- start ---------------- */

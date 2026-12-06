@@ -28,6 +28,8 @@
 
 #include <algorithm>
 #include <fstream>
+#include <filesystem>
+#include <QRandomGenerator>
 
 extern bool restart;
 
@@ -82,8 +84,57 @@ void PluginManager::postLoad()
 	linkUnloadedModules_();
 }
 
+// CW Studio: switch on CW Studio's built-in remote link (obs-websocket) with its own
+// port and a random password, so the CW Scripture panel and the on-screen lower
+// thirds can talk to each other with no set-up. Port 4466 so it never clashes with
+// a normal OBS (4455) open on the same computer. Existing choices are kept.
+static void CWEnsureLinkConfig()
+{
+	char path[512];
+	if (GetAppConfigPath(path, sizeof(path), "cw-studio/plugin_config/obs-websocket/config.json") <= 0)
+		return;
+	nlohmann::json cfg = nlohmann::json::object();
+	{
+		std::ifstream in(std::filesystem::u8path(path));
+		if (in.good()) {
+			try {
+				in >> cfg;
+			} catch (...) {
+				cfg = nlohmann::json::object();
+			}
+		}
+	}
+	bool changed = false;
+	if (!cfg.contains("server_password") || !cfg["server_password"].is_string() ||
+	    cfg["server_password"].get<std::string>().empty()) {
+		static const char chars[] = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+		std::string pw;
+		for (int i = 0; i < 20; i++)
+			pw += chars[QRandomGenerator::system()->bounded((int)sizeof(chars) - 1)];
+		cfg["server_password"] = pw;
+		cfg["auth_required"] = true;
+		changed = true;
+	}
+	if (!cfg.contains("cw_link_set")) {
+		cfg["first_load"] = false;
+		cfg["server_enabled"] = true;
+		cfg["server_port"] = 4466;
+		cfg["alerts_enabled"] = false;
+		cfg["auth_required"] = true;
+		cfg["cw_link_set"] = true;
+		changed = true;
+	}
+	if (!changed)
+		return;
+	std::error_code ec;
+	std::filesystem::create_directories(std::filesystem::u8path(path).parent_path(), ec);
+	std::ofstream out(std::filesystem::u8path(path), std::ios::trunc);
+	out << cfg.dump(4);
+}
+
 void PluginManager::loadAllPlugins(bool usePortableMode)
 {
+	CWEnsureLinkConfig();
 	preLoad();
 	bool coreModuleLoadSuccess = obs_load_core_modules();
 

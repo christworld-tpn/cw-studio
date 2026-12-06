@@ -27,6 +27,7 @@
 #include <qt-wrappers.hpp>
 
 #include <QDir>
+#include <QFile>
 
 using namespace json11;
 #endif
@@ -48,16 +49,32 @@ void OBSBasic::ClearExtraBrowserDocks()
 	extraBrowserDocks.clear();
 }
 
-// CW Studio: the panel's address. Local files must go through the browser's own
-// "http://absolute/" address (as the Browser source does), or the panel stays blank.
-// It also lets the panel and the on-screen overlay share storage, so they can talk.
+// CW Studio: the panel's address (a full path, plus the built-in link's port and password).
 static QString CWScriptureDockUrl()
 {
 	std::string path;
 	if (!GetDataFilePath("cw-scripture/CW-Scripture.html", path))
 		return QString();
-	QString p = QDir::fromNativeSeparators(QDir(QString::fromStdString(path)).absolutePath());
-	return "http://absolute/" + QString::fromUtf8(QUrl::toPercentEncoding(p, "/:"));
+	// Docks have their own browser storage, so the panel is opened as an ordinary file
+	// and talks to the lower thirds through CW Studio's built-in link instead.
+	QString url = QUrl::fromLocalFile(QDir(QString::fromStdString(path)).absolutePath()).toString();
+
+	char cfgPath[512];
+	if (GetAppConfigPath(cfgPath, sizeof(cfgPath), "cw-studio/plugin_config/obs-websocket/config.json") > 0) {
+		QFile f(QString::fromUtf8(cfgPath));
+		if (f.open(QIODevice::ReadOnly)) {
+			std::string err;
+			Json cfg = Json::parse(f.readAll().toStdString(), err);
+			if (err.empty()) {
+				int port = cfg["server_port"].int_value();
+				std::string pw = cfg["server_password"].string_value();
+				url += QString("?port=%1&password=%2")
+					       .arg(port ? port : 4466)
+					       .arg(QString::fromUtf8(QUrl::toPercentEncoding(QString::fromStdString(pw))));
+			}
+		}
+	}
+	return url;
 }
 
 // CW Studio: the first time CW Studio opens, add the CW Scripture panel as a dock.

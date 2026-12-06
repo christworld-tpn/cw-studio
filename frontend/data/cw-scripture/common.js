@@ -247,6 +247,7 @@
           }
           ws.send(JSON.stringify({ op: 1, d: ident }));
         } else if (m.op === 2) { tries = 0; state('ok'); }
+        else if (m.op === 7 && m.d && pending[m.d.requestId]) { const p = pending[m.d.requestId]; delete pending[m.d.requestId]; (m.d.requestStatus && m.d.requestStatus.result ? p.ok : p.no)(m.d); }
         else if (m.op === 5 && m.d.eventType === 'CustomEvent' && m.d.eventData && m.d.eventData.app === 'cwscripture') { self.onEvent && self.onEvent(m.d.eventData); }
       };
       ws.onclose = ev => {
@@ -259,6 +260,14 @@
     }
     function retry() { tries++; setTimeout(() => { if (!closedByUs) connect(); }, Math.min(10000, 1000 * tries)); }
     self.send = data => { if (!ws || ws.readyState !== 1 || !self.ok) return false; ws.send(JSON.stringify({ op: 6, d: { requestType: 'BroadcastCustomEvent', requestId: 'cw' + (++reqId), requestData: { eventData: Object.assign({ app: 'cwscripture' }, data) } } })); return true; };
+    const pending = {};
+    // ask CW Studio to do something (e.g. add a source) and wait for the answer
+    self.request = (type, data) => new Promise((ok, no) => {
+      if (!ws || ws.readyState !== 1 || !self.ok) return no({ requestStatus: { comment: 'Not linked to CW Studio yet.' } });
+      const id = 'cwr' + (++reqId); pending[id] = { ok, no };
+      ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: data || {} } }));
+      setTimeout(() => { if (pending[id]) { delete pending[id]; no({ requestStatus: { comment: 'No answer from CW Studio.' } }); } }, 8000);
+    });
     self.close = () => { closedByUs = true; ws && ws.close(); };
     self.reconnect = o => { Object.assign(opts, o || {}); self.close(); setTimeout(connect, 200); };
     connect();
