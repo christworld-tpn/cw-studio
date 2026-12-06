@@ -48,17 +48,27 @@ void OBSBasic::ClearExtraBrowserDocks()
 	extraBrowserDocks.clear();
 }
 
+// CW Studio: the panel's address. Local files must go through the browser's own
+// "http://absolute/" address (as the Browser source does), or the panel stays blank.
+// It also lets the panel and the on-screen overlay share storage, so they can talk.
+static QString CWScriptureDockUrl()
+{
+	std::string path;
+	if (!GetDataFilePath("cw-scripture/CW-Scripture.html", path))
+		return QString();
+	QString p = QDir::fromNativeSeparators(QDir(QString::fromStdString(path)).absolutePath());
+	return "http://absolute/" + QString::fromUtf8(QUrl::toPercentEncoding(p, "/:"));
+}
+
 // CW Studio: the first time CW Studio opens, add the CW Scripture panel as a dock.
 void OBSBasic::AddCWScriptureDockOnce()
 {
 	if (config_get_bool(App()->GetUserConfig(), "CWStudio", "ScriptureDockAdded"))
 		return;
 
-	std::string path;
-	if (!GetDataFilePath("cw-scripture/CW-Scripture.html", path))
+	QString url = CWScriptureDockUrl();
+	if (url.isEmpty())
 		return;
-
-	QString url = QUrl::fromLocalFile(QString::fromStdString(path)).toString();
 	AddExtraBrowserDock("CW Scripture", url, "", true);
 	config_set_bool(App()->GetUserConfig(), "CWStudio", "ScriptureDockAdded", true);
 	SaveExtraBrowserDocks();
@@ -84,6 +94,13 @@ void OBSBasic::LoadExtraBrowserDocks()
 		std::string title = item["title"].string_value();
 		std::string url = item["url"].string_value();
 		std::string uuid = item["uuid"].string_value();
+
+		// CW Studio 1.0 test builds saved the panel with a file:// address that shows blank
+		if (url.find("cw-scripture/CW-Scripture.html") != std::string::npos) {
+			QString fixed = CWScriptureDockUrl();
+			if (!fixed.isEmpty())
+				url = QT_TO_UTF8(fixed);
+		}
 
 		AddExtraBrowserDock(title.c_str(), url.c_str(), uuid.c_str(), false);
 	}
