@@ -1,0 +1,37 @@
+/* CW Studio — Deep Emerald & Gold (design C). A variant of OBS's Yami theme. */
+
+@OBSThemeMeta {
+    name: 'CW Deep Emerald & Gold';
+    id: 'org.thepriestnation.CW.Deep_Emerald_Gold';
+    extends: 'com.obsproject.Yami';
+    author: 'The PriestNation';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    --blue1: #F0D890;
+    --blue2: #E2BF6A;
+    --blue3: #D8A848;
+    --blue4: #B88A30;
+    --blue5: #8E6820;
+    --blue6: #3A2C12;
+    --grey1: #425851;
+    --grey2: #334D44;
+    --grey3: #27453A;
+    --grey4: #1C3C31;
+    --grey5: #112E24;
+    --grey6: #0D241C;
+    --grey7: #081A14;
+    --grey8: #04100C;
+
+    --bg_window: var(--grey7);
+    --bg_base: var(--grey6);
+    --bg_preview: var(--grey8);
+
+    --primary: var(--blue3);
+    --primary_light: var(--blue2);
+    --primary_lighter: var(--blue1);
+    --primary_dark: var(--blue4);
+    --primary_darker: var(--blue5);
+    --highlight_color: var(--blue2);
+}

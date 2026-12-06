@@ -58,6 +58,7 @@
 #include <qt-wrappers.hpp>
 
 #include <QActionGroup>
+#include <algorithm>
 #include <QThread>
 #include <QWidgetAction>
 
@@ -137,6 +138,39 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	api = InitializeAPIInterface(this);
 
 	ui->setupUi(this);
+
+	// CW Studio: a "Design" menu to change the whole look with one click
+	{
+		QMenu *designMenu = new QMenu(QStringLiteral("Design"), this);
+		ui->menubar->insertMenu(ui->menuTools->menuAction(), designMenu);
+		connect(designMenu, &QMenu::aboutToShow, designMenu, [designMenu]() {
+			designMenu->clear();
+			OBSTheme *current = App()->GetTheme();
+			QList<OBSTheme> themes = App()->GetThemes();
+			std::sort(themes.begin(), themes.end(),
+				  [](const OBSTheme &a, const OBSTheme &b) { return a.name < b.name; });
+			for (const OBSTheme &t : themes) {
+				if (!t.id.startsWith("org.thepriestnation.CW."))
+					continue;
+				QString label = t.name;
+				if (label.startsWith("CW "))
+					label = label.mid(3);
+				QAction *act = designMenu->addAction(label);
+				act->setCheckable(true);
+				act->setChecked(current && current->id == t.id);
+				QString id = t.id;
+				QObject::connect(act, &QAction::triggered, designMenu, [id]() {
+					if (App()->SetTheme(id))
+						config_set_string(App()->GetUserConfig(), "Appearance", "Theme",
+								  QT_TO_UTF8(id));
+				});
+			}
+			designMenu->addSeparator();
+			QAction *more = designMenu->addAction(QStringLiteral("More looks and settings..."));
+			QObject::connect(more, &QAction::triggered, designMenu,
+					 []() { OBSBasic::Get()->on_action_Settings_triggered(); });
+		});
+	}
 	ui->previewDisabledWidget->setVisible(false);
 
 	/* Set up streaming connections */

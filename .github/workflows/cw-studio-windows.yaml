@@ -51,9 +51,26 @@ jobs:
           $zip = Get-ChildItem -Path build_x64 -Filter "obs-studio-*-windows-x64.zip" | Select-Object -First 1
           Rename-Item -Path $zip.FullName -NewName "CW-Studio-Windows-x64.zip"
 
-      - name: Upload the download
+      - name: Make the CW Studio installer
+        run: |
+          Expand-Archive -Path build_x64/CW-Studio-Windows-x64.zip -DestinationPath stage
+          $src = (Resolve-Path stage).Path
+          if (-not (Test-Path "$src/bin")) { $src = (Get-ChildItem stage -Directory | Select-Object -First 1).FullName }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DSourceDir=$src" "/DAppVersion=1.0.${{ github.run_number }}" cw-installer/cw-studio.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
+
+      - name: Upload the installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: CW-Studio-Windows-x64
+          name: CW-Studio-Setup
+          path: ${{ github.workspace }}/installer-out/CW-Studio-Setup.exe
+          retention-days: 30
+
+      - name: Upload the portable version
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: CW-Studio-Windows-x64-portable
           path: ${{ github.workspace }}/build_x64/CW-Studio-Windows-x64.zip
           retention-days: 30
