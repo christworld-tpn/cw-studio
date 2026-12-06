@@ -1,0 +1,54 @@
+name: CW Studio for Windows
+run-name: CW Studio Windows build (${{ github.ref_name }})
+on:
+  push:
+    branches:
+      - master
+      - 'claude/**'
+      - 'cw/**'
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cw-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    name: Build CW Studio (Windows 64-bit)
+    runs-on: windows-2025-vs2026
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      # Version numbers come from git tags; the copy we work from has none, so fetch OBS's own tags
+      - name: Get version tags
+        run: |
+          git remote add upstream https://github.com/obsproject/obs-studio.git
+          git fetch upstream --tags --no-recurse-submodules -q
+
+      - name: Build CW Studio
+        uses: ./.github/actions/build-obs
+        with:
+          target: x64
+          config: RelWithDebInfo
+
+      - name: Package CW Studio
+        uses: ./.github/actions/package-obs
+        with:
+          target: x64
+          config: RelWithDebInfo
+          package: true
+
+      - name: Upload the download
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: CW-Studio-Windows-x64
+          path: ${{ github.workspace }}/build_x64/obs-studio-*-windows-x64.zip
+          retention-days: 30

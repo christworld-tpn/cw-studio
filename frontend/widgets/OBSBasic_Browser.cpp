@@ -22,6 +22,8 @@
 #include <docks/BrowserDock.hpp>
 
 #include <json11.hpp>
+#include <utility/platform.hpp>
+#include <QUrl>
 #include <qt-wrappers.hpp>
 
 #include <QDir>
@@ -46,13 +48,30 @@ void OBSBasic::ClearExtraBrowserDocks()
 	extraBrowserDocks.clear();
 }
 
+// CW Studio: the first time CW Studio opens, add the CW Scripture panel as a dock.
+void OBSBasic::AddCWScriptureDockOnce()
+{
+	if (config_get_bool(App()->GetUserConfig(), "CWStudio", "ScriptureDockAdded"))
+		return;
+
+	std::string path;
+	if (!GetDataFilePath("cw-scripture/CW-Scripture.html", path))
+		return;
+
+	QString url = QUrl::fromLocalFile(QString::fromStdString(path)).toString();
+	AddExtraBrowserDock("CW Scripture", url, "", true);
+	config_set_bool(App()->GetUserConfig(), "CWStudio", "ScriptureDockAdded", true);
+	SaveExtraBrowserDocks();
+}
+
 void OBSBasic::LoadExtraBrowserDocks()
 {
 	const char *jsonStr = config_get_string(App()->GetUserConfig(), "BasicWindow", "ExtraBrowserDocks");
 
 	std::string err;
-	Json json = Json::parse(jsonStr, err);
+	Json json = Json::parse(jsonStr ? jsonStr : "", err);
 	if (!err.empty()) {
+		AddCWScriptureDockOnce();
 		return;
 	}
 
@@ -68,6 +87,8 @@ void OBSBasic::LoadExtraBrowserDocks()
 
 		AddExtraBrowserDock(title.c_str(), url.c_str(), uuid.c_str(), false);
 	}
+
+	AddCWScriptureDockOnce();
 }
 
 void OBSBasic::SaveExtraBrowserDocks()

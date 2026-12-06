@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CW Scripture — Control</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --line:#2a313c; --text:#e6edf3; --muted:#8b949e; --gold:#d4a72c; --red:#e5484d; --green:#2ea043; --blue:#2f81f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, Arial, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: #0a0d12; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
+  header h1 b { color: var(--gold); }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #555; }
+  .dot.ok { background: var(--green); } .dot.warn { background: var(--gold); } .dot.bad { background: var(--red); }
+  .grow { flex: 1; }
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 16px; padding: 16px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { background: #21262d; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+  button:hover { border-color: #444c56; }
+  button.gold { background: var(--gold); color: #111; border-color: var(--gold); font-weight: 700; }
+  button.red { background: #3b1219; border-color: #6e2129; color: #ffb3b8; }
+  button.big { padding: 12px 18px; font-size: 16px; font-weight: 700; }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=text], input[type=password], input[type=number], select, textarea { background: #0d1117; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%; }
+  textarea { resize: vertical; min-height: 110px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row > * { flex: 1; }
+  .row > .no { flex: 0 0 auto; }
+  #mic { width: 100%; padding: 16px; font-size: 18px; font-weight: 800; border-radius: 14px; }
+  #mic.on { background: #3b1219; border-color: var(--red); color: #ffd0d3; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(229,72,77,.15); } }
+  #heard { min-height: 70px; max-height: 130px; overflow: auto; background: #0d1117; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 10px; font-size: 14px; }
+  #heard .i { color: var(--muted); }
+  #heard mark { background: rgba(212,167,44,.25); color: #ffe08a; border-radius: 4px; padding: 0 2px; }
+  .seg { display: flex; background: #0d1117; border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; padding: 7px 8px; font-size: 13px; }
+  .seg button.on { background: #30363d; color: #fff; font-weight: 700; }
+  #found { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow: auto; }
+  .hit { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #0d1117; }
+  .hit b { flex: 1; line-height: 1.2; }
+  .hit small { font-size: 11px; }
+  .hit small { color: var(--muted); }
+  .hit.live { border-color: var(--gold); }
+  .empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
+  #previewWrap { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; border: 1px solid var(--line);
+    background: linear-gradient(135deg,#2b3440,#11161d); }
+  #previewWrap::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(#ffffff08 0% 25%, transparent 0% 50%) 0 0/28px 28px; }
+  #preview { position: absolute; inset: 0; }
+  #air { position: absolute; top: 10px; right: 10px; z-index: 2; font: 800 12px Arial; letter-spacing: .1em; padding: 5px 9px; border-radius: 6px; background: #000a; color: #aaa; }
+  #air.on { background: var(--red); color: #fff; }
+  .pager { display: flex; align-items: center; gap: 8px; }
+  .pager span { color: var(--muted); font-size: 13px; min-width: 120px; text-align: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 14px; }
+  .chk { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--text); font-size: 14px; }
+  .chk input { width: 18px; height: 18px; }
+  input[type=color] { width: 100%; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: #0d1117; padding: 3px; }
+  input[type=range] { width: 100%; }
+  .themes { display: flex; gap: 8px; flex-wrap: wrap; }
+  .themes button { width: 46px; height: 32px; padding: 0; border-radius: 8px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+  .msg { padding: 8px 10px; border-radius: 10px; font-size: 13.5px; margin-top: 8px; display: none; }
+  .msg.show { display: block; } .msg.bad { background: #3b1219; color: #ffb3b8; } .msg.ok { background: #12301b; color: #9be9a8; }
+  kbd { background: #21262d; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>CW</b> Scripture</h1>
+  <span class="pill" title="Connection to OBS"><span class="dot" id="obsDot"></span><span id="obsTxt">OBS: connecting…</span></span>
+  <span class="pill"><span class="dot" id="micDot"></span><span id="micTxt">Microphone off</span></span>
+  <span class="grow"></span>
+  <button id="popOut" title="Open the overlay in a window (for testing without OBS)">Preview window</button>
+</header>
+
+<main>
+<!-- ============ LEFT: listening, found references, search ============ -->
+<section>
+  <div class="card">
+    <button id="mic">🎙️ Start listening</button>
+    <div class="row" style="margin-top:10px">
+      <div><label>When a scripture is heard</label>
+        <div class="seg" id="mode"><button data-v="auto">Show at once</button><button data-v="ask">Ask me first</button></div></div>
+    </div>
+    <div id="heard"><span class="i">What the microphone hears will appear here.</span></div>
+    <div class="msg" id="micMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Scriptures heard</h2>
+    <div id="found"><div class="empty">None yet.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Find a scripture</h2>
+    <div class="row"><input type="text" id="search" placeholder="e.g. John 3:16, Ps 23 1-3, 1 Cor 13:4"><button class="no gold" id="go">Load</button></div>
+    <div class="msg" id="searchMsg"></div>
+  </div>
+</section>
+
+<!-- ============ RIGHT: on-screen editor, preview, look ============ -->
+<section>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <h2 class="no" style="margin:0">On screen</h2><span class="grow"></span>
+      <select id="version" class="no" style="width:auto"></select>
+    </div>
+    <div id="previewWrap"><div id="air">OFF AIR</div><div id="preview"></div></div>
+    <div class="row" style="margin-top:12px">
+      <div class="pager no"><button id="prev" title="Previous verse (←)">◀</button><span id="pageTxt">—</span><button id="next" title="Next verse (→)">▶</button></div>
+      <span class="grow"></span>
+      <button class="no red big" id="hide" title="Esc">Hide</button>
+      <button class="no gold big" id="show" title="Enter">Show on screen</button>
+    </div>
+    <div class="grid2" style="margin-top:6px">
+      <div><label>Title (reference)</label><input type="text" id="edRef"></div>
+      <div><label>Small label after the title</label><input type="text" id="edVer"></div>
+    </div>
+    <label>Text — you can edit it; press <b>Show on screen</b> to update</label>
+    <textarea id="edText"></textarea>
+    <div class="row">
+      <label class="chk no"><input type="checkbox" id="oneByOne"> One verse at a time</label>
+      <label class="chk no"><input type="checkbox" id="follow"> Follow "verse 17" said later</label>
+    </div>
+    <div class="hint">Keys: <kbd>Enter</kbd> show · <kbd>Esc</kbd> hide · <kbd>←</kbd> <kbd>→</kbd> previous / next verse (when not typing)</div>
+  </div>
+
+  <div class="card">
+    <details id="lookBox" open><summary>Look of the lower third</summary>
+      <label>Ready-made looks</label>
+      <div class="themes" id="themes"></div>
+      <div class="grid3">
+        <div><label>Position</label><select data-k="position"><option value="bottom">Bottom</option><option value="top">Top</option><option value="center">Middle</option></select></div>
+        <div><label>Text alignment</label><select data-k="align"><option value="left">Left</option><option value="center">Centre</option></select></div>
+        <div><label>Animation</label><select data-k="anim"><option value="slide">Slide</option><option value="fade">Fade</option></select></div>
+      </div>
+      <div class="grid3">
+        <div><label>Width: <span data-out="width"></span>%</label><input type="range" min="40" max="100" data-k="width"></div>
+        <div><label>Distance from edge: <span data-out="offsetY"></span>%</label><input type="range" min="0" max="30" data-k="offsetY"></div>
+        <div><label>Corner rounding: <span data-out="radius"></span></label><input type="range" min="0" max="40" data-k="radius"></div>
+      </div>
+      <div class="grid3">
+        <div><label>Verse text size: <span data-out="textSize"></span></label><input type="range" min="20" max="72" data-k="textSize"></div>
+        <div><label>Title size: <span data-out="refSize"></span></label><input type="range" min="16" max="64" data-k="refSize"></div>
+        <div><label>Most lines: <span data-out="maxLines"></span></label><input type="range" min="1" max="8" data-k="maxLines"></div>
+      </div>
+      <div class="grid3">
+        <div><label>Verse text font</label><select data-k="font">
+          <option value="'Segoe UI', Arial, sans-serif">Clean (Segoe)</option><option value="Georgia, 'Times New Roman', serif">Classic (Georgia)</option>
+          <option value="'Trebuchet MS', Arial, sans-serif">Friendly (Trebuchet)</option><option value="Verdana, Arial, sans-serif">Wide (Verdana)</option>
+          <option value="'Palatino Linotype', Palatino, serif">Elegant (Palatino)</option><option value="Arial Black, Arial, sans-serif">Bold (Arial Black)</option></select></div>
+        <div><label>Title font</label><select data-k="refFont">
+          <option value="Georgia, 'Times New Roman', serif">Classic (Georgia)</option><option value="'Segoe UI', Arial, sans-serif">Clean (Segoe)</option>
+          <option value="'Palatino Linotype', Palatino, serif">Elegant (Palatino)</option><option value="Impact, 'Arial Black', sans-serif">Strong (Impact)</option>
+          <option value="'Trebuchet MS', Arial, sans-serif">Friendly (Trebuchet)</option></select></div>
+        <div><label>Hide by itself after (seconds, 0 = stay)</label><input type="number" min="0" max="600" data-k="autoHide"></div>
+      </div>
+      <div class="grid3">
+        <div><label>Box colour</label><input type="color" data-k="bg"></div>
+        <div><label>Box see-through: <span data-out="bgOpacity"></span>%</label><input type="range" min="0" max="100" data-k="bgOpacity"></div>
+        <div><label>Accent bar</label><input type="color" data-k="accent"></div>
+      </div>
+      <div class="grid3">
+        <div><label>Verse text colour</label><input type="color" data-k="textColor"></div>
+        <div><label>Title colour</label><input type="color" data-k="refColor"></div>
+        <div><label>Logo size: <span data-out="logoSize"></span></label><input type="range" min="30" max="160" data-k="logoSize"></div>
+      </div>
+      <div class="row">
+        <label class="chk no"><input type="checkbox" data-k="showVersion"> Show Bible version</label>
+        <label class="chk no"><input type="checkbox" data-k="verseNums"> Verse numbers</label>
+        <label class="chk no"><input type="checkbox" data-k="upperRef"> Capital-letter title</label>
+        <label class="chk no"><input type="checkbox" data-k="shadow"> Shadow</label>
+      </div>
+      <div class="row">
+        <div><label>Logo (PNG with clear background works best)</label><input type="file" id="logoFile" accept="image/*"></div>
+        <button class="no" id="logoClear" style="margin-top:22px">Remove logo</button>
+        <button class="no" id="resetLook" style="margin-top:22px">Reset look</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <details><summary>Settings</summary>
+      <div class="grid3">
+        <div><label>Speech language</label><select id="lang">
+          <option value="en-GH">English (Ghana)</option><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option>
+          <option value="en-US">English (US)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option></select></div>
+        <div><label>OBS WebSocket port</label><input type="number" id="port" value="4455"></div>
+        <div><label>OBS WebSocket password</label><input type="password" id="pass" autocomplete="off"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="no" id="reconnect">Connect to OBS again</button><span class="hint">Find these in OBS: <b>Tools → WebSocket Server Settings</b>.</span></div>
+      <label>Ignore the same scripture if heard again within (seconds)</label><input type="number" id="repeat" min="5" max="600" value="45">
+    </details>
+  </div>
+</section>
+</main>
+
+<script src="common.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const VERSIONS = { KJV: 'King James Version', WEB: 'World English Bible', BBE: 'Bible in Basic English' };
+
+/* ---------------- saved settings ---------------- */
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let style = Object.assign({}, CW.DEFAULT_STYLE, load('cwStyle', {}));
+const cfg = Object.assign({ mode: 'auto', lang: 'en-GH', port: 4455, pass: '', version: 'KJV', oneByOne: true, follow: true, repeat: 45 }, load('cwCfg', {}));
+const saveCfg = () => save('cwCfg', cfg);
+
+/* ---------------- Bibles (loaded when first needed) ---------------- */
+const loading = {};
+function getBible(v) {
+  if (window.BIBLES && BIBLES[v]) return Promise.resolve(BIBLES[v]);
+  if (!loading[v]) loading[v] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'bibles/' + v + '.js'; s.onload = () => ok(BIBLES[v]); s.onerror = () => no(new Error('Could not open bibles/' + v + '.js')); document.head.appendChild(s); });
+  return loading[v];
+}
+
+/* ---------------- talking to OBS and the preview window ---------------- */
+let bc = null; try { bc = new BroadcastChannel('cwscripture'); } catch (e) {}
+const link = CW.OBSLink({ port: cfg.port, password: cfg.pass });
+link.onState = (s, why) => {
+  $('#obsDot').className = 'dot ' + (s === 'ok' ? 'ok' : s === 'error' ? 'bad' : 'warn');
+  $('#obsTxt').textContent = s === 'ok' ? 'Linked' : s === 'error' ? 'Link: ' + why : 'Ready';
+  if (s === 'ok') sendStyle();
+};
+link.onEvent = m => { if (m.type === 'hello') { sendStyle(); if (onAir) send({ type: 'show', data: onAir, style }); } };
+if (bc) bc.onmessage = e => { if (e.data && e.data.type === 'hello') { bc.postMessage({ type: 'style', style }); if (onAir) bc.postMessage({ type: 'show', data: onAir, style }); } };
+// inside CW Studio the panel and the on-screen overlay share storage, so a note left there reaches it at once
+function send(m) { link.send(m); if (bc) bc.postMessage(m); try { localStorage.setItem('cwMsg', JSON.stringify(Object.assign({ t: Date.now() + Math.random() }, m))); } catch (e) {} }
+window.addEventListener('storage', e => { if (e.key !== 'cwMsg' || !e.newValue) return; let m; try { m = JSON.parse(e.newValue); } catch (x) { return; } if (m.type === 'hello') { sendStyle(); if (onAir) send({ type: 'show', data: onAir, style }); } });
+let styleT = 0; function sendStyle() { clearTimeout(styleT); styleT = setTimeout(() => send({ type: 'style', style }), 120); }
+
+/* ---------------- what is loaded / on air ---------------- */
+let cur = null;      // {r, version, verses:[{n,text}], page, edits:{}}
+let onAir = null;    // what OBS shows now
+let ctx = null;      // last book/chapter heard, for "verse 17"
+function pageData() {
+  if (!cur) return { ref: $('#edRef').value, version: $('#edVer').value, text: $('#edText').value };
+  const vs = cur.verses, one = cfg.oneByOne && vs.length > 1;
+  const r = cur.r, book = CW.BOOKS[r.book];
+  const ref = one ? book + ' ' + r.chapter + ':' + vs[cur.page].n : cur.label;
+  const text = one ? vs[cur.page].text : vs.length > 1 ? vs.map(v => '[' + v.n + '] ' + v.text).join(' ') : vs[0].text;
+  return { ref, version: cur.version, text };
+}
+function fillEditor() {
+  const d = pageData(), key = cur ? (cfg.oneByOne ? cur.page : 'all') : 'x';
+  const ed = cur && cur.edits[key];
+  $('#edRef').value = ed ? ed.ref : d.ref; $('#edVer').value = ed ? ed.version : d.version; $('#edText').value = ed ? ed.text : d.text;
+  const many = cur && cur.verses.length > 1 && cfg.oneByOne;
+  $('#prev').disabled = !many || cur.page === 0; $('#next').disabled = !many || cur.page >= cur.verses.length - 1;
+  $('#pageTxt').textContent = !cur ? '—' : many ? 'verse ' + (cur.page + 1) + ' of ' + cur.verses.length : cur.label;
+  drawPreview();
+}
+function editorData() { return { ref: $('#edRef').value.trim(), version: $('#edVer').value.trim(), text: $('#edText').value.trim() }; }
+function drawPreview() {
+  const d = editorData(); CW.renderLT($('#preview'), d, style);
+  const same = onAir && onAir.ref === d.ref && onAir.text === d.text && onAir.version === d.version;
+  $('#air').className = same ? 'on' : '';
+  $('#air').textContent = same ? 'ON AIR' : onAir ? 'READY — on screen now: ' + (onAir.ref || 'text') : 'READY — not on screen';
+}
+['#edRef', '#edVer', '#edText'].forEach(s => $(s).addEventListener('input', () => {
+  if (cur) cur.edits[cfg.oneByOne ? cur.page : 'all'] = editorData();
+  drawPreview();
+}));
+async function loadRef(r, how) {
+  let bible; try { bible = await getBible(cfg.version); } catch (e) { return { ok: false, why: e.message }; }
+  const res = CW.lookup(bible, r); if (!res.ok) return res;
+  cur = { r, version: cfg.version, verses: res.verses, label: res.label, page: 0, edits: {} };
+  ctx = { book: r.book, chapter: r.chapter };
+  fillEditor(); markFound();
+  if (how === 'show') showNow();
+  return res;
+}
+function showNow() {
+  const d = editorData(); if (!d.text && !d.ref) return;
+  onAir = d; send({ type: 'show', data: d, style }); drawPreview(); markFound();
+  clearTimeout(window.airT); if (+style.autoHide > 0) window.airT = setTimeout(() => { onAir = null; drawPreview(); markFound(); }, style.autoHide * 1000);
+}
+function hideNow() { onAir = null; send({ type: 'hide' }); drawPreview(); markFound(); }
+function page(d) {
+  if (!cur || !cfg.oneByOne) return; const p = cur.page + d; if (p < 0 || p >= cur.verses.length) return;
+  cur.page = p; fillEditor(); if (onAir) showNow();
+}
+$('#show').onclick = showNow; $('#hide').onclick = hideNow; $('#prev').onclick = () => page(-1); $('#next').onclick = () => page(1);
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if (e.key === 'Escape') { hideNow(); e.preventDefault(); }
+  else if (e.key === 'Enter' && (!typing || (e.ctrlKey && document.activeElement.id === 'edText'))) { showNow(); e.preventDefault(); }
+  else if (!typing && e.key === 'ArrowRight') page(1);
+  else if (!typing && e.key === 'ArrowLeft') page(-1);
+});
+
+/* ---------------- version list ---------------- */
+Object.entries(VERSIONS).forEach(([k, n]) => $('#version').insertAdjacentHTML('beforeend', '<option value="' + k + '">' + k + ' — ' + n + '</option>'));
+$('#version').value = cfg.version;
+$('#version').onchange = async () => { cfg.version = $('#version').value; saveCfg(); if (cur) { const p = cur.page; await loadRef(cur.r); cur.page = Math.min(p, cur.verses.length - 1); fillEditor(); if (onAir) showNow(); } };
+$('#oneByOne').checked = cfg.oneByOne; $('#oneByOne').onchange = () => { cfg.oneByOne = $('#oneByOne').checked; saveCfg(); if (cur) cur.page = 0; fillEditor(); };
+$('#follow').checked = cfg.follow; $('#follow').onchange = () => { cfg.follow = $('#follow').checked; saveCfg(); };
+
+/* ---------------- scriptures heard ---------------- */
+const found = []; // {r, label, at}
+function markFound() {
+  const box = $('#found');
+  if (!found.length) { box.innerHTML = '<div class="empty">None yet.</div>'; return; }
+  box.innerHTML = found.slice().reverse().map((f, i) => {
+    const idx = found.length - 1 - i, live = onAir && cur && cur.label === f.label;
+    return '<div class="hit' + (live ? ' live' : '') + '"><b>' + f.label + '</b><small>' + new Date(f.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</small>' +
+      '<button data-load="' + idx + '">Load</button><button class="gold" data-show="' + idx + '">Show</button></div>';
+  }).join('');
+}
+$('#found').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = found[+(b.dataset.load ?? b.dataset.show)]; if (f) loadRef(f.r, b.dataset.show != null ? 'show' : ''); };
+const lastSeen = new Map();
+function heardRef(r) {
+  if (!r.strong) { ctx = { book: r.book, chapter: r.chapter }; return; } // "Psalm 23" alone: remember it for a following "verse 1"
+  if (r.follow && !cfg.follow) return;
+  const label = CW.refLabel(r), now = Date.now();
+  if (now - (lastSeen.get(label) || 0) < cfg.repeat * 1000) return;
+  lastSeen.set(label, now);
+  ctx = { book: r.book, chapter: r.chapter };
+  found.push({ r, label, at: now }); if (found.length > 60) found.shift();
+  markFound();
+  if (cfg.mode === 'auto') loadRef(r, 'show'); else beep();
+}
+function beep() { try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = .05; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .12); } catch (e) {} }
+
+/* ---------------- search box ---------------- */
+async function doSearch() {
+  const s = $('#search').value.trim(); if (!s) return;
+  const r = CW.parseTyped(s), m = $('#searchMsg');
+  if (!r || !r.verse) { m.className = 'msg show bad'; m.textContent = 'Type a book, chapter and verse, e.g. John 3:16'; return; }
+  const res = await loadRef(r);
+  m.className = 'msg show ' + (res.ok ? 'ok' : 'bad'); m.textContent = res.ok ? 'Loaded ' + res.label + '. Press Show on screen.' : res.why;
+}
+$('#go').onclick = doSearch; $('#search').addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); doSearch(); } });
+
+/* ---------------- listening (Chrome speech recognition) ---------------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, finals = '', lastFinalTail = '';
+function micState(on, txt) { $('#mic').classList.toggle('on', on); $('#mic').textContent = on ? '⏹ Stop listening' : '🎙️ Start listening'; $('#micDot').className = 'dot ' + (on ? 'bad' : ''); $('#micTxt').textContent = txt || (on ? 'Listening…' : 'Microphone off'); }
+function micMsg(t) { const m = $('#micMsg'); m.className = 'msg ' + (t ? 'show bad' : ''); m.textContent = t || ''; }
+const escH = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+function showHeard(finalText, interim) {
+  const mark = t => { let h = escH(t); CW.findRefs(t, null, { follow: false }).length && (h = h.replace(/(\b(?:\d|first|second|third)?\s*[A-Za-z][A-Za-z ]{1,25}?\s+\d+(?:\s*(?::|verse|verses)\s*\d+)?)/gi, s => CW.findRefs(s, null, { follow: false }).some(x => x.strong) ? '<mark>' + s + '</mark>' : s)); return h; };
+  $('#heard').innerHTML = mark(finalText.slice(-400)) + ' <span class="i">' + escH(interim) + '</span>';
+  $('#heard').scrollTop = 1e9;
+}
+function startRec() {
+  if (!SR) { micMsg('Listening needs Google Chrome (or Microsoft Edge). Open this page in Chrome.'); return; }
+  rec = new SR(); rec.lang = cfg.lang; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+  rec.onstart = () => { micState(true); micMsg(''); };
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) {
+        finals += ' ' + t;
+        // include the end of the last piece, in case a reference was split between two pieces
+        CW.findRefs(lastFinalTail + ' ' + t, ctx, { follow: cfg.follow }).forEach(heardRef);
+        lastFinalTail = t.split(/\s+/).slice(-4).join(' ');
+      } else interim += t;
+    }
+    // speed: act on a reference in the unfinished words only once more words have followed it
+    if (interim) { const refs = CW.findRefs(interim, ctx, { follow: cfg.follow }); refs.forEach(r => { if (r.end < refs.textLength - 8) heardRef(r); }); }
+    if (finals.length > 3000) finals = finals.slice(-1500);
+    showHeard(finals, interim);
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { listening = false; micMsg('Chrome is not allowed to use the microphone. Click the 🔒 or 🎙️ icon left of the address bar and choose Allow.'); }
+    else if (e.error === 'network') micMsg('Listening needs the internet (Chrome sends the sound to Google to turn it into words). Check the connection.');
+    else if (e.error === 'audio-capture') { listening = false; micMsg('No microphone found. Check that the microphone is plugged in and chosen in Windows sound settings.'); }
+  };
+  rec.onend = () => { if (listening) { try { rec.start(); } catch (e) { setTimeout(() => listening && startRec(), 500); } } else micState(false); };
+  try { rec.start(); } catch (e) {}
+}
+$('#mic').onclick = () => { if (listening) { listening = false; rec && rec.stop(); micState(false); } else { listening = true; startRec(); } };
+$('#mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.mode = b.dataset.v; saveCfg(); setSeg(); };
+function setSeg() { document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.mode)); }
+setSeg();
+
+/* ---------------- look (style) controls ---------------- */
+function syncLook() {
+  document.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; if (el.type === 'checkbox') el.checked = !!style[k]; else el.value = style[k]; });
+  document.querySelectorAll('[data-out]').forEach(el => el.textContent = style[el.dataset.out]);
+}
+document.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => {
+  const k = el.dataset.k; style[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' || el.type === 'number' ? +el.value : el.value;
+  save('cwStyle', style); syncLook(); drawPreview(); sendStyle();
+}));
+Object.entries(CW.THEMES).forEach(([k, t]) => {
+  const b = document.createElement('button'); b.title = k; b.style.background = 'linear-gradient(90deg,' + t.accent + ' 0 22%,' + t.bg + ' 22%)';
+  b.onclick = () => { Object.assign(style, t); save('cwStyle', style); syncLook(); drawPreview(); sendStyle(); }; $('#themes').appendChild(b);
+});
+$('#logoFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => { // shrink the logo so it travels quickly to OBS
+    const s = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); style.logo = c.toDataURL('image/png'); URL.revokeObjectURL(url);
+    save('cwStyle', style); drawPreview(); sendStyle();
+  };
+  img.src = url;
+};
+$('#logoClear').onclick = () => { style.logo = ''; $('#logoFile').value = ''; save('cwStyle', style); drawPreview(); sendStyle(); };
+$('#resetLook').onclick = () => { if (!confirm('Go back to the original look?')) return; style = Object.assign({}, CW.DEFAULT_STYLE); save('cwStyle', style); syncLook(); drawPreview(); sendStyle(); };
+
+/* ---------------- settings ---------------- */
+$('#lang').value = cfg.lang; $('#lang').onchange = () => { cfg.lang = $('#lang').value; saveCfg(); if (listening) { rec.stop(); } };
+$('#port').value = cfg.port; $('#pass').value = cfg.pass; $('#repeat').value = cfg.repeat;
+$('#repeat').onchange = () => { cfg.repeat = Math.max(5, +$('#repeat').value || 45); saveCfg(); };
+$('#reconnect').onclick = () => { cfg.port = +$('#port').value || 4455; cfg.pass = $('#pass').value; saveCfg(); link.reconnect({ port: cfg.port, password: cfg.pass }); };
+$('#popOut').onclick = () => window.open('overlay.html', 'cwOverlay', 'width=960,height=560');
+
+/* ---------------- start ---------------- */
+syncLook();
+getBible(cfg.version).then(() => { if (!cur) { $('#search').value = 'John 3:16'; doSearch().then(() => { $('#searchMsg').className = 'msg'; }); } })
+  .catch(e => { $('#searchMsg').className = 'msg show bad'; $('#searchMsg').textContent = e.message + '. Keep the "bibles" folder next to this file.'; });
+window.addEventListener('resize', drawPreview);
+</script>
+</body>
+</html>
