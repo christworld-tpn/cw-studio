@@ -66,6 +66,11 @@
   .themes button { width: 46px; height: 32px; padding: 0; border-radius: 8px; }
   details summary { cursor: pointer; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
   .hint { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+  .auto { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: #0d1117; }
+  .auto .grid4 { display: grid; grid-template-columns: 1.1fr 1.6fr 1.3fr .7fr .7fr; gap: 0 10px; }
+  .auto .acts { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .auto .acts .grow { flex: 1; }
+  .auto .nxt { color: var(--muted); font-size: 12.5px; }
   .msg { padding: 8px 10px; border-radius: 10px; font-size: 13.5px; margin-top: 8px; display: none; }
   .msg.show { display: block; } .msg.bad { background: #3b1219; color: #ffb3b8; } .msg.ok { background: #12301b; color: #9be9a8; }
   kbd { background: #21262d; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font-size: 12px; }
@@ -134,7 +139,16 @@
 
   <div class="card">
     <details id="lookBox" open><summary>Look of the lower third</summary>
-      <label>Ready-made looks</label>
+      <div class="grid3">
+        <div><label>Design</label><select data-k="template">
+          <option value="navy">TPN Navy (animated)</option><option value="emerald">Emerald &amp; Gold (animated)</option>
+          <option value="royal">Royal Purple &amp; Silver (animated)</option><option value="copper">Graphite &amp; Copper (animated)</option>
+          <option value="simple">Simple box (fully custom)</option></select></div>
+        <div><label>Floating lights</label><select data-k="motion"><option value="0">Off</option><option value="1">Gentle</option><option value="2">Normal</option><option value="3">Lively</option></select></div>
+        <div><label>Photo for name bars (clear background)</label><input type="file" id="photoFile" accept="image/*"></div>
+      </div>
+      <div class="hint" id="simpleHint">The settings below change the <b>Simple box</b> design. The animated designs use their own colours; size, position and logo still apply.</div>
+      <label>Ready-made looks (Simple box)</label>
       <div class="themes" id="themes"></div>
       <div class="grid3">
         <div><label>Position</label><select data-k="position"><option value="bottom">Bottom</option><option value="top">Top</option><option value="center">Middle</option></select></div>
@@ -187,6 +201,12 @@
   </div>
 
   <div class="card">
+    <h2>Names &amp; titles — shown by themselves</h2>
+    <div id="autos"></div>
+    <div class="row" style="margin-top:8px"><button class="no" id="addAuto">+ Add a name or title</button><span class="hint">Each one appears by itself every few minutes, stays a few seconds, then goes. It waits while a scripture is on screen.</span></div>
+  </div>
+
+  <div class="card">
     <details><summary>Settings</summary>
       <div class="grid3">
         <div><label>Speech language</label><select id="lang">
@@ -202,6 +222,7 @@
 </section>
 </main>
 
+<script src="tpn-lt.js"></script>
 <script src="common.js"></script>
 <script>
 'use strict';
@@ -281,6 +302,7 @@ async function loadRef(r, how) {
 }
 function showNow() {
   const d = editorData(); if (!d.text && !d.ref) return;
+  autoOn = null; clearTimeout(autoHideT);
   onAir = d; send({ type: 'show', data: d, style }); drawPreview(); markFound();
   clearTimeout(window.airT); if (+style.autoHide > 0) window.airT = setTimeout(() => { onAir = null; drawPreview(); markFound(); }, style.autoHide * 1000);
 }
@@ -391,7 +413,7 @@ function syncLook() {
   document.querySelectorAll('[data-out]').forEach(el => el.textContent = style[el.dataset.out]);
 }
 document.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => {
-  const k = el.dataset.k; style[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' || el.type === 'number' ? +el.value : el.value;
+  const k = el.dataset.k; style[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' || el.type === 'number' || k === 'motion' ? +el.value : el.value;
   save('cwStyle', style); syncLook(); drawPreview(); sendStyle();
 }));
 Object.entries(CW.THEMES).forEach(([k, t]) => {
@@ -408,8 +430,78 @@ $('#logoFile').onchange = e => {
   };
   img.src = url;
 };
-$('#logoClear').onclick = () => { style.logo = ''; $('#logoFile').value = ''; save('cwStyle', style); drawPreview(); sendStyle(); };
+$('#photoFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return; const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => { const s = Math.min(1, 400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); style.photo = c.toDataURL('image/png'); URL.revokeObjectURL(url); save('cwStyle', style); drawPreview(); sendStyle(); };
+  img.src = url;
+};
+$('#logoClear').onclick = () => { style.photo = ''; $('#photoFile').value = ''; style.logo = ''; $('#logoFile').value = ''; save('cwStyle', style); drawPreview(); sendStyle(); };
 $('#resetLook').onclick = () => { if (!confirm('Go back to the original look?')) return; style = Object.assign({}, CW.DEFAULT_STYLE); save('cwStyle', style); syncLook(); drawPreview(); sendStyle(); };
+
+/* ---------------- names & titles that come and go by themselves ---------------- */
+let autos = load('cwAutos', [
+  { on: false, small: 'Pastor', name: 'Theophilus Newman', sub: 'Ministering', every: 10, secs: 12, kind: 'name' },
+  { on: false, small: 'Sermon', name: '', sub: '', every: 15, secs: 12, kind: 'title' }
+]);
+let autoOn = null, autoHideT = 0;
+const saveAutos = () => save('cwAutos', autos);
+const escA = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function drawAutos() {
+  $('#autos').innerHTML = autos.map((a, i) => `<div class="auto" data-i="${i}">
+    <div class="grid4">
+      <div><label>Small label</label><input type="text" data-f="small" value="${escA(a.small)}" placeholder="Pastor / Sermon"></div>
+      <div><label>${a.kind === 'title' ? 'Title' : 'Name'}</label><input type="text" data-f="name" value="${escA(a.name)}" placeholder="${a.kind === 'title' ? 'e.g. Walking in Dominion' : 'e.g. Theophilus Newman'}"></div>
+      <div><label>Line under it</label><input type="text" data-f="sub" value="${escA(a.sub)}" placeholder="optional"></div>
+      <div><label>Every (min)</label><input type="number" min="1" max="120" data-f="every" value="${a.every}"></div>
+      <div><label>Stays (sec)</label><input type="number" min="3" max="120" data-f="secs" value="${a.secs}"></div>
+    </div>
+    <div class="acts"><label class="chk no"><input type="checkbox" data-f="on" ${a.on ? 'checked' : ''}> Show by itself</label>
+      <select data-f="kind" class="no" style="width:auto"><option value="name" ${a.kind !== 'title' ? 'selected' : ''}>Name bar</option><option value="title" ${a.kind === 'title' ? 'selected' : ''}>Big title</option></select>
+      <span class="nxt" data-nxt></span><span class="grow"></span>
+      <button class="no red" data-del>Remove</button><button class="no gold" data-now>Show now</button></div>
+  </div>`).join('') || '<div class="empty">Nothing yet.</div>';
+  tickAutos(true);
+}
+$('#autos').addEventListener('input', e => {
+  const box = e.target.closest('.auto'), f = e.target.dataset.f; if (!box || !f) return;
+  const a = autos[+box.dataset.i]; a[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? Math.max(+e.target.min || 0, +e.target.value || 0) : e.target.value;
+  if (f === 'on' && a.on) a.next = Date.now() + 15000; // first time: 15 seconds after switching on
+  if (f === 'every') a.next = Date.now() + a.every * 60000;
+  saveAutos(); if (f === 'kind') drawAutos(); else tickAutos(true);
+});
+$('#autos').addEventListener('click', e => {
+  const box = e.target.closest('.auto'); if (!box) return; const i = +box.dataset.i;
+  if (e.target.closest('[data-del]')) { autos.splice(i, 1); saveAutos(); drawAutos(); }
+  else if (e.target.closest('[data-now]')) showAuto(autos[i], true);
+});
+$('#addAuto').onclick = () => { autos.push({ on: false, small: '', name: '', sub: '', every: 10, secs: 10, kind: 'name' }); saveAutos(); drawAutos(); };
+function autoData(a) {
+  const names = a.kind !== 'title' && a.name.includes('|') ? a.name.split('|').map(x => x.trim()).filter(Boolean).map(x => { const m = x.split(':'); return m.length > 1 ? { small: m[0].trim(), name: m[1].trim() } : { small: '', name: x }; }) : null;
+  return { kind: a.kind === 'title' ? 'title' : 'name', small: a.small, ref: a.name, sub: a.sub, names };
+}
+function showAuto(a, manual) {
+  if (!a || !a.name.trim()) return;
+  if (onAir && !manual) { a.next = Date.now() + 30000; return; } // a scripture is on screen: try again in 30 s
+  const d = autoData(a); autoOn = d; send({ type: 'show', data: d, style });
+  clearTimeout(autoHideT); autoHideT = setTimeout(() => { if (autoOn === d) { autoOn = null; if (!onAir) send({ type: 'hide' }); } }, (a.secs || 10) * 1000);
+  a.next = Date.now() + (a.every || 10) * 60000; tickAutos(true);
+}
+function tickAutos(labelsOnly) {
+  const now = Date.now();
+  document.querySelectorAll('#autos .auto').forEach(box => {
+    const a = autos[+box.dataset.i], el = box.querySelector('[data-nxt]');
+    if (!a.on) { el.textContent = ''; return; }
+    if (!a.next) a.next = now + 15000;
+    const left = Math.max(0, Math.round((a.next - now) / 1000));
+    el.textContent = 'next in ' + (left >= 60 ? Math.floor(left / 60) + ' min ' + (left % 60) + ' s' : left + ' s');
+  });
+  if (labelsOnly) return;
+  if (autoOn) return;
+  const due = autos.find(a => a.on && a.name.trim() && a.next && now >= a.next);
+  if (due) showAuto(due);
+}
+setInterval(() => tickAutos(false), 1000);
 
 /* ---------------- settings ---------------- */
 $('#lang').value = cfg.lang; $('#lang').onchange = () => { cfg.lang = $('#lang').value; saveCfg(); if (listening) { rec.stop(); } };
@@ -419,7 +511,7 @@ $('#reconnect').onclick = () => { cfg.port = +$('#port').value || 4455; cfg.pass
 $('#popOut').onclick = () => window.open('overlay.html', 'cwOverlay', 'width=960,height=560');
 
 /* ---------------- start ---------------- */
-syncLook();
+syncLook(); drawAutos();
 getBible(cfg.version).then(() => { if (!cur) { $('#search').value = 'John 3:16'; doSearch().then(() => { $('#searchMsg').className = 'msg'; }); } })
   .catch(e => { $('#searchMsg').className = 'msg show bad'; $('#searchMsg').textContent = e.message + '. Keep the "bibles" folder next to this file.'; });
 window.addEventListener('resize', drawPreview);

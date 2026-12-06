@@ -145,7 +145,7 @@
   const DEFAULT_STYLE = {
     theme: 'gold', position: 'bottom', width: 86, offsetY: 6, font: "'Segoe UI', Arial, sans-serif", refFont: "Georgia, 'Times New Roman', serif",
     textSize: 38, refSize: 30, minTextSize: 22, maxLines: 4, textColor: '#ffffff', refColor: '#f2c14e', accent: '#c9a227',
-    bg: '#0b1a2e', bgOpacity: 88, radius: 14, showVersion: true, upperRef: false, align: 'left', anim: 'slide', autoHide: 0, logo: '', logoSize: 64, shadow: true, verseNums: true
+    bg: '#0b1a2e', bgOpacity: 88, radius: 14, showVersion: true, upperRef: false, align: 'left', anim: 'slide', autoHide: 0, logo: '', logoSize: 64, shadow: true, verseNums: true, template: 'navy', motion: 2, photo: ''
   };
   const THEMES = {
     gold: { bg: '#0b1a2e', accent: '#c9a227', refColor: '#f2c14e', textColor: '#ffffff', bgOpacity: 88 },
@@ -159,6 +159,16 @@
   /* Draw (or update) the lower third inside `root`. data = {ref, version, text} or null to hide. */
   function renderLT(root, data, st, scale) {
     st = Object.assign({}, DEFAULT_STYLE, st || {}); scale = scale || 1;
+    // the animated TPN designs (tpn-lt.js)
+    if (st.template && st.template !== 'simple' && g.CWTPN) {
+      const old = root.querySelector('.cwlt'); if (old) old.remove();
+      const key = data ? JSON.stringify([data, st.template, st.motion, st.logo, st.photo, st.position, st.offsetY, st.width, st.textSize, st.maxLines, root.clientWidth]) : '';
+      if (key && root.__tplKey === key) return; root.__tplKey = key;
+      const d = data ? Object.assign({ kind: 'verse' }, data) : null;
+      if (d && d.kind === 'verse' && st.showVersion && d.version && !d.small) d.small = d.version;
+      g.CWTPN.render(root, d, st); return;
+    }
+    { const t = root.querySelector('.tpl'); if (t) t.remove(); root.__tplKey = ''; }
     let box = root.querySelector('.cwlt');
     if (!box) { box = document.createElement('div'); box.className = 'cwlt'; box.innerHTML = '<div class="cwlt-in"><img class="cwlt-logo" alt=""><div class="cwlt-body"><div class="cwlt-ref"></div><div class="cwlt-text"></div></div></div>'; root.appendChild(box); }
     const W = root.clientWidth || 1920, H = root.clientHeight || 1080, k = (W / 1920) * scale;
