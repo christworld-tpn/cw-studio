@@ -2,49 +2,67 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>CW Scripture — Overlay</title>
+<title>CW Scripture — On screen</title>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
-  #stage { position: absolute; inset: 0; }
+  .layer { position: absolute; inset: 0; transition: transform .45s ease; }
   #note { position: absolute; top: 12px; left: 12px; font: 600 18px Arial, sans-serif; color: #fff; background: rgba(180,0,0,.85); padding: 8px 12px; border-radius: 8px; display: none; }
 </style>
 </head>
 <body>
-<div id="stage"></div>
+<!-- two separate layers: scriptures, and names & titles. Each shows and hides on its own. -->
+<div id="verseLayer" class="layer"></div>
+<div id="nameLayer" class="layer"></div>
 <div id="note"></div>
 <script src="tpn-lt.js"></script>
 <script src="common.js"></script>
 <script>
-  // The scripture lower third. Add this file to OBS as a Browser source (1920 x 1080).
-  // Optional at the end of the address: ?password=YOUR_OBS_WEBSOCKET_PASSWORD&port=4455
+  'use strict';
   const q = new URLSearchParams(location.search);
-  const stage = document.getElementById('stage'), note = document.getElementById('note');
+  const V = document.getElementById('verseLayer'), N = document.getElementById('nameLayer'), note = document.getElementById('note');
   let style = {}; try { style = JSON.parse(localStorage.getItem('cwStyle') || '{}'); } catch (e) {}
-  let current = null, hideT = 0;
-  function draw() { CW.renderLT(stage, current, style); }
+  const now = { verse: null, name: null }, hideT = { verse: 0, name: 0 };
+
+  function draw() {
+    CW.renderLT(V, now.verse, style);
+    CW.renderLT(N, now.name, Object.assign({}, style, { position: style.namePosition || style.position }));
+    stack();
+  }
+  // when both are on screen in the same place, lift the name bar above the scripture
+  function stack() {
+    setTimeout(() => {
+      const samePlace = (style.namePosition || style.position || 'bottom') === (style.position || 'bottom');
+      const vb = V.querySelector('.tpl, .cwlt[aria-hidden="false"]');
+      let lift = 0;
+      if (now.verse && now.name && samePlace && vb) lift = vb.getBoundingClientRect().height + 18 * (innerWidth / 1920);
+      const top = (style.position || 'bottom') === 'top';
+      N.style.transform = lift ? `translateY(${top ? lift : -lift}px)` : '';
+    }, 60);
+  }
   function handle(m) {
+    const layer = m.layer === 'name' ? 'name' : 'verse';
     if (m.type === 'style') { style = m.style || {}; try { localStorage.setItem('cwStyle', JSON.stringify(style)); } catch (e) {} draw(); }
     else if (m.type === 'show') {
       if (m.style) style = m.style;
-      current = m.data; draw();
-      clearTimeout(hideT); const s = +(style.autoHide || 0); if (s > 0) hideT = setTimeout(() => { current = null; draw(); }, s * 1000);
+      now[layer] = m.data; draw();
+      clearTimeout(hideT[layer]);
+      const s = layer === 'name' ? +(m.secs || 0) : +(style.autoHide || 0);
+      if (s > 0) hideT[layer] = setTimeout(() => { now[layer] = null; draw(); }, s * 1000);
     }
-    else if (m.type === 'hide') { current = null; clearTimeout(hideT); draw(); }
+    else if (m.type === 'hide') { now[layer] = null; clearTimeout(hideT[layer]); draw(); }
+    else if (m.type === 'hideAll') { now.verse = now.name = null; draw(); }
   }
-  // 1) through OBS itself (the normal way)
-  const link = CW.OBSLink({ port: q.get('port') || 4455, password: q.get('password') || '' });
+  // the link to CW Studio (its built-in remote link)
+  const link = CW.OBSLink({ port: q.get('port') || 4466, password: q.get('password') || '' });
   link.onEvent = handle;
   link.onState = (s, why) => {
-    // only warn in the first minute, so a problem never sits on the live stream
     note.style.display = s === 'error' && performance.now() < 60000 ? 'block' : 'none';
-    note.textContent = 'CW Scripture: ' + (why || 'cannot reach OBS');
-    if (s === 'ok') link.send({ type: 'hello' }); // ask the control page for the current look
+    note.textContent = 'CW Scripture: ' + (why || 'cannot reach CW Studio');
+    if (s === 'ok') link.send({ type: 'hello' }); // ask the panel for the current look and what is on screen
   };
-  // 2) the preview window opened from the control page (same browser)
+  // the preview window opened from the panel (same browser)
   try { const bc = new BroadcastChannel('cwscripture'); bc.onmessage = e => handle(e.data); bc.postMessage({ type: 'hello' }); } catch (e) {}
-  // 3) inside CW Studio: the panel leaves a note in shared storage
   window.addEventListener('storage', e => { if (e.key !== 'cwMsg' || !e.newValue) return; try { handle(JSON.parse(e.newValue)); } catch (x) {} });
-  try { localStorage.setItem('cwMsg', JSON.stringify({ type: 'hello', t: Date.now() + Math.random() })); } catch (e) {}
   window.addEventListener('resize', draw);
   draw();
 </script>

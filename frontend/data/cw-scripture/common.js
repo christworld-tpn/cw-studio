@@ -145,7 +145,7 @@
   const DEFAULT_STYLE = {
     theme: 'gold', position: 'bottom', width: 86, offsetY: 6, font: "'Segoe UI', Arial, sans-serif", refFont: "Georgia, 'Times New Roman', serif",
     textSize: 38, refSize: 30, minTextSize: 22, maxLines: 4, textColor: '#ffffff', refColor: '#f2c14e', accent: '#c9a227',
-    bg: '#0b1a2e', bgOpacity: 88, radius: 14, showVersion: true, upperRef: false, align: 'left', anim: 'slide', autoHide: 0, logo: '', logoSize: 64, shadow: true, verseNums: true, template: 'navy', motion: 2, photo: ''
+    bg: '#0b1a2e', bgOpacity: 88, radius: 14, showVersion: true, upperRef: false, align: 'left', anim: 'slide', autoHide: 0, logo: '', logoSize: 64, shadow: true, verseNums: true, template: 'lively', palette: 'navy', motion: 2, photo: '', picShape: 'round', showPic: true, customColours: false, namePosition: 'bottom'
   };
   const THEMES = {
     gold: { bg: '#0b1a2e', accent: '#c9a227', refColor: '#f2c14e', textColor: '#ffffff', bgOpacity: 88 },
@@ -160,15 +160,20 @@
   function renderLT(root, data, st, scale) {
     st = Object.assign({}, DEFAULT_STYLE, st || {}); scale = scale || 1;
     // the animated TPN designs (tpn-lt.js)
-    if (st.template && st.template !== 'simple' && g.CWTPN) {
+    if (st.template === 'lively') st.template = st.palette || 'navy';
+    if (st.template && st.template !== 'simple' && st.template !== 'plain' && g.CWTPN) {
       const old = root.querySelector('.cwlt'); if (old) old.remove();
-      const key = data ? JSON.stringify([data, st.template, st.motion, st.logo, st.photo, st.position, st.offsetY, st.width, st.textSize, st.maxLines, root.clientWidth]) : '';
+      const key = data ? JSON.stringify([data, st.template, st.motion, st.logo, st.photo, st.picShape, st.showPic, st.position, st.offsetY, st.width, st.textSize, st.maxLines, root.clientWidth]) : '';
       if (key && root.__tplKey === key) return; root.__tplKey = key;
       const d = data ? Object.assign({ kind: 'verse' }, data) : null;
       if (d && d.kind === 'verse' && st.showVersion && d.version && !d.small) d.small = d.version;
       g.CWTPN.render(root, d, st); return;
     }
     { const t = root.querySelector('.tpl'); if (t) t.remove(); root.__tplKey = ''; }
+    // plain style: take its colours from the chosen colour set
+    const pal = g.CWTPN && g.CWTPN.PALETTES[st.palette];
+    if (pal && !st.customColours) Object.assign(st, { bg: pal.a, accent: pal.line, refColor: pal.small === '#1d4ed8' ? pal.line : pal.small, textColor: pal.text });
+    if (data && data.kind && data.kind !== 'verse') data = { ref: (data.small ? data.small + ' · ' : '') + (data.names ? data.names.map(n => n.name).join('  |  ') : data.ref || ''), version: '', text: data.sub || '' };
     let box = root.querySelector('.cwlt');
     if (!box) { box = document.createElement('div'); box.className = 'cwlt'; box.innerHTML = '<div class="cwlt-in"><img class="cwlt-logo" alt=""><div class="cwlt-body"><div class="cwlt-ref"></div><div class="cwlt-text"></div></div></div>'; root.appendChild(box); }
     const W = root.clientWidth || 1920, H = root.clientHeight || 1080, k = (W / 1920) * scale;
@@ -185,8 +190,11 @@
       borderTop: st.align === 'center' ? (5 * k) + 'px solid ' + st.accent : '0', boxShadow: st.shadow ? '0 ' + 10 * k + 'px ' + 40 * k + 'px rgba(0,0,0,.35)' : 'none'
     });
     const logo = box.querySelector('.cwlt-logo');
-    logo.style.display = st.logo ? 'block' : 'none'; if (st.logo && logo.getAttribute('src') !== st.logo) logo.src = st.logo;
-    Object.assign(logo.style, { width: st.logoSize * k + 'px', height: st.logoSize * k + 'px', objectFit: 'contain', flex: '0 0 auto' });
+    const pic = st.showPic === false ? '' : (st.logo || 'tpn-logo.png');
+    logo.style.display = pic ? 'block' : 'none'; if (pic && logo.getAttribute('src') !== pic) logo.src = pic;
+    const sh = st.picShape || 'round';
+    Object.assign(logo.style, { width: (sh === 'rect' ? 1.4 : 1) * st.logoSize * k + 'px', height: st.logoSize * k + 'px', objectFit: sh === 'cutout' ? 'contain' : 'cover', flex: '0 0 auto',
+      borderRadius: sh === 'round' ? '50%' : sh === 'rect' ? 8 * k + 'px' : '0', border: sh === 'cutout' ? '0' : (2.5 * k) + 'px solid ' + st.accent });
     const body = box.querySelector('.cwlt-body'); body.style.flex = '1'; body.style.minWidth = '0'; body.style.textAlign = st.align;
     const ref = box.querySelector('.cwlt-ref'), tx = box.querySelector('.cwlt-text');
     Object.assign(ref.style, { font: '700 ' + st.refSize * k + 'px/1.15 ' + st.refFont, color: st.refColor, marginBottom: 8 * k + 'px', textTransform: st.upperRef ? 'uppercase' : 'none', letterSpacing: st.upperRef ? '.04em' : '0', textShadow: st.shadow ? '0 2px 8px rgba(0,0,0,.35)' : 'none' });

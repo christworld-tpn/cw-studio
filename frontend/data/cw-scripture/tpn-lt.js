@@ -2,11 +2,22 @@
    Same look for names, sermon titles and scriptures: round emblem, slanted glass bar, floating lights. */
 (function (g) {
   'use strict';
+  // a = dark side of the bar, b = light side, line = trim, ring = emblem ring, small = small text, text = main text, glow = floating lights
   const PALETTES = {
-    navy:    { name: 'TPN Navy',            a: '#081a4d', b: '#1d43a6', line: '#4f8dff', ring: '#86b4ff', small: '#cfe0ff', text: '#ffffff', glow: '#7fb4ff' },
-    emerald: { name: 'Emerald & Gold',      a: '#06301f', b: '#127454', line: '#d8b45a', ring: '#e2c271', small: '#f0d890', text: '#ffffff', glow: '#f3d98b' },
-    royal:   { name: 'Royal Purple & Silver', a: '#220b43', b: '#5b2aa3', line: '#d9dce6', ring: '#e6e8f0', small: '#e2d6ff', text: '#ffffff', glow: '#e9e2ff' },
-    copper:  { name: 'Graphite & Copper',   a: '#141518', b: '#30333a', line: '#c87a4a', ring: '#e0a27a', small: '#f0c2a0', text: '#ffffff', glow: '#f0b48a' }
+    navy:     { name: 'TPN Navy',             a: '#081a4d', b: '#1d43a6', line: '#4f8dff', ring: '#86b4ff', small: '#cfe0ff', text: '#ffffff', glow: '#7fb4ff' },
+    emerald:  { name: 'Emerald & Gold',       a: '#06301f', b: '#127454', line: '#d8b45a', ring: '#e2c271', small: '#f0d890', text: '#ffffff', glow: '#f3d98b' },
+    royal:    { name: 'Royal Purple & Silver', a: '#220b43', b: '#5b2aa3', line: '#d9dce6', ring: '#e6e8f0', small: '#e2d6ff', text: '#ffffff', glow: '#e9e2ff' },
+    copper:   { name: 'Graphite & Copper',    a: '#141518', b: '#30333a', line: '#c87a4a', ring: '#e0a27a', small: '#f0c2a0', text: '#ffffff', glow: '#f0b48a' },
+    gold:     { name: 'Charcoal & Gold',      a: '#0d0d0f', b: '#2b2b31', line: '#d8a848', ring: '#e7c46e', small: '#f0d890', text: '#ffffff', glow: '#f3d98b' },
+    wine:     { name: 'Wine & Gold',          a: '#2a0710', b: '#6e1428', line: '#d8a848', ring: '#e7c46e', small: '#f3d7a0', text: '#ffffff', glow: '#ffd59a' },
+    crimson:  { name: 'Black & Crimson',      a: '#0b0506', b: '#3a0d12', line: '#e0383e', ring: '#ff6b6b', small: '#ffb3b3', text: '#ffffff', glow: '#ff8080' },
+    teal:     { name: 'Teal & Gold',          a: '#042624', b: '#0f6b66', line: '#e2bf6a', ring: '#f0d890', small: '#bff3ee', text: '#ffffff', glow: '#a6fff5' },
+    olive:    { name: 'Olive & Gold',         a: '#171c08', b: '#4b5a1a', line: '#d8b45a', ring: '#e8cf86', small: '#ecf0c0', text: '#ffffff', glow: '#f1f3a8' },
+    plum:     { name: 'Plum & Gold',          a: '#1c0920', b: '#55215f', line: '#d8a848', ring: '#e7c46e', small: '#f0d0ff', text: '#ffffff', glow: '#f3c6ff' },
+    sunset:   { name: 'Sunset Orange',        a: '#3a1204', b: '#c2410c', line: '#fde047', ring: '#fdba74', small: '#ffedd5', text: '#ffffff', glow: '#fed7aa' },
+    sky:      { name: 'Sky Blue',             a: '#0c3a63', b: '#0ea5e9', line: '#ffffff', ring: '#e0f2fe', small: '#e0f2fe', text: '#ffffff', glow: '#bae6fd' },
+    rose:     { name: 'Rose & Gold',          a: '#3b0a1e', b: '#be185d', line: '#f5d08a', ring: '#fbcfe8', small: '#fce7f3', text: '#ffffff', glow: '#fbcfe8' },
+    white:    { name: 'Clean White',          a: '#f4f5f7', b: '#ffffff', line: '#1d4ed8', ring: '#1d4ed8', small: '#1d4ed8', text: '#111827', glow: '#93c5fd' }
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -68,23 +79,27 @@
     if (el) el.remove();
     el = doc.createElement('div'); el.className = 'tpl in'; root.appendChild(el);
 
-    const verse = data.kind === 'verse', emSize = (verse ? 118 : 104) * k, photo = !!st.photo && !verse;
+    const verse = data.kind === 'verse', emSize = (verse ? 118 : 104) * k;
+    const shape = st.picShape || (st.photo && !verse ? 'cutout' : 'round'), photo = shape === 'cutout', noPic = st.showPic === false;
     const left = (st.left != null ? st.left : 4) / 100 * W;
     Object.assign(el.style, { left: left + 'px', maxWidth: (verse ? (st.width || 84) : 92) / 100 * W + 'px' });
     if (st.position === 'top') el.style.top = (st.offsetY || 6) / 100 * root.clientHeight + 'px';
     else el.style.bottom = (st.offsetY != null ? st.offsetY : 8) / 100 * (root.clientHeight || 1080) + 'px';
 
     const em = doc.createElement('div'); em.className = 'tpl-em' + (photo ? ' photo' : '');
-    const img = photo ? st.photo : (st.logo || 'tpn-logo.png');
+    const img = (photo && st.photo) || st.logo || 'tpn-logo.png';
     em.innerHTML = `<img src="${esc(img)}" alt="">`;
-    const emW = photo ? 150 * k : emSize, emH = photo ? 190 * k : emSize;
-    Object.assign(em.style, { width: emW + 'px', height: emH + 'px', marginRight: (photo ? -18 : -34) * k + 'px',
-      background: `radial-gradient(circle at 40% 35%, ${p.b}, ${p.a} 75%)`, border: `${3.5 * k}px solid ${p.ring}`,
+    const rect = shape === 'rect';
+    const emW = noPic ? 0 : photo ? 150 * k : rect ? emSize * 1.45 : emSize, emH = noPic ? 0 : photo ? 190 * k : emSize;
+    Object.assign(em.style, { width: emW + 'px', height: emH + 'px', marginRight: noPic ? '0' : (photo ? -18 : rect ? -22 : -34) * k + 'px',
+      background: `radial-gradient(circle at 40% 35%, ${p.b}, ${p.a} 75%)`, border: noPic ? '0' : `${3.5 * k}px solid ${p.ring}`,
+      borderRadius: rect ? 12 * k + 'px' : '', display: noPic ? 'none' : '',
       boxShadow: `0 0 ${18 * k}px ${p.glow}66, inset 0 0 ${16 * k}px #0008` });
+    if (rect) { const im = em.querySelector('img'); im.style.width = st.logo ? '100%' : '84%'; im.style.height = st.logo ? '100%' : '84%'; im.style.objectFit = st.logo ? 'cover' : 'contain'; }
     el.appendChild(em);
 
     const bar = doc.createElement('div'); bar.className = 'tpl-bar';
-    const padL = (photo ? 34 : 52) * k;
+    const padL = (noPic ? 34 : photo ? 34 : 52) * k;
     Object.assign(bar.style, { padding: `${(verse ? 18 : 14) * k}px ${46 * k}px ${(verse ? 20 : 16) * k}px ${padL}px`,
       background: `linear-gradient(100deg, ${p.a}f2 0%, ${p.b}ee 55%, ${p.a}f2 100%)`, minHeight: (verse ? 110 : 74) * k + 'px',
       boxShadow: `inset 0 ${1.5 * k}px 0 #ffffff22` });
@@ -98,6 +113,7 @@
     Object.assign(line.style, { background: `linear-gradient(90deg, ${p.line}, ${p.line} 85%, ${p.line}00)`, height: 3.5 * k + 'px', boxShadow: `0 0 ${10 * k}px ${p.line}` });
     el.appendChild(line);
     requestAnimationFrame(() => { line.style.left = (emW * .45) + 'px'; line.style.width = (el.clientWidth - emW * .45 - 6 * k) + 'px'; });
+    if (p.text === '#111827') bar.querySelectorAll('.tpl-main,.tpl-text').forEach(x => x.style.textShadow = 'none');
 
     const body = bar.querySelector('.tpl-body'), small = (s, size) => `<div class="tpl-small" style="font-size:${size * k}px;color:${p.small};margin-bottom:${5 * k}px">${esc(s)}</div>`;
     const main = (s, size) => `<div class="tpl-main" style="font-size:${size * k}px;color:${p.text};text-shadow:0 ${2 * k}px ${8 * k}px #0007">${esc(s)}</div>`;

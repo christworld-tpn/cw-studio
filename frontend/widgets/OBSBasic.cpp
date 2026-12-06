@@ -139,6 +139,11 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 
 	ui->setupUi(this);
 
+	// CW Studio: hide Help items that lead to the OBS project's website, chat and updater
+	for (QAction *a : {ui->actionHelpPortal, ui->actionWebsite, ui->actionDiscord, ui->actionRepair,
+			   ui->actionCheckForUpdates, ui->actionReleaseNotes})
+		a->setVisible(false);
+
 	// CW Studio: a "Design" menu to change the whole look with one click
 	{
 		QMenu *designMenu = new QMenu(QStringLiteral("Design"), this);
@@ -491,7 +496,7 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	QPoint newPos = curPos + statsDockPos;
 	statsDock->move(newPos);
 
-	ui->actionReleaseNotes->setVisible(true);
+	ui->actionReleaseNotes->setVisible(false); // CW Studio: OBS release notes do not apply
 
 	ui->previewDisabledWidget->setContextMenuPolicy(Qt::CustomContextMenu);
 	connect(ui->enablePreviewButton, &QPushButton::clicked, this, &OBSBasic::TogglePreview);
