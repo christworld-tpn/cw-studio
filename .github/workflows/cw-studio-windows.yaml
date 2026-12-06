@@ -53,13 +53,21 @@ jobs:
 
       - name: Make the CW Studio installer
         run: |
-          Expand-Archive -Path build_x64/CW-Studio-Windows-x64.zip -DestinationPath stage
-          $src = (Resolve-Path stage).Path
-          if (-not (Test-Path "$src/bin")) { $src = (Get-ChildItem stage -Directory | Select-Object -First 1).FullName }
+          $stage = Join-Path $env:GITHUB_WORKSPACE "stage"
+          Expand-Archive -Path (Join-Path $env:GITHUB_WORKSPACE "build_x64/CW-Studio-Windows-x64.zip") -DestinationPath $stage
+          $src = $stage
+          if (-not (Test-Path (Join-Path $src "bin"))) { $src = (Get-ChildItem $stage -Directory | Select-Object -First 1).FullName }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
-          & $iscc "/DSourceDir=$src" "/DAppVersion=1.0.${{ github.run_number }}" cw-installer/cw-studio.iss
-          if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
+          $out = Join-Path $env:GITHUB_WORKSPACE "installer-out"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Write-Host "App files from: $src"
+          Get-ChildItem $src | Select-Object -First 10 | ForEach-Object { Write-Host "  $($_.Name)" }
+          Push-Location (Join-Path $env:GITHUB_WORKSPACE "cw-installer")
+          & $iscc "/DSourceDir=$src" "/DAppVersion=1.0.${{ github.run_number }}" "/O$out" "cw-studio.iss"
+          $code = $LASTEXITCODE
+          Pop-Location
+          if ($code -ne 0) { throw "Installer build failed" }
 
       - name: Upload the installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
