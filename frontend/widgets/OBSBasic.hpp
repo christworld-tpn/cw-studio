@@ -368,6 +368,7 @@ private:
 	void ManageExtraBrowserDocks();
 	void AddExtraBrowserDock(const QString &title, const QString &url, const QString &uuid, bool firstCreate);
 	void AddCWScriptureDockOnce();
+	void AddCWScenesDockOnce();
 #endif
 
 public:

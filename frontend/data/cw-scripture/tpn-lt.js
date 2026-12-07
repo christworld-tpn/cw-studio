@@ -104,6 +104,47 @@
   .tps-track{display:flex;align-items:center;animation:tpsScroll linear infinite;position:relative;z-index:2}
   @keyframes tpsPop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
   @keyframes tpsScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  /* moving backgrounds */
+  .fx-wave{position:absolute;border-radius:50%;filter:blur(18px);animation:fxWave ease-in-out infinite alternate}
+  .fx-tw{position:absolute;border-radius:50%;animation:fxTw ease-in-out infinite}
+  .fx-rays{position:absolute;left:50%;top:50%;width:260%;aspect-ratio:1;transform:translate(-50%,-50%);animation:fxSpin 30s linear infinite;opacity:.22}
+  .fx-flow{position:absolute;inset:0;background-size:300% 100%;animation:fxFlow 9s ease-in-out infinite alternate}
+  .fx-stripe{position:absolute;inset:-50%;animation:fxStripe 4s linear infinite;opacity:.12}
+  @keyframes fxWave{from{transform:translate(0,0) scale(1)}to{transform:translate(var(--dx),var(--dy)) scale(1.3)}}
+  @keyframes fxTw{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1)}}
+  @keyframes fxSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+  @keyframes fxFlow{from{background-position:0% 50%}to{background-position:100% 50%}}
+  @keyframes fxStripe{from{transform:translateX(0)}to{transform:translateX(60px)}}
+  /* picture entrances and loops */
+  @keyframes piSpin{from{transform:rotate(-540deg) scale(.2);opacity:0}to{transform:none;opacity:1}}
+  @keyframes piFlip{from{transform:perspective(400px) rotateY(180deg);opacity:0}to{transform:none;opacity:1}}
+  @keyframes piZoom{from{transform:scale(2.4);opacity:0;filter:blur(6px)}to{transform:none;opacity:1;filter:none}}
+  @keyframes piDrop{0%{transform:translateY(-140%);opacity:0}60%{transform:translateY(8%);opacity:1}80%{transform:translateY(-4%)}100%{transform:none}}
+  @keyframes piFade{from{opacity:0}to{opacity:1}}
+  @keyframes plGlow{0%,100%{filter:drop-shadow(0 0 0 #ffd76a00)}50%{filter:drop-shadow(0 0 var(--g) #ffd76a) brightness(1.15)}}
+  @keyframes plCoin{from{transform:perspective(500px) rotateY(0)}to{transform:perspective(500px) rotateY(360deg)}}
+  @keyframes plFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
+  @keyframes plBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  .pi-shine{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+  .pi-shine:after{content:'';position:absolute;top:-30%;left:-60%;width:40%;height:160%;transform:skewX(-20deg);background:linear-gradient(90deg,#fff0,#fff9,#fff0);animation:tplSweep 4s ease-in-out infinite}
+  /* sermon */
+  .tsm{position:absolute;pointer-events:none}
+  .tsm-rail{position:absolute;border-radius:999px}
+  .tsm-panel{position:relative;overflow:hidden}
+  .tsm-tab{position:absolute;display:flex;align-items:center;white-space:nowrap}
+  .tsm-title{width:fit-content;font-family:'Arial Black','Segoe UI Black',Arial,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.02em;line-height:1.02;white-space:nowrap;position:relative;z-index:2}
+  .tsm-sub{font-family:'Palatino Linotype',Georgia,serif;font-variant:small-caps;letter-spacing:.1em;line-height:1.15;position:relative;z-index:2}
+  .tsm-wm{position:absolute;z-index:1;pointer-events:none}
+  .tsm.in .tsm-rail{animation:smRail .6s cubic-bezier(.2,.8,.2,1) both}
+  .tsm.in .tsm-panel{animation:smUp .7s .5s cubic-bezier(.2,.8,.2,1) both}
+  .tsm.in .tsm-tab{animation:smTab .5s 1.05s cubic-bezier(.2,1.2,.4,1) both}
+  .tsm.in .tsm-title{animation:smReveal .8s 1.1s cubic-bezier(.2,.8,.2,1) both}
+  .tsm.in .tsm-sub{animation:smReveal 1.1s 1.5s ease both}
+  .tsm.out{animation:tplOut .45s ease both}
+  @keyframes smRail{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes smUp{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes smTab{from{transform:translateY(60%);opacity:0}to{transform:none;opacity:1}}
+  @keyframes smReveal{from{clip-path:inset(0 100% 0 0);transform:translateX(-12px)}to{clip-path:inset(0 0 0 0);transform:none}}
   `;
   function ensureCSS(doc) { if (doc.getElementById('tpl-css')) return; const s = doc.createElement('style'); s.id = 'tpl-css'; s.textContent = CSS; doc.head.appendChild(s); }
 
@@ -115,6 +156,30 @@
       h += `<i style="left:${x}%;top:${y}%;width:${sz}px;height:${sz}px;background:radial-gradient(circle,${p.glow}cc,${p.glow}00 70%);animation-duration:${dur}s;animation-delay:${del}s;--dx:${dx};--dy:${dy}"></i>`;
     }
     return h;
+  }
+  // moving background inside a bar or panel. kind: lights, shine, waves, sparkle, rays, flow, stripes, mix
+  function fxLayer(st, p, k) {
+    const m = st.motion == null ? 2 : +st.motion; if (!m) return '';
+    const kind = st.bgFx || 'mix', R = Math.random; let h = '';
+    const want = t => kind === t || (kind === 'mix' && (t === 'lights' || t === 'shine' || t === 'waves'));
+    if (want('waves')) for (let i = 0; i < 2 + m; i++) { const sz = (160 + R() * 220) * k;
+      h += `<i class="fx-wave" style="left:${R() * 90}%;top:${-40 + R() * 80}%;width:${sz}px;height:${sz * .7}px;background:radial-gradient(circle,${i % 2 ? p.glow : p.b}88,${p.b}00 70%);animation-duration:${5 + R() * 5}s;animation-delay:${-R() * 6}s;--dx:${(R() - .5) * 260 * k}px;--dy:${(R() - .5) * 60 * k}px"></i>`; }
+    if (want('flow')) h += `<i class="fx-flow" style="background-image:linear-gradient(100deg,${p.a}00 0%,${p.glow}40 25%,${p.a}00 45%,${p.b}66 65%,${p.a}00 85%)"></i>`;
+    if (want('rays')) h += `<i class="fx-rays" style="background:repeating-conic-gradient(from 0deg,${p.glow}66 0deg 6deg,${p.glow}00 6deg 22deg);animation-duration:${36 / m}s"></i>`;
+    if (want('stripes')) h += `<i class="fx-stripe" style="background:repeating-linear-gradient(115deg,${p.glow} 0 ${8 * k}px,transparent ${8 * k}px ${30 * k}px);animation-duration:${6 / m}s"></i>`;
+    if (want('sparkle')) for (let i = 0; i < m * 10; i++) { const sz = (3 + R() * 6) * k;
+      h += `<i class="fx-tw" style="left:${R() * 100}%;top:${R() * 100}%;width:${sz}px;height:${sz}px;background:${p.glow};box-shadow:0 0 ${sz * 2}px ${p.glow};animation-duration:${1.5 + R() * 2.5}s;animation-delay:${-R() * 4}s"></i>`; }
+    if (want('lights')) h += particles(m * 5, p, k);
+    if (want('shine')) h += `<div class="tpl-flare" style="background:linear-gradient(90deg,#fff0,${p.glow}66,#fff0)"></div>`;
+    return `<div class="tpl-fx">${h}</div>`;
+  }
+  // how the picture comes in, and what it does while on screen
+  function picFx(box, img, st, k, delay) {
+    const IN = { spin: 'piSpin .9s', flip: 'piFlip .8s', zoom: 'piZoom .7s', drop: 'piDrop .8s', fade: 'piFade .8s' }[st.picIn];
+    if (IN) box.style.animation = IN + ' ' + (delay || 0) + 's cubic-bezier(.2,.8,.2,1) both';
+    const LOOP = { glow: 'plGlow 2.6s ease-in-out infinite', coin: 'plCoin 6s linear infinite', float: 'plFloat 3.2s ease-in-out infinite', beat: 'plBeat 1.8s ease-in-out infinite' }[st.picLoop];
+    if (img && LOOP) { img.style.animation = LOOP; img.style.setProperty('--g', 14 * k + 'px'); }
+    if (st.picLoop === 'shine' && box.ownerDocument) { const sh = box.ownerDocument.createElement('span'); sh.className = 'pi-shine'; box.appendChild(sh); }
   }
   function fadeOut(el) { if (el && !el.classList.contains('out')) { el.classList.remove('in'); el.classList.add('out'); setTimeout(() => el.remove(), 480); } }
   function place(el, root, st, k) {
@@ -149,7 +214,7 @@
     const emH = noPic ? 0 : photo ? (inBar ? base * 1.1 : 190 * k * ps) : base;
     Object.assign(em.style, { width: emW + 'px', height: emH + 'px', display: noPic ? 'none' : '',
       marginRight: noPic ? '0' : inBar ? 20 * k + 'px' : (photo ? -18 : rect ? -22 : -34) * k + 'px',
-      background: `radial-gradient(circle at 40% 35%, ${p.b}, ${p.a} 75%)`, border: noPic ? '0' : `${(inBar ? 2.5 : 3.5) * k}px solid ${p.ring}`,
+      background: photo ? 'none' : `radial-gradient(circle at 40% 35%, ${p.b}, ${p.a} 75%)`, border: noPic ? '0' : `${(inBar ? 2.5 : 3.5) * k}px solid ${p.ring}`,
       borderRadius: rect ? 12 * k + 'px' : '',
       boxShadow: inBar ? `0 0 ${10 * k}px ${p.glow}44` : `0 0 ${18 * k}px ${p.glow}66, inset 0 0 ${16 * k}px #0008` });
     if (rect) { const im = em.querySelector('img'); im.style.width = st.logo ? '100%' : '84%'; im.style.height = st.logo ? '100%' : '84%'; im.style.objectFit = st.logo ? 'cover' : 'contain'; }
@@ -159,21 +224,23 @@
     Object.assign(bar.style, { padding: `${(verse ? 18 : 14) * k}px ${46 * k}px ${(verse ? 20 : 16) * k}px ${padL}px`,
       background: `linear-gradient(100deg, ${p.a}f2 0%, ${p.b}ee 55%, ${p.a}f2 100%)`, minHeight: (verse ? 110 : inBar ? 86 : 80) * k + 'px',
       boxShadow: `inset 0 ${1.5 * k}px 0 #ffffff22` });
-    const motion = st.motion == null ? 2 : +st.motion;
+    const noBg = st.socBg === 'none';
     const word = data.watermark || (verse ? (data.ref || '').split(' ')[0] : (data.ref || data.names && data.names[0] && data.names[0].name || ''));
     bar.innerHTML = `<div class="tpl-water" style="font:900 ${150 * k}px 'Arial Black',Arial;color:${p.text}">${esc(word).toUpperCase()}</div>
-      <div class="tpl-fx">${motion ? particles(motion * 5, p, k) : ''}${motion ? `<div class="tpl-flare" style="background:linear-gradient(90deg,#fff0,${p.glow}55,#fff0)"></div>` : ''}</div>
+      ${noBg ? '' : fxLayer(st, p, k)}
       <div class="tpl-body"></div>`;
+    if (noBg) { bar.style.background = 'none'; bar.style.boxShadow = 'none'; bar.querySelector('.tpl-water').remove(); }
+    picFx(em, em.querySelector('img'), st, k, 0);
     if (inBar) { em.style.zIndex = 2; bar.insertBefore(em, bar.querySelector('.tpl-body')); } else el.appendChild(em);
     el.appendChild(bar);
     const outW = inBar ? 0 : emW;
     const line = doc.createElement('div'); line.className = 'tpl-line';
     Object.assign(line.style, { background: `linear-gradient(90deg, ${p.line}, ${p.line} 85%, ${p.line}00)`, height: 3.5 * k + 'px', boxShadow: `0 0 ${10 * k}px ${p.line}` });
-    el.appendChild(line);
+    if (!noBg) el.appendChild(line);
     el.__side = st.side || 'left';
     requestAnimationFrame(() => { line.style.left = (outW * .45) + 'px'; line.style.width = (el.clientWidth - outW * .45 - 6 * k) + 'px'; });
 
-    const shadow = darkText(p) ? 'none' : `0 ${2 * k}px ${8 * k}px #0007`;
+    const shadow = darkText(p) ? 'none' : noBg ? `0 ${2 * k}px ${4 * k}px #000, 0 0 ${14 * k}px #000d` : `0 ${2 * k}px ${8 * k}px #0007`;
     const body = bar.querySelector('.tpl-body'), small = (s, size) => `<div class="tpl-small" style="font-size:${size * k}px;color:${p.small};margin-bottom:${5 * k}px">${esc(s)}</div>`;
     const main = (s, size) => `<div class="tpl-main" style="font-size:${size * k}px;color:${p.text};text-shadow:${shadow}">${esc(s)}</div>`;
     if (verse) {
@@ -244,7 +311,7 @@
     const shadow = darkText(p) ? 'none' : none ? `0 ${2 * k}px ${4 * k}px #000, 0 0 ${12 * k}px #000c` : `0 ${2 * k}px ${6 * k}px #0007`;
     const bg = none ? 'transparent' : plain ? `${p.a}f0` : `linear-gradient(100deg, ${p.a}f2 0%, ${p.b}ee 55%, ${p.a}f2 100%)`;
     const motion = plain || none ? 0 : (st.motion == null ? 2 : +st.motion);
-    const fx = motion ? `<div class="tpl-fx">${particles(motion * 4, p, k)}<div class="tpl-flare" style="background:linear-gradient(90deg,#fff0,${p.glow}55,#fff0)"></div></div>` : '';
+    const fx = motion ? fxLayer(st, p, k) : '';
     const radius = plain ? 12 * k : 6 * k, trim = none ? '0 solid transparent' : `${3 * k}px solid ${p.line}`;
     const fs = (st.textSize ? st.textSize / 38 : 1);
     const handle = (a, size) => `<span class="tps-h" style="font-size:${size * k * fs}px;color:${p.text};text-shadow:${shadow}">${esc(a.handle)}</span>`;
@@ -289,5 +356,87 @@
     // keep it on screen if there are many accounts
     requestAnimationFrame(() => { const w = el.offsetWidth, max = W * .94; if (layout !== 'ticker' && layout !== 'pills' && w > max) { el.style.transformOrigin = side === 'right' ? 'right center' : 'left center'; el.style.transform = (el.style.transform || '') + ` scale(${max / w})`; } });
   }
-  g.CWTPN = { sideOf, render, renderSocial, PALETTES, PLATFORMS };
+
+  /* ---------------- sermon / message title (from the TPN samples) ----------------
+     data: {kind:'sermon', design:'classic'|'centre'|'split'|'ribbon'|'minimal'|'card', tab, title, sub}
+     In the title, *words* are shown in the gold colour; a number at the end glows. */
+  function titleHTML(t, p, k) {
+    const parts = String(t || '').split(/(\*[^*]+\*)/g).map(x => /^\*[^*]+\*$/.test(x) ? `<span style="color:${p.line}">${esc(x.slice(1, -1))}</span>` : esc(x)).join('');
+    return parts.replace(/(\s)(\d+)\s*$/, `$1<span style="color:${p.line};text-shadow:0 0 ${18 * k}px ${p.glow}, 0 0 ${36 * k}px ${p.glow}aa">$2</span>`);
+  }
+  function renderSermon(root, data, st) {
+    const doc = root.ownerDocument; ensureCSS(doc);
+    const p = PALETTES[st.palette] || PALETTES.navygold, W = root.clientWidth || 1920, k = W / 1920;
+    let el = root.querySelector('.tsm');
+    if (!data) { fadeOut(el); return; }
+    if (el) el.remove();
+    const design = data.design || 'classic', noBg = st.socBg === 'none', plain = st.template === 'plain';
+    const ps = (+st.picSize || 100) / 100, fs = (st.textSize || 38) / 38, pic = st.showPic === false ? '' : (st.logo || 'tpn-logo.png');
+    const gold = `linear-gradient(180deg, ${p.ring} 0%, ${p.line} 55%, ${p.line} 100%)`;
+    const tabInk = lum(p.line) > .55 ? '#141022' : '#ffffff';
+    const shadow = darkText(p) ? 'none' : `0 ${3 * k}px ${10 * k}px #000a`;
+    const panelBg = noBg ? 'transparent' : plain ? `${p.a}f2` : `linear-gradient(100deg, ${p.a} 0%, ${p.b} 58%, ${p.a} 100%)`;
+    el = doc.createElement('div'); el.className = 'tsm in'; root.appendChild(el);
+    place(el, root, st, k);
+    const full = design === 'ribbon';
+    if (full) { el.style.left = '0'; el.style.right = '0'; } else el.style.left = '4%';
+    const tabH = 42 * k, slant = 28 * k;
+    const tab = (extra) => data.tab ? `<div class="tsm-tab" style="height:${tabH}px;padding:0 ${30 * k}px 0 ${12 * k}px;background:${gold};clip-path:polygon(0 0,calc(100% - ${16 * k}px) 0,100% 100%,0 100%);gap:${10 * k}px;${extra || ''}">
+        ${pic ? `<img src="${esc(pic)}" style="height:${30 * k * Math.min(ps, 1.3)}px;width:auto">` : ''}<span style="font:900 ${17 * k}px 'Arial Black',Arial;letter-spacing:.24em;color:${tabInk};text-transform:uppercase">${esc(data.tab)}</span></div>` : '';
+    const rail = (extra) => noBg && design !== 'minimal' ? '' : `<div class="tsm-rail" style="height:${12 * k}px;background:linear-gradient(180deg,${p.ring},${p.line} 50%,${p.a});box-shadow:0 0 ${14 * k}px ${p.line}aa, inset 0 0 0 ${1.5 * k}px ${p.line};${extra}"></div>`;
+    const wm = (extra) => pic && !noBg ? `<div class="tsm-wm" style="${extra}"><i style="position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle,${p.glow}55,${p.glow}00 65%)"></i><img src="${esc(pic)}" style="height:100%;width:auto;position:relative;opacity:.42"></div>` : '';
+    const fx = noBg ? '' : fxLayer(st, p, k);
+    const title = (size, align) => `<div class="tsm-title" style="${align === 'center' ? 'margin:0 auto;' : ''}font-size:${size * k * fs}px;color:${p.text};text-shadow:${shadow};text-align:${align || 'left'}">${titleHTML(data.title, p, k)}</div>`;
+    const sub = (size, align) => data.sub ? `<div class="tsm-sub" style="max-width:${(design === 'card' ? 560 : 1000) * k}px;${align === 'center' ? 'margin-left:auto;margin-right:auto;' : ''}font-size:${size * k * fs}px;color:${p.small};margin-top:${8 * k}px;text-shadow:${noBg ? shadow : 'none'};text-align:${align || 'left'}">${esc(data.sub)}</div>` : '';
+    const maxW = (full ? 100 : (st.width || 70)) / 100 * W;
+    let html = '';
+    if (design === 'classic' || design === 'split') {
+      const split = design === 'split' && pic, logoW = 150 * k * ps;
+      html = `<div style="position:relative;padding-top:${data.tab ? tabH : 0}px;max-width:${maxW}px">
+        ${tab(`left:${(split ? logoW : 0) + 64 * k}px;top:0`)}
+        <div style="display:flex;align-items:stretch">
+          ${split ? `<div class="tsm-panel" style="flex:0 0 ${logoW}px;background:${noBg ? 'transparent' : `radial-gradient(circle at 40% 35%, ${p.b}, ${p.a} 80%)`};border:${noBg ? 0 : 3 * k + 'px solid ' + p.line};display:grid;place-items:center"><img class="tsm-pic" src="${esc(pic)}" style="width:78%;height:auto"></div>` : ''}
+          <div class="tsm-panel" style="flex:1;min-width:${560 * k}px;background:${panelBg};border-top:${noBg ? 0 : 2 * k + 'px solid ' + p.line};clip-path:polygon(0 0,100% 0,calc(100% - ${slant}px) 100%,0 100%);padding:${22 * k}px ${170 * k * ps}px ${28 * k}px ${64 * k}px">
+            ${fx}${split ? '' : wm(`right:${40 * k}px;top:50%;height:${150 * ps}%;transform:translateY(-50%)`)}${title(64)}${sub(26)}</div>
+        </div>
+        ${rail(`position:relative;margin:${-6 * k}px ${-20 * k}px 0 ${-6 * k}px`)}</div>`;
+    } else if (design === 'centre') {
+      el.__side = 'center';
+      html = `<div style="position:relative;padding-top:${data.tab ? tabH : 0}px;max-width:${maxW}px">
+        ${tab(`left:50%;top:0;transform:translateX(-50%);clip-path:polygon(${16 * k}px 0,calc(100% - ${16 * k}px) 0,100% 100%,0 100%);padding:0 ${34 * k}px`)}
+        <div class="tsm-panel" style="min-width:${700 * k}px;background:${panelBg};border-top:${noBg ? 0 : 2 * k + 'px solid ' + p.line};clip-path:polygon(${slant}px 0,calc(100% - ${slant}px) 0,100% 100%,0 100%);padding:${22 * k}px ${110 * k}px ${28 * k}px;text-align:center">
+          ${fx}${wm(`left:50%;top:50%;height:${190 * ps}%;transform:translate(-50%,-50%)`)}${title(62, 'center')}${sub(25, 'center')}</div>
+        ${rail(`position:relative;margin:${-6 * k}px ${-24 * k}px 0`)}</div>`;
+    } else if (design === 'ribbon') {
+      html = `<div style="position:relative">${rail(`position:relative;margin-bottom:${-6 * k}px;border-radius:0`)}
+        <div class="tsm-panel" style="background:${panelBg};display:flex;align-items:center;gap:${36 * k}px;padding:${18 * k}px ${80 * k}px;min-height:${118 * k}px">
+          ${fx}${wm(`right:${60 * k}px;top:50%;height:${170 * ps}%;transform:translateY(-50%)`)}
+          ${data.tab ? `<div style="position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;gap:${12 * k}px;padding:${10 * k}px ${22 * k}px;background:${gold};border-radius:${6 * k}px">${pic ? `<img src="${esc(pic)}" style="height:${40 * k * ps}px">` : ''}<span style="font:900 ${18 * k}px 'Arial Black',Arial;letter-spacing:.22em;color:${tabInk};text-transform:uppercase">${esc(data.tab)}</span></div>` : ''}
+          <div style="position:relative;z-index:2;min-width:0">${title(54)}${sub(24)}</div></div></div>`;
+    } else if (design === 'minimal') {
+      html = `<div style="position:relative;max-width:${maxW}px;padding-top:${data.tab ? tabH + 10 * k : 0}px">${tab('left:0;top:0')}
+        <div class="tsm-panel" style="padding:0 ${20 * k}px ${14 * k}px 0;overflow:visible">${title(66)}${sub(27)}</div>
+        ${rail(`position:relative;width:70%;height:${8 * k}px`)}</div>`;
+    } else { // card
+      html = `<div style="position:relative;padding-top:${data.tab ? tabH : 0}px;width:${Math.min(maxW, 640 * k)}px">${tab('left:0;top:0')}
+        <div class="tsm-panel" style="background:${panelBg};border-left:${noBg ? 0 : 6 * k + 'px solid ' + p.line};border-top:${noBg ? 0 : 2 * k + 'px solid ' + p.line};padding:${26 * k}px ${34 * k}px ${30 * k}px">
+          ${fx}${wm(`right:${-40 * k}px;bottom:${-30 * k}px;height:${120 * ps}%`)}
+          <div class="tsm-title" style="font-size:${50 * k * fs}px;color:${p.text};text-shadow:${shadow};white-space:normal">${titleHTML(data.title, p, k)}</div>${sub(24)}</div>
+        ${rail(`position:relative;margin:${-6 * k}px ${-10 * k}px 0`)}</div>`;
+    }
+    el.innerHTML = html;
+    // picture effects on the logo(s)
+    el.querySelectorAll('.tsm-wm, .tsm-pic').forEach(x => { const box = x.classList.contains('tsm-pic') ? x.parentNode : x; picFx(box, x.tagName === 'IMG' ? x : x.querySelector('img'), st, k, .9); });
+    // shrink a long title so it fits
+    el.querySelectorAll('.tsm-title').forEach(t => {
+      if (design === 'card') return;
+      const panel = t.closest('.tsm-panel'); let size = parseFloat(t.style.fontSize), guard = 40;
+      const limit = (full ? W * .62 : maxW - 260 * k);
+      while (t.scrollWidth > limit && size > 26 * k && guard--) { size -= 2 * k; t.style.fontSize = size + 'px'; }
+      if (panel) panel.style.maxWidth = (full ? W : maxW) + 'px';
+    });
+    if (!el.__side) el.__side = full ? 'left' : (st.side || 'left');
+    if (!full) sideOf(el, W);
+  }
+  g.CWTPN = { picFx, sideOf, render, renderSocial, renderSermon, PALETTES, PLATFORMS };
 })(window);

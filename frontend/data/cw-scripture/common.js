@@ -145,11 +145,11 @@
   const DEFAULT_STYLE = {
     theme: 'gold', position: 'bottom', width: 86, offsetY: 6, font: "'Segoe UI', Arial, sans-serif", refFont: "Georgia, 'Times New Roman', serif",
     textSize: 38, refSize: 30, minTextSize: 22, maxLines: 4, textColor: '#ffffff', refColor: '#f2c14e', accent: '#c9a227',
-    bg: '#0b1a2e', bgOpacity: 88, radius: 14, showVersion: true, upperRef: false, align: 'left', anim: 'slide', autoHide: 0, logo: '', logoSize: 64, shadow: true, verseNums: true, template: 'lively', palette: 'navy', motion: 2, photo: '', picShape: 'round', showPic: true, customColours: false, namePosition: 'bottom', picPlace: 'out', iconColours: 'brand', side: '', picSize: 100, socBg: 'box', looks: {}
+    bg: '#0b1a2e', bgOpacity: 88, radius: 14, showVersion: true, upperRef: false, align: 'left', anim: 'slide', autoHide: 0, logo: '', logoSize: 64, shadow: true, verseNums: true, template: 'lively', palette: 'navy', motion: 2, photo: '', picShape: 'round', showPic: true, customColours: false, namePosition: 'bottom', picPlace: 'out', iconColours: 'brand', side: '', picSize: 100, socBg: 'box', bgFx: 'mix', picIn: 'pop', picLoop: 'none', looks: {}
   };
   // each kind of lower third (scripture, names, social media, lyrics) can have its own look
-  const LAYER_KEYS = ['template', 'palette', 'logo', 'photo', 'showPic', 'picShape', 'picPlace', 'motion', 'textSize', 'width', 'position', 'font', 'bgOpacity', 'side', 'iconColours', 'align', 'maxLines', 'picSize', 'socBg'];
-  const LAYER_DEFAULTS = { name: { position: 'bottom' }, social: { position: 'top', side: 'right' }, lyrics: { align: 'center', showPic: false } };
+  const LAYER_KEYS = ['template', 'palette', 'logo', 'photo', 'showPic', 'picShape', 'picPlace', 'motion', 'textSize', 'width', 'position', 'font', 'bgOpacity', 'side', 'iconColours', 'align', 'maxLines', 'picSize', 'socBg', 'bgFx', 'picIn', 'picLoop'];
+  const LAYER_DEFAULTS = { name: { position: 'bottom' }, social: { position: 'top', side: 'right' }, sermon: { palette: 'navygold', width: 70 }, lyrics: { align: 'center', showPic: false } };
   function layerStyle(st, layer) {
     st = st || {}; const out = Object.assign({}, DEFAULT_STYLE, st), d = LAYER_DEFAULTS[layer] || {};
     Object.keys(d).forEach(key => { out[key] = d[key]; });
@@ -170,17 +170,24 @@
   function renderLT(root, data, st, scale) {
     st = Object.assign({}, DEFAULT_STYLE, st || {}); scale = scale || 1;
     // the animated TPN designs (tpn-lt.js)
+    // sermon / message titles (tpn-lt.js)
+    if ((data && data.kind === 'sermon') || (!data && root.querySelector('.tsm'))) {
+      const old = root.querySelector('.cwlt'); if (old) old.remove();
+      const key = data ? JSON.stringify([data, st, root.clientWidth]) : '';
+      if (key && root.__tplKey === key) return; root.__tplKey = key;
+      if (g.CWTPN) g.CWTPN.renderSermon(root, data, st); return;
+    }
     // social media designs (tpn-lt.js)
     if ((data && data.kind === 'social') || (!data && root.querySelector('.tps'))) {
       const old = root.querySelector('.cwlt'); if (old) old.remove();
-      const key = data ? JSON.stringify([data, st.template, st.palette, st.motion, st.logo, st.position, st.offsetY, st.side, st.iconColours, st.textSize, st.picSize, st.socBg, root.clientWidth]) : '';
+      const key = data ? JSON.stringify([data, st.template, st.palette, st.motion, st.logo, st.position, st.offsetY, st.side, st.iconColours, st.textSize, st.picSize, st.socBg, st.bgFx, root.clientWidth]) : '';
       if (key && root.__tplKey === key) return; root.__tplKey = key;
       if (g.CWTPN) g.CWTPN.renderSocial(root, data, st, st.template === 'plain'); return;
     }
     if (st.template === 'lively') st.template = st.palette || 'navy';
     if (st.template && st.template !== 'simple' && st.template !== 'plain' && g.CWTPN) {
       const old = root.querySelector('.cwlt'); if (old) old.remove();
-      const key = data ? JSON.stringify([data, st.template, st.motion, st.logo, st.photo, st.picShape, st.picPlace, st.picSize, st.side, st.showPic, st.align, st.verseNums, st.position, st.offsetY, st.width, st.textSize, st.maxLines, root.clientWidth]) : '';
+      const key = data ? JSON.stringify([data, st.template, st.motion, st.logo, st.photo, st.picShape, st.picPlace, st.picSize, st.side, st.bgFx, st.picIn, st.picLoop, st.socBg, st.showPic, st.align, st.verseNums, st.position, st.offsetY, st.width, st.textSize, st.maxLines, root.clientWidth]) : '';
       if (key && root.__tplKey === key) return; root.__tplKey = key;
       const d = data ? Object.assign({ kind: 'verse' }, data) : null;
       if (d && d.kind === 'verse' && st.showVersion && d.version && !d.small) d.small = d.version;
@@ -214,10 +221,12 @@
     const lsz = st.logoSize * (+st.picSize || 100) / 100;
     Object.assign(logo.style, { width: (sh === 'rect' ? 1.4 : 1) * lsz * k + 'px', height: lsz * k + 'px', objectFit: sh === 'cutout' ? 'contain' : 'cover', flex: '0 0 auto',
       borderRadius: sh === 'round' ? '50%' : sh === 'rect' ? 8 * k + 'px' : '0', border: sh === 'cutout' ? '0' : (2.5 * k) + 'px solid ' + st.accent });
+    logo.style.animation = ''; if (g.CWTPN && pic) g.CWTPN.picFx(document.createElement('span'), logo, st, k, 0);
+    if (st.socBg === 'none') { inner.style.background = 'none'; inner.style.boxShadow = 'none'; inner.style.borderLeft = '0'; inner.style.borderTop = '0'; }
     const body = box.querySelector('.cwlt-body'); body.style.flex = '1'; body.style.minWidth = '0'; body.style.textAlign = st.align;
     const ref = box.querySelector('.cwlt-ref'), tx = box.querySelector('.cwlt-text');
     Object.assign(ref.style, { font: '700 ' + st.refSize * k + 'px/1.15 ' + st.refFont, color: st.refColor, marginBottom: 8 * k + 'px', textTransform: st.upperRef ? 'uppercase' : 'none', letterSpacing: st.upperRef ? '.04em' : '0', textShadow: st.shadow ? '0 2px 8px rgba(0,0,0,.35)' : 'none' });
-    Object.assign(tx.style, { color: st.textColor, lineHeight: '1.32', fontFamily: st.font, fontWeight: '500', textShadow: st.shadow && st.bgOpacity < 60 ? '0 2px 6px rgba(0,0,0,.6)' : 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' });
+    Object.assign(tx.style, { color: st.textColor, lineHeight: '1.32', fontFamily: st.font, fontWeight: '500', textShadow: st.socBg === 'none' ? '0 2px 4px #000, 0 0 12px #000d' : st.shadow && st.bgOpacity < 60 ? '0 2px 6px rgba(0,0,0,.6)' : 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' });
     if (data) {
       ref.innerHTML = escH(data.ref || '') + (st.showVersion && data.version ? ' <span style="opacity:.75;font-weight:600;font-size:.62em;letter-spacing:.06em">' + escH(data.version) + '</span>' : '');
       ref.style.display = data.ref ? 'block' : 'none'; ref.style.marginBottom = data.text ? 8 * k + 'px' : '0';
@@ -266,7 +275,7 @@
       ws.onmessage = ev => {
         let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
         if (m.op === 0) {
-          const ident = { rpcVersion: 1, eventSubscriptions: 1 /* general (custom events) */ };
+          const ident = { rpcVersion: 1, eventSubscriptions: opts.events || 1 /* general (custom events) */ };
           if (m.d.authentication) {
             if (!opts.password) { state('error', 'OBS asks for a password. Type it in Settings.'); closedByUs = true; ws.close(); return; }
             const secret = b64(sha256(utf8(opts.password + m.d.authentication.salt)));
@@ -275,6 +284,7 @@
           ws.send(JSON.stringify({ op: 1, d: ident }));
         } else if (m.op === 2) { tries = 0; state('ok'); }
         else if (m.op === 7 && m.d && pending[m.d.requestId]) { const p = pending[m.d.requestId]; delete pending[m.d.requestId]; (m.d.requestStatus && m.d.requestStatus.result ? p.ok : p.no)(m.d); }
+        else if (m.op === 5 && m.d.eventType !== 'CustomEvent') { self.onObsEvent && self.onObsEvent(m.d.eventType, m.d.eventData || {}); }
         else if (m.op === 5 && m.d.eventType === 'CustomEvent' && m.d.eventData && m.d.eventData.app === 'cwscripture') { self.onEvent && self.onEvent(m.d.eventData); }
       };
       ws.onclose = ev => {
@@ -301,5 +311,5 @@
     return self;
   }
 
-  g.CW = { layerStyle, LAYER_KEYS, BOOKS, findRefs, refLabel, lookup, parseTyped, normalize, renderLT, DEFAULT_STYLE, THEMES, OBSLink, sha256, b64, utf8 };
+  g.CW = { ALIAS, NUMBERED, layerStyle, LAYER_KEYS, BOOKS, findRefs, refLabel, lookup, parseTyped, normalize, renderLT, DEFAULT_STYLE, THEMES, OBSLink, sha256, b64, utf8 };
 })(window);

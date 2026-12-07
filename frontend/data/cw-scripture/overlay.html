@@ -13,6 +13,7 @@
 <!-- separate layers: scriptures, lyrics, names & titles, social media. Each shows and hides on its own. -->
 <div id="verseLayer" class="layer"></div>
 <div id="lyricsLayer" class="layer"></div>
+<div id="sermonLayer" class="layer"></div>
 <div id="nameLayer" class="layer"></div>
 <div id="socialLayer" class="layer"></div>
 <div id="note"></div>
@@ -22,7 +23,7 @@
   'use strict';
   const q = new URLSearchParams(location.search);
   const note = document.getElementById('note');
-  const LAYERS = ['verse', 'lyrics', 'name', 'social'], el = {};
+  const LAYERS = ['verse', 'lyrics', 'sermon', 'name', 'social'], el = {};
   LAYERS.forEach(l => el[l] = document.getElementById(l + 'Layer'));
   let style = {}; try { style = JSON.parse(localStorage.getItem('cwStyle') || '{}'); } catch (e) {}
   const now = {}, hideT = {};
@@ -33,7 +34,7 @@
     setTimeout(() => {
       const k = innerWidth / 1920, used = { top: 0, bottom: 0 };
       LAYERS.forEach(l => {
-        const pos = CW.layerStyle(style, l).position || 'bottom', box = el[l].querySelector('.tpl, .tps, .cwlt[aria-hidden="false"]');
+        const pos = CW.layerStyle(style, l).position || 'bottom', box = el[l].querySelector('.tpl, .tps, .tsm, .cwlt[aria-hidden="false"]');
         el[l].style.transform = '';
         if (!now[l] || !box || pos === 'center') return;
         const lift = used[pos];
