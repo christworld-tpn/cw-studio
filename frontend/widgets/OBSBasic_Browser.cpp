@@ -91,19 +91,6 @@ void OBSBasic::AddCWScriptureDockOnce()
 	SaveExtraBrowserDocks();
 }
 
-// CW Studio: a dock that shows every scene as a large picture (click one to get it ready, then Go live)
-void OBSBasic::AddCWScenesDockOnce()
-{
-	if (config_get_bool(App()->GetUserConfig(), "CWStudio", "ScenesDockAdded"))
-		return;
-	QString url = CWScriptureDockUrl("cw-scripture/CW-Scenes.html");
-	if (url.isEmpty())
-		return;
-	AddExtraBrowserDock("CW Scenes", url, "", true);
-	config_set_bool(App()->GetUserConfig(), "CWStudio", "ScenesDockAdded", true);
-	SaveExtraBrowserDocks();
-}
-
 void OBSBasic::LoadExtraBrowserDocks()
 {
 	const char *jsonStr = config_get_string(App()->GetUserConfig(), "BasicWindow", "ExtraBrowserDocks");
@@ -112,7 +99,6 @@ void OBSBasic::LoadExtraBrowserDocks()
 	Json json = Json::parse(jsonStr ? jsonStr : "", err);
 	if (!err.empty()) {
 		AddCWScriptureDockOnce();
-		AddCWScenesDockOnce();
 		return;
 	}
 
@@ -132,17 +118,14 @@ void OBSBasic::LoadExtraBrowserDocks()
 			if (!fixed.isEmpty())
 				url = QT_TO_UTF8(fixed);
 		}
-		if (url.find("cw-scripture/CW-Scenes.html") != std::string::npos) {
-			QString fixed = CWScriptureDockUrl("cw-scripture/CW-Scenes.html");
-			if (!fixed.isEmpty())
-				url = QT_TO_UTF8(fixed);
-		}
+		// the separate CW Scenes panel is replaced by the scene pictures under Preview and Live
+		if (url.find("cw-scripture/CW-Scenes.html") != std::string::npos)
+			continue;
 
 		AddExtraBrowserDock(title.c_str(), url.c_str(), uuid.c_str(), false);
 	}
 
 	AddCWScriptureDockOnce();
-	AddCWScenesDockOnce();
 }
 
 void OBSBasic::SaveExtraBrowserDocks()

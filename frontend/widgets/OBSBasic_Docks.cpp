@@ -128,6 +128,11 @@ void OBSBasic::on_lockDocks_toggled(bool lock)
 
 #ifdef BROWSER_AVAILABLE
 	for (int i = extraBrowserDocks.size() - 1; i >= 0; i--) {
+		// CW Studio: CW Scripture keeps its fixed place at the bottom right
+		if (extraBrowserDockTargets[i].contains("cw-scripture/CW-Scripture.html")) {
+			extraBrowserDocks[i]->setFeatures(QDockWidget::NoDockWidgetFeatures);
+			continue;
+		}
 		extraBrowserDocks[i]->setFeatures(features);
 	}
 #endif

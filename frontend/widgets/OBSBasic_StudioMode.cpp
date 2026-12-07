@@ -75,8 +75,14 @@ void OBSBasic::CreateProgramOptions()
 	QHBoxLayout *mainButtonLayout = new QHBoxLayout();
 	mainButtonLayout->setSpacing(2);
 
-	transitionButton = new QPushButton(QTStr("Transition"));
+	// CW Studio: the button that puts the READY scene on air
+	transitionButton = new QPushButton(QString::fromUtf8("GO LIVE \u25B6"));
+	transitionButton->setToolTip(QStringLiteral("Put the scene in Preview on air for everyone"));
 	transitionButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+	transitionButton->setMinimumHeight(44);
+	transitionButton->setStyleSheet("QPushButton{background:#c87a4a;color:#fff;font-weight:800;font-size:15px;"
+					"border:1px solid #c87a4a;border-radius:6px;padding:8px 14px;}"
+					"QPushButton:hover{background:#d98b5b;}QPushButton:disabled{background:#5a3c2a;color:#bbb;}");
 
 	QHBoxLayout *quickTransitionsLayout = new QHBoxLayout();
 	quickTransitionsLayout->setSpacing(2);

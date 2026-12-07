@@ -19,6 +19,8 @@
 
 #include "OBSBasic.hpp"
 #include "ui-config.h"
+#include <cw/CWSceneStrip.hpp>
+#include <cw/CWListen.hpp>
 
 #include "ColorSelect.hpp"
 #include "OBSBasicControls.hpp"
@@ -997,7 +999,10 @@ void OBSBasic::OBSInit()
 	editPropertiesMode = config_get_bool(App()->GetUserConfig(), "BasicWindow", "EditPropertiesMode");
 
 	if (!opt_studio_mode) {
-		SetPreviewProgramMode(config_get_bool(App()->GetUserConfig(), "BasicWindow", "PreviewProgramMode"));
+		// CW Studio: Preview and Live side by side unless the user turned it off
+		bool studioSet = config_has_user_value(App()->GetUserConfig(), "BasicWindow", "PreviewProgramMode");
+		SetPreviewProgramMode(!studioSet ||
+				      config_get_bool(App()->GetUserConfig(), "BasicWindow", "PreviewProgramMode"));
 	} else {
 		SetPreviewProgramMode(true);
 		opt_studio_mode = false;
@@ -1276,6 +1281,7 @@ void OBSBasic::OBSInit()
 		ui->actionRestartSafe->setText(QTStr("Basic.MainMenu.Help.RestartNormal"));
 	}
 
+	CWArrangeLayout();
 	UpdatePreviewProgramIndicators();
 	OnFirstLoad();
 
@@ -1288,6 +1294,7 @@ void OBSBasic::OBSInit()
 
 void OBSBasic::OnFirstLoad()
 {
+	CWListenInit();
 	OnEvent(OBS_FRONTEND_EVENT_FINISHED_LOADING);
 
 #ifdef WHATSNEW_ENABLED
@@ -2132,4 +2139,38 @@ OBSPromptResult OBSBasic::PromptForName(const OBSPromptRequest &request, const O
 void OBSBasic::on_actionOpenPluginManager_triggered()
 {
 	App()->pluginManagerOpenDialog();
+}
+
+// CW Studio: scene pictures under Preview and Live, and CW Scripture fixed at the bottom right
+void OBSBasic::CWArrangeLayout()
+{
+	if (!cwSceneStrip) {
+		CWSceneStrip *strip = new CWSceneStrip(ui->centralwidget);
+		int idx = ui->verticalLayout->indexOf(ui->canvasEditor);
+		ui->verticalLayout->insertWidget(idx + 1, strip);
+		cwSceneStrip = strip;
+	}
+
+	if (!config_get_bool(App()->GetUserConfig(), "CWStudio", "SceneStripLayout")) {
+		ui->scenesDock->setVisible(false); // the pictures take the place of the scene list
+		if (!IsPreviewProgramMode())
+			SetPreviewProgramMode(true);
+		config_set_bool(App()->GetUserConfig(), "CWStudio", "SceneStripLayout", true);
+	}
+
+#ifdef BROWSER_AVAILABLE
+	for (int i = 0; i < extraBrowserDocks.size(); i++) {
+		if (!extraBrowserDockTargets[i].contains("cw-scripture/CW-Scripture.html"))
+			continue;
+		QDockWidget *d = extraBrowserDocks[i].get();
+		d->setFloating(false);
+		addDockWidget(Qt::BottomDockWidgetArea, d);
+		if (controlsDock && !controlsDock->isFloating() && controlsDock->isVisible())
+			splitDockWidget(controlsDock, d, Qt::Horizontal);
+		d->setFeatures(QDockWidget::NoDockWidgetFeatures);
+		d->setMinimumWidth(380);
+		d->setVisible(true);
+		resizeDocks({d}, {440}, Qt::Horizontal);
+	}
+#endif
 }

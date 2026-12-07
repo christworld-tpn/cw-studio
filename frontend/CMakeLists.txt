@@ -57,6 +57,7 @@ include(cmake/ui-qt.cmake)
 include(cmake/ui-settings.cmake)
 include(cmake/ui-utility.cmake)
 include(cmake/ui-widgets.cmake)
+include(cmake/feature-cw.cmake)
 include(cmake/ui-wizards.cmake)
 
 if(NOT OAUTH_BASE_URL)

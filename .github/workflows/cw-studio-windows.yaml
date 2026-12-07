@@ -33,6 +33,14 @@ jobs:
           git remote add upstream https://github.com/obsproject/obs-studio.git
           git fetch upstream --tags --no-recurse-submodules -q
 
+      # The offline speech engine's voice model (whisper.cpp base.en, MIT licence), bundled so listening works with no internet
+      - name: Get the offline speech model
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path frontend/data/cw-whisper | Out-Null
+          Invoke-WebRequest -Uri "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin" -OutFile frontend/data/cw-whisper/ggml-base.en-q5_1.bin
+          (Get-Item frontend/data/cw-whisper/ggml-base.en-q5_1.bin).Length
+
       - name: Build CW Studio
         uses: ./.github/actions/build-obs
         with:

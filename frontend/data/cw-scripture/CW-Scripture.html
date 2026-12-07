@@ -108,6 +108,11 @@
   .smini.sel { border-color: var(--acc); background: #2a1c14; } .smini.live { box-shadow: 0 0 0 2px var(--red) inset; }
   .smini b { display: block; } .smini small { color: var(--muted); }
   .chips button.sel { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+  .sticky { position: sticky; top: var(--hdr, 92px); z-index: 4; box-shadow: 0 10px 24px #000c; }
+  .sticky .prev2 { width: min(100%, calc(32vh * 16 / 9)); margin-left: auto; margin-right: auto; }
+  .noanim * { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }
+  #lookPrev :is(.tpl-em, .cwlt-logo, .tsm-wm, .tsm-pic, .tsm-tab img, .tps-ic) { pointer-events: auto !important; cursor: ew-resize; }
+  #lookPrev :is(.tpl-em, .cwlt-logo, .tsm-pic, .tps-ic):hover { outline: 2px dashed #f0c2a0; outline-offset: 2px; }
   details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; margin-top: 10px; }
 </style>
 </head>
@@ -171,6 +176,9 @@
 
   <div class="card">
     <h2>Listening</h2>
+    <div id="micRow" style="display:none"><label style="margin-top:0">Microphone to listen to</label>
+      <div class="row"><select id="micSrc"></select><button class="no" id="micRefresh" title="Look again for microphones">↻</button></div>
+      <div style="height:8px;background:#101115;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:8px 0"><div id="lvlBar" style="height:100%;width:0;background:linear-gradient(90deg,#2ea043 60%,#d4a72c 85%,#e5484d);transition:width .15s"></div></div></div>
     <button id="mic" class="big" style="width:100%">🎙️ Start listening</button>
     <label>When a scripture is heard</label>
     <div class="seg" id="mode"><button data-v="auto">Show at once</button><button data-v="ask">Ask me first</button></div>
@@ -222,7 +230,7 @@
 
 <!-- ======================= SERMON ======================= -->
 <section class="tab" id="t-sermon">
-  <div class="card">
+  <div class="card sticky">
     <div class="prev2"><div id="smPrev"></div></div>
     <div class="row"><span class="no" id="smAir" style="color:var(--muted)">Not on screen</span><span class="grow"></span><button class="no red" id="smHide">Hide</button><button class="no acc" id="smShow">Show on screen</button></div>
   </div>
@@ -245,6 +253,7 @@
     <input type="text" id="smTab" placeholder="TODAY'S MESSAGE"><div class="chips" id="smTabs" style="margin-top:6px"><button>Today's message</button><button>Exposition</button><button>Sermon</button><button>Bible study</button></div>
     <label>Title (put *stars* around words to make them gold)</label><input type="text" id="smTitle" placeholder="The Imago Dei 2">
     <label>Line under it (optional)</label><input type="text" id="smSub" placeholder="— The PriestNation —">
+    <label class="chk"><input type="checkbox" id="smGlow"> Make a number at the end gold and glowing (like “2”)</label>
     <label class="chk"><input type="checkbox" id="smAuto"> Show by itself every <input type="number" id="smEvery" min="1" max="120" style="width:64px;margin:0 4px"> min, for <input type="number" id="smSecs" min="3" max="120" style="width:64px;margin:0 4px"> sec</label>
     <div class="row" style="margin-top:6px"><button class="red no" id="smDel">Delete</button></div>
   </div>
@@ -266,7 +275,7 @@
 
 <!-- ======================= SOCIAL MEDIA ======================= -->
 <section class="tab" id="t-social">
-  <div class="card">
+  <div class="card sticky">
     <div class="prev2"><div id="socPrev"></div></div>
     <div class="row"><span class="no" id="socAir" style="color:var(--muted)">Not on screen</span><span class="grow"></span><button class="no red" id="socHide">Hide</button><button class="no acc" id="socShow">Show on screen</button></div>
   </div>
@@ -296,10 +305,13 @@
 
 <!-- ======================= LOOK ======================= -->
 <section class="tab" id="t-look">
-  <div class="card">
+  <div class="card sticky">
     <label style="margin-top:0">Change the look of</label>
     <div class="seg" id="lookFor"><button data-v="verse">Scripture</button><button data-v="name">Names</button><button data-v="sermon">Sermon</button><button data-v="social">Social</button><button data-v="lyrics">Lyrics</button></div>
-    <div class="prev2" style="margin-top:10px"><div id="lookPrev"></div></div>
+    <div class="prev2" style="margin-top:10px;margin-bottom:4px"><div id="lookPrev"></div></div>
+    <div class="hint" style="text-align:center;margin-top:0">Drag the picture left or right (or scroll on it) to make it smaller or bigger.</div>
+  </div>
+  <div class="card">
     <label style="margin-top:0">Style</label>
     <div class="seg" data-seg="socBg" style="margin-bottom:6px"><button data-v="box">With background</button><button data-v="none">No background (words only)</button></div>
     <div class="seg" data-seg="template"><button data-v="lively">Lively (moving lights)</button><button data-v="plain">Plain</button></div>
@@ -339,7 +351,7 @@
         <button data-v="sparkle">Sparkles</button><button data-v="rays">Light rays</button><button data-v="flow">Colour flow</button><button data-v="stripes">Stripes</button></div>
       <label>How much movement</label>
       <div class="seg" data-seg="motion"><button data-v="0">Off</button><button data-v="1">Gentle</button><button data-v="2">Normal</button><button data-v="3">Lively</button></div></div>
-    <button id="copyLook" style="margin-top:10px">Use this look for all four</button>
+    <button id="copyLook" style="margin-top:10px">Use this look for all of them</button>
     <details><summary>More options</summary>
       <div class="grid2">
         <div><label>Verse font (plain)</label><select data-k="font">
@@ -437,12 +449,12 @@ const getBible = v => getScript('bibles/' + v + '.js', () => window.BIBLES && BI
 
 /* ---------------- link to CW Studio and the preview window ---------------- */
 let bc = null; try { bc = new BroadcastChannel('cwscripture'); } catch (e) {}
-const link = window.link = CW.OBSLink({ port: cfg.port, password: cfg.pass });
+const link = window.link = CW.OBSLink({ port: cfg.port, password: cfg.pass, events: 1 | 512 /* general + CW Studio's own events */ });
 link.onState = (s, why) => {
   $('#linkDot').className = 'dot ' + (s === 'ok' ? 'ok' : s === 'error' ? 'bad' : 'warn');
   $('#linkTxt').textContent = s === 'ok' ? 'Linked to CW Studio' : s === 'error' ? 'Link: ' + why : 'Linking…';
   $('#addOverlay').disabled = s !== 'ok';
-  if (s === 'ok') { sendStyle(); syncStore(); }
+  if (s === 'ok') { sendStyle(); syncStore(); if (NATIVE) loadMics(); }
 };
 link.onEvent = m => { if (m.type === 'hello') resend(); };
 if (bc) bc.onmessage = e => { if (e.data && e.data.type === 'hello') resend(); };
@@ -692,35 +704,70 @@ function heardRef(r) {
 }
 
 /* ---------------- listening ---------------- */
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false, finals = '', lastTail = '';
+// Inside CW Studio the speech engine is built in and works offline. In an ordinary browser (for testing), the browser's own listening is used.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition, NATIVE = inStudio, VENDOR = 'cwstudio';
+let rec = null, listening = false, finals = '', lastTail = '', interimNow = '';
 function micMsg(t, kind) { const m = $('#micMsg'); m.className = 'msg ' + (t ? 'show ' + (kind || 'bad') : ''); m.textContent = t || ''; }
 function micState(on) { $('#mic').textContent = on ? '⏹ Stop listening' : '🎙️ Start listening'; $('#mic').classList.toggle('red', on); }
-const NOT_YET = 'Listening inside CW Studio is coming in the next update (it will work offline, with no internet). For now, type the scripture above and press Load.';
+function drawHeard() { $('#heard').innerHTML = esc(finals.slice(-400)) + ' <span class="i">' + esc(interimNow) + '</span>'; $('#heard').scrollTop = 1e9; }
+function heardFinal(t) {
+  finals += ' ' + t; CW.findRefs(lastTail + ' ' + t, ctx, { follow: cfg.follow }).forEach(heardRef);
+  lastTail = t.split(/\s+/).slice(-4).join(' '); interimNow = '';
+  if (finals.length > 3000) finals = finals.slice(-1500); drawHeard();
+}
+function heardInterim(t) {
+  interimNow = t; const refs = CW.findRefs(t, ctx, { follow: cfg.follow });
+  refs.forEach(r => { if (r.end < refs.textLength - 8) heardRef(r); }); drawHeard();
+}
+// --- built-in offline engine ---
+async function vreq(type, data) { const r = await link.request('CallVendorRequest', { vendorName: VENDOR, requestType: type, requestData: data || {} }); return (r.responseData && r.responseData.responseData) || {}; }
+async function loadMics() {
+  try {
+    const r = await vreq('listen_sources'), list = r.sources || [];
+    const pick = list.find(x => x.name === cfg.listenSrc) || list.find(x => /input_capture|coreaudio_input|pulse_input|alsa_input/.test(x.kind)) || list[0];
+    $('#micSrc').innerHTML = list.map(x => `<option ${pick && x.name === pick.name ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option value="">No microphone found</option>';
+    if (r.state === 'listening') { listening = true; micState(true); micMsg('Listening to “' + r.source + '” — works offline.', 'ok'); }
+  } catch (e) { micMsg('Offline listening needs the newest CW Studio.', 'info'); }
+}
+link.onObsEvent = (type, d) => {
+  if (type !== 'VendorEvent' || !d || d.vendorName !== VENDOR) return;
+  const ev = d.eventType, x = d.eventData || {};
+  if (ev === 'transcript') { if (x.final) heardFinal(x.text); else heardInterim(x.text); }
+  else if (ev === 'level') $('#lvlBar').style.width = Math.round((x.level || 0) * 100) + '%';
+  else if (ev === 'listen_state') {
+    if (x.state === 'loading') micMsg(x.message || 'Starting…', 'info');
+    else if (x.state === 'listening') { listening = true; micState(true); micMsg('Listening to “' + x.source + '” — works offline.', 'ok'); }
+    else if (x.state === 'error') { listening = false; micState(false); micMsg(x.message || 'Listening stopped.'); }
+    else if (x.state === 'stopped') { listening = false; micState(false); $('#lvlBar').style.width = '0'; micMsg(''); }
+  }
+};
+if (NATIVE) { $('#lang').style.display = 'none'; $('#lang').previousElementSibling.style.display = 'none'; $('#micRow').style.display = ''; $('#micRefresh').onclick = loadMics; $('#micSrc').onchange = () => { cfg.listenSrc = $('#micSrc').value; saveCfg(); if (listening) startNative(); }; }
+function startNative() {
+  const src = $('#micSrc').value; if (!src) { micMsg('Choose the microphone first.'); return; }
+  cfg.listenSrc = src; saveCfg(); micMsg('Starting…', 'info');
+  vreq('listen_start', { source: src }).then(r => { if (!r.ok) micMsg(r.message || 'Could not start listening.'); }).catch(() => micMsg('Could not start listening.'));
+}
+// --- browser engine (testing outside CW Studio) ---
 function startRec() {
-  if (!SR) { listening = false; micMsg(NOT_YET, 'info'); return; }
+  if (!SR) { listening = false; micMsg('This browser cannot listen. Use it inside CW Studio.', 'info'); return; }
   rec = new SR(); rec.lang = cfg.lang; rec.continuous = true; rec.interimResults = true;
   rec.onstart = () => { micState(true); micMsg(''); };
   rec.onresult = e => {
     let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const t = e.results[i][0].transcript;
-      if (e.results[i].isFinal) { finals += ' ' + t; CW.findRefs(lastTail + ' ' + t, ctx, { follow: cfg.follow }).forEach(heardRef); lastTail = t.split(/\s+/).slice(-4).join(' '); }
-      else interim += t;
-    }
-    if (interim) { const refs = CW.findRefs(interim, ctx, { follow: cfg.follow }); refs.forEach(r => { if (r.end < refs.textLength - 8) heardRef(r); }); }
-    if (finals.length > 3000) finals = finals.slice(-1500);
-    $('#heard').innerHTML = esc(finals.slice(-400)) + ' <span class="i">' + esc(interim) + '</span>'; $('#heard').scrollTop = 1e9;
+    for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) heardFinal(t); else interim += t; }
+    if (interim) heardInterim(interim);
   };
   rec.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { listening = false; micMsg(inStudio ? NOT_YET : 'The browser is not allowed to use the microphone. Click the 🔒 icon by the address and choose Allow.', inStudio ? 'info' : 'bad'); }
-    else if (e.error === 'network') micMsg('Listening needs the internet in this version. Check the connection.');
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { listening = false; micMsg('The browser is not allowed to use the microphone.'); }
     else if (e.error === 'audio-capture') { listening = false; micMsg('No microphone found.'); }
   };
   rec.onend = () => { if (listening) { try { rec.start(); } catch (e) { setTimeout(() => listening && startRec(), 500); } } else micState(false); };
   try { rec.start(); } catch (e) {}
 }
-$('#mic').onclick = () => { if (listening) { listening = false; rec && rec.stop(); micState(false); } else { listening = true; startRec(); } };
+$('#mic').onclick = () => {
+  if (NATIVE) { if (listening) vreq('listen_stop').catch(() => {}); else startNative(); return; }
+  if (listening) { listening = false; rec && rec.stop(); micState(false); } else { listening = true; startRec(); }
+};
 $('#mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.mode = b.dataset.v; saveCfg(); drawMode(); };
 function drawMode() { document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.mode)); }
 
@@ -854,6 +901,20 @@ function readPicture(file, size, done) {
   img.src = url;
 }
 $('#picChoose').onclick = () => $('#picFile').click();
+// resize the picture right in the preview: drag it, or scroll on it
+const PIC_SEL = '.tpl-em, .cwlt-logo, .tsm-wm, .tsm-pic, .tsm-tab img, .tps-ic';
+$('#lookPrev').addEventListener('pointerdown', e => {
+  if (!e.target.closest(PIC_SEL)) return; e.preventDefault();
+  const x0 = e.clientX, s0 = +curLook().picSize || 100, pv = $('#lookPrev'); pv.classList.add('noanim');
+  const mv = ev => { const v = Math.max(40, Math.min(220, Math.round((s0 + (ev.clientX - x0) * .8) / 5) * 5)); if (v !== (+curLook().picSize || 100)) setLook('picSize', v); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); setTimeout(() => pv.classList.remove('noanim'), 50); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+});
+$('#lookPrev').addEventListener('wheel', e => {
+  if (!e.target.closest(PIC_SEL)) return; e.preventDefault(); const pv = $('#lookPrev'); pv.classList.add('noanim');
+  setLook('picSize', Math.max(40, Math.min(220, (+curLook().picSize || 100) + (e.deltaY < 0 ? 5 : -5))));
+  clearTimeout(window.wheelT); window.wheelT = setTimeout(() => pv.classList.remove('noanim'), 400);
+}, { passive: false });
 $('#picSmaller').onclick = () => setLook('picSize', Math.max(40, (+curLook().picSize || 100) - 10));
 $('#picBigger').onclick = () => setLook('picSize', Math.min(220, (+curLook().picSize || 100) + 10));
 $('#picFile').onchange = e => { const f = e.target.files[0]; if (!f) return; readPicture(f, 400, url => { setLook('logo', url); setLook('photo', url); setLook('showPic', true); }); e.target.value = ''; };
@@ -872,13 +933,13 @@ $('#resetLook').onclick = () => { if (!confirm('Go back to the original look for
 let sermons = Object.assign({ design: 'classic', sel: 0, items: [{ tab: "Today's message", title: '', sub: '— The PriestNation —', auto: false, every: 15, secs: 15 }] }, load('cwSermons', {}));
 const saveSermons = () => save('cwSermons', sermons);
 let smHideT = 0, smLive = -1;
-function smData(i) { const it = sermons.items[i]; return it && it.title.trim() ? { kind: 'sermon', design: sermons.design, tab: it.tab, title: it.title.trim(), sub: it.sub } : null; }
+function smData(i) { const it = sermons.items[i]; return it && it.title.trim() ? { kind: 'sermon', design: sermons.design, tab: it.tab, title: it.title.trim(), sub: it.sub, glowNum: it.glow !== false } : null; }
 function drawSermons() {
   document.querySelectorAll('#smLay button').forEach(b => b.classList.toggle('on', b.dataset.v === sermons.design));
   if (sermons.sel >= sermons.items.length) sermons.sel = Math.max(0, sermons.items.length - 1);
   $('#smList').innerHTML = sermons.items.map((it, i) => `<div class="smini${i === sermons.sel ? ' sel' : ''}${i === smLive ? ' live' : ''}" data-i="${i}"><b>${esc(it.title || '(no title yet)')}</b><small>${esc(it.tab || '')}${it.sub ? ' · ' + esc(it.sub) : ''}${it.auto ? ' · every ' + it.every + ' min' : ''}</small></div>`).join('') || '<div class="empty">Nothing saved yet.</div>';
   const it = sermons.items[sermons.sel]; $('#smEditCard').style.display = it ? '' : 'none';
-  if (it) { $('#smTab').value = it.tab || ''; $('#smTitle').value = it.title || ''; $('#smSub').value = it.sub || ''; $('#smAuto').checked = !!it.auto; $('#smEvery').value = it.every || 15; $('#smSecs').value = it.secs || 15; }
+  if (it) { $('#smTab').value = it.tab || ''; $('#smTitle').value = it.title || ''; $('#smSub').value = it.sub || ''; $('#smAuto').checked = !!it.auto; $('#smGlow').checked = it.glow !== false; $('#smEvery').value = it.every || 15; $('#smSecs').value = it.secs || 15; }
   drawSmPrev();
 }
 function drawSmPrev() { if (curTab !== 'sermon') return; CW.renderLT($('#smPrev'), SAMPLE.sermon(), CW.layerStyle(style, 'sermon')); }
@@ -889,6 +950,7 @@ $('#smDel').onclick = () => { const it = sermons.items[sermons.sel]; if (!it || 
 [['#smTab', 'tab'], ['#smTitle', 'title'], ['#smSub', 'sub'], ['#smEvery', 'every', 1], ['#smSecs', 'secs', 1]].forEach(([sel, k, num]) => $(sel).addEventListener('input', () => {
   const it = sermons.items[sermons.sel]; if (!it) return; it[k] = num ? Math.max(1, +$(sel).value || 1) : $(sel).value; if (k === 'every') it.next = Date.now() + it.every * 60000;
   saveSermons(); const box = $('#smList .smini.sel'); if (box) box.querySelector('b').textContent = it.title || '(no title yet)'; drawSmPrev(); }));
+$('#smGlow').onchange = () => { const it = sermons.items[sermons.sel]; if (!it) return; it.glow = $('#smGlow').checked; saveSermons(); drawSmPrev(); if (onAir.sermon && smLive === sermons.sel) smShow(smLive, false); };
 $('#smAuto').onchange = () => { const it = sermons.items[sermons.sel]; if (!it) return; it.auto = $('#smAuto').checked; it.next = Date.now() + 20000; saveSermons(); drawSermons(); };
 $('#smTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#smTab').value = b.textContent; $('#smTab').dispatchEvent(new Event('input')); };
 function smShow(i, auto) {
@@ -1081,6 +1143,7 @@ $('#port').value = cfg.port; $('#pass').value = cfg.pass;
 $('#reconnect').onclick = () => { cfg.port = +$('#port').value || 4466; cfg.pass = $('#pass').value; saveCfg(); link.reconnect({ port: cfg.port, password: cfg.pass }); };
 
 /* ---------------- start ---------------- */
+const setHdr = () => document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px'); setHdr(); window.addEventListener('resize', setHdr);
 syncLook(); drawAutos(); drawMode(); drawCount(); drawSocial(); drawSongs(); drawSermons();
 if (cfg.lookFor) { lookFor = cfg.lookFor; syncLook(); }
 if (cfg.songId) { const sg = songs.find(x => x.id === cfg.songId); if (sg) openSong(sg); }

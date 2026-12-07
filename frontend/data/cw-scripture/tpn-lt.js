@@ -135,6 +135,8 @@
   .tsm-title{width:fit-content;font-family:'Arial Black','Segoe UI Black',Arial,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.02em;line-height:1.02;white-space:nowrap;position:relative;z-index:2}
   .tsm-sub{font-family:'Palatino Linotype',Georgia,serif;font-variant:small-caps;letter-spacing:.1em;line-height:1.15;position:relative;z-index:2}
   .tsm-wm{position:absolute;z-index:1;pointer-events:none}
+  .tsm-wmf{animation:smDrift 18s ease-in-out infinite alternate}
+  @keyframes smDrift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-4%,2%) scale(1.06)}100%{transform:translate(3%,-2%) scale(1.03)}}
   .tsm.in .tsm-rail{animation:smRail .6s cubic-bezier(.2,.8,.2,1) both}
   .tsm.in .tsm-panel{animation:smUp .7s .5s cubic-bezier(.2,.8,.2,1) both}
   .tsm.in .tsm-tab{animation:smTab .5s 1.05s cubic-bezier(.2,1.2,.4,1) both}
@@ -360,8 +362,9 @@
   /* ---------------- sermon / message title (from the TPN samples) ----------------
      data: {kind:'sermon', design:'classic'|'centre'|'split'|'ribbon'|'minimal'|'card', tab, title, sub}
      In the title, *words* are shown in the gold colour; a number at the end glows. */
-  function titleHTML(t, p, k) {
+  function titleHTML(t, p, k, glow) {
     const parts = String(t || '').split(/(\*[^*]+\*)/g).map(x => /^\*[^*]+\*$/.test(x) ? `<span style="color:${p.line}">${esc(x.slice(1, -1))}</span>` : esc(x)).join('');
+    if (glow === false) return parts;
     return parts.replace(/(\s)(\d+)\s*$/, `$1<span style="color:${p.line};text-shadow:0 0 ${18 * k}px ${p.glow}, 0 0 ${36 * k}px ${p.glow}aa">$2</span>`);
   }
   function renderSermon(root, data, st) {
@@ -384,9 +387,15 @@
     const tab = (extra) => data.tab ? `<div class="tsm-tab" style="height:${tabH}px;padding:0 ${30 * k}px 0 ${12 * k}px;background:${gold};clip-path:polygon(0 0,calc(100% - ${16 * k}px) 0,100% 100%,0 100%);gap:${10 * k}px;${extra || ''}">
         ${pic ? `<img src="${esc(pic)}" style="height:${30 * k * Math.min(ps, 1.3)}px;width:auto">` : ''}<span style="font:900 ${17 * k}px 'Arial Black',Arial;letter-spacing:.24em;color:${tabInk};text-transform:uppercase">${esc(data.tab)}</span></div>` : '';
     const rail = (extra) => noBg && design !== 'minimal' ? '' : `<div class="tsm-rail" style="height:${12 * k}px;background:linear-gradient(180deg,${p.ring},${p.line} 50%,${p.a});box-shadow:0 0 ${14 * k}px ${p.line}aa, inset 0 0 0 ${1.5 * k}px ${p.line};${extra}"></div>`;
-    const wm = (extra) => pic && !noBg ? `<div class="tsm-wm" style="${extra}"><i style="position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(circle,${p.glow}55,${p.glow}00 65%)"></i><img src="${esc(pic)}" style="height:100%;width:auto;position:relative;opacity:.42"></div>` : '';
+    // the big logo that floats slowly behind the words, as in the TPN sample, with flickering lights
+    const flick = () => { let h = ''; for (let i = 0; i < 7; i++) { const sz = (14 + Math.random() * 22) * k;
+      h += `<i class="fx-tw" style="left:${25 + Math.random() * 50}%;top:${20 + Math.random() * 45}%;width:${sz}px;height:${sz}px;background:radial-gradient(circle,${p.glow},${p.glow}00 70%);animation-duration:${1.2 + Math.random() * 2}s;animation-delay:${-Math.random() * 3}s"></i>`; } return h; };
+    const wm = (extra, fade) => pic && !noBg ? `<div class="tsm-wm" style="${extra};${fade ? `-webkit-mask-image:linear-gradient(${fade},#0000,#000 35%);mask-image:linear-gradient(${fade},#0000,#000 35%)` : ''}">
+        <div class="tsm-wmf" style="height:100%;position:relative;animation-duration:${18 / Math.max(1, +(st.motion == null ? 2 : st.motion) || 1)}s">
+        <i style="position:absolute;inset:-10%;border-radius:50%;background:radial-gradient(circle at 50% 45%,${p.glow}50,${p.glow}00 60%)"></i>
+        <img src="${esc(pic)}" style="height:100%;width:auto;position:relative;opacity:.5;mix-blend-mode:screen">${st.motion == 0 ? '' : flick()}</div></div>` : '';
     const fx = noBg ? '' : fxLayer(st, p, k);
-    const title = (size, align) => `<div class="tsm-title" style="${align === 'center' ? 'margin:0 auto;' : ''}font-size:${size * k * fs}px;color:${p.text};text-shadow:${shadow};text-align:${align || 'left'}">${titleHTML(data.title, p, k)}</div>`;
+    const title = (size, align) => `<div class="tsm-title" style="${align === 'center' ? 'margin:0 auto;' : ''}font-size:${size * k * fs}px;color:${p.text};text-shadow:${shadow};text-align:${align || 'left'}">${titleHTML(data.title, p, k, data.glowNum)}</div>`;
     const sub = (size, align) => data.sub ? `<div class="tsm-sub" style="max-width:${(design === 'card' ? 560 : 1000) * k}px;${align === 'center' ? 'margin-left:auto;margin-right:auto;' : ''}font-size:${size * k * fs}px;color:${p.small};margin-top:${8 * k}px;text-shadow:${noBg ? shadow : 'none'};text-align:${align || 'left'}">${esc(data.sub)}</div>` : '';
     const maxW = (full ? 100 : (st.width || 70)) / 100 * W;
     let html = '';
@@ -397,7 +406,7 @@
         <div style="display:flex;align-items:stretch">
           ${split ? `<div class="tsm-panel" style="flex:0 0 ${logoW}px;background:${noBg ? 'transparent' : `radial-gradient(circle at 40% 35%, ${p.b}, ${p.a} 80%)`};border:${noBg ? 0 : 3 * k + 'px solid ' + p.line};display:grid;place-items:center"><img class="tsm-pic" src="${esc(pic)}" style="width:78%;height:auto"></div>` : ''}
           <div class="tsm-panel" style="flex:1;min-width:${560 * k}px;background:${panelBg};border-top:${noBg ? 0 : 2 * k + 'px solid ' + p.line};clip-path:polygon(0 0,100% 0,calc(100% - ${slant}px) 100%,0 100%);padding:${22 * k}px ${170 * k * ps}px ${28 * k}px ${64 * k}px">
-            ${fx}${split ? '' : wm(`right:${40 * k}px;top:50%;height:${150 * ps}%;transform:translateY(-50%)`)}${title(64)}${sub(26)}</div>
+            ${fx}${split ? '' : wm(`right:${-10 * k}px;top:50%;height:${290 * ps}%;transform:translateY(-47%)`, '90deg')}${title(64)}${sub(26)}</div>
         </div>
         ${rail(`position:relative;margin:${-6 * k}px ${-20 * k}px 0 ${-6 * k}px`)}</div>`;
     } else if (design === 'centre') {
@@ -405,12 +414,12 @@
       html = `<div style="position:relative;padding-top:${data.tab ? tabH : 0}px;max-width:${maxW}px">
         ${tab(`left:50%;top:0;transform:translateX(-50%);clip-path:polygon(${16 * k}px 0,calc(100% - ${16 * k}px) 0,100% 100%,0 100%);padding:0 ${34 * k}px`)}
         <div class="tsm-panel" style="min-width:${700 * k}px;background:${panelBg};border-top:${noBg ? 0 : 2 * k + 'px solid ' + p.line};clip-path:polygon(${slant}px 0,calc(100% - ${slant}px) 0,100% 100%,0 100%);padding:${22 * k}px ${110 * k}px ${28 * k}px;text-align:center">
-          ${fx}${wm(`left:50%;top:50%;height:${190 * ps}%;transform:translate(-50%,-50%)`)}${title(62, 'center')}${sub(25, 'center')}</div>
+          ${fx}${wm(`left:50%;top:50%;height:${280 * ps}%;transform:translate(-50%,-47%)`)}${title(62, 'center')}${sub(25, 'center')}</div>
         ${rail(`position:relative;margin:${-6 * k}px ${-24 * k}px 0`)}</div>`;
     } else if (design === 'ribbon') {
       html = `<div style="position:relative">${rail(`position:relative;margin-bottom:${-6 * k}px;border-radius:0`)}
         <div class="tsm-panel" style="background:${panelBg};display:flex;align-items:center;gap:${36 * k}px;padding:${18 * k}px ${80 * k}px;min-height:${118 * k}px">
-          ${fx}${wm(`right:${60 * k}px;top:50%;height:${170 * ps}%;transform:translateY(-50%)`)}
+          ${fx}${wm(`right:${40 * k}px;top:50%;height:${300 * ps}%;transform:translateY(-47%)`, '90deg')}
           ${data.tab ? `<div style="position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;gap:${12 * k}px;padding:${10 * k}px ${22 * k}px;background:${gold};border-radius:${6 * k}px">${pic ? `<img src="${esc(pic)}" style="height:${40 * k * ps}px">` : ''}<span style="font:900 ${18 * k}px 'Arial Black',Arial;letter-spacing:.22em;color:${tabInk};text-transform:uppercase">${esc(data.tab)}</span></div>` : ''}
           <div style="position:relative;z-index:2;min-width:0">${title(54)}${sub(24)}</div></div></div>`;
     } else if (design === 'minimal') {
@@ -420,13 +429,13 @@
     } else { // card
       html = `<div style="position:relative;padding-top:${data.tab ? tabH : 0}px;width:${Math.min(maxW, 640 * k)}px">${tab('left:0;top:0')}
         <div class="tsm-panel" style="background:${panelBg};border-left:${noBg ? 0 : 6 * k + 'px solid ' + p.line};border-top:${noBg ? 0 : 2 * k + 'px solid ' + p.line};padding:${26 * k}px ${34 * k}px ${30 * k}px">
-          ${fx}${wm(`right:${-40 * k}px;bottom:${-30 * k}px;height:${120 * ps}%`)}
-          <div class="tsm-title" style="font-size:${50 * k * fs}px;color:${p.text};text-shadow:${shadow};white-space:normal">${titleHTML(data.title, p, k)}</div>${sub(24)}</div>
+          ${fx}${wm(`right:${-60 * k}px;top:50%;height:${170 * ps}%;transform:translateY(-50%)`, '90deg')}
+          <div class="tsm-title" style="font-size:${50 * k * fs}px;color:${p.text};text-shadow:${shadow};white-space:normal">${titleHTML(data.title, p, k, data.glowNum)}</div>${sub(24)}</div>
         ${rail(`position:relative;margin:${-6 * k}px ${-10 * k}px 0`)}</div>`;
     }
     el.innerHTML = html;
     // picture effects on the logo(s)
-    el.querySelectorAll('.tsm-wm, .tsm-pic').forEach(x => { const box = x.classList.contains('tsm-pic') ? x.parentNode : x; picFx(box, x.tagName === 'IMG' ? x : x.querySelector('img'), st, k, .9); });
+    el.querySelectorAll('.tsm-wmf, .tsm-pic').forEach(x => { const pic = x.classList.contains('tsm-pic'); picFx(pic ? x.parentNode : { style: {} }, pic ? x : x.querySelector('img'), st, k, .9); });
     // shrink a long title so it fits
     el.querySelectorAll('.tsm-title').forEach(t => {
       if (design === 'card') return;
