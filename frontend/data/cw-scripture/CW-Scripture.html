@@ -14,8 +14,8 @@
   .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; } .dot.ok { background: var(--green); } .dot.warn { background: #d4a72c; } .dot.bad { background: var(--red); }
   .grow { flex: 1; }
-  .tabs { display: flex; gap: 2px; margin-top: 10px; }
-  .tabs button { flex: 1; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 8px 4px; color: var(--muted); font-weight: 600; }
+  .tabs { display: flex; gap: 2px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { flex: 1 0 auto; white-space: nowrap; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 8px 4px; color: var(--muted); font-weight: 600; }
   .tabs button.on { color: var(--text); border-bottom-color: var(--acc); }
   main { padding: 12px; }
   .tab { display: none; } .tab.on { display: block; }
@@ -80,6 +80,23 @@
   #palName { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
   .picrow { display: flex; gap: 8px; align-items: center; }
   .picrow img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: #101115; border: 1px solid var(--line); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border-radius: 99px; padding: 6px 12px; font-size: 13px; }
+  .chips button.live { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .prev2 { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(135deg,#3a3d45,#15161a); margin-bottom: 10px; }
+  .prev2 > div { position: absolute; inset: 0; }
+  .lay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .lay button { padding: 8px 4px; font-size: 12.5px; line-height: 1.2; }
+  .lay button.on { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 700; }
+  .acct { display: grid; grid-template-columns: 120px 1fr auto auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .acct img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+  .song { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: #101115; margin-bottom: 5px; cursor: pointer; }
+  .song b { flex: 1; } .song small { color: var(--muted); }
+  .song.on { border-color: var(--acc); }
+  .slide { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #101115; margin-bottom: 5px; cursor: pointer; white-space: pre-wrap; font-size: 13.5px; }
+  .slide .n { color: var(--acc2); font-weight: 700; font-size: 11.5px; display: block; margin-bottom: 2px; }
+  .slide.cur { border-color: #8a8f99; } .slide.live { border-color: var(--acc); background: #2a1c14; }
+  .scroll { max-height: 320px; overflow: auto; }
   details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; margin-top: 10px; }
 </style>
 </head>
@@ -92,7 +109,7 @@
     <button id="addOverlay" class="acc" title="Adds the lower-thirds layer to the scene you are on" disabled>+ Add to this scene</button>
   </div>
   <div class="tabs" id="tabs">
-    <button data-t="scripture" class="on">Scripture</button><button data-t="names">Names &amp; titles</button><button data-t="look">Look</button><button data-t="settings">Settings</button>
+    <button data-t="scripture" class="on">Scripture</button><button data-t="lyrics">Lyrics</button><button data-t="names">Names</button><button data-t="social">Social media</button><button data-t="look">Look</button><button data-t="settings">Settings</button>
   </div>
 </header>
 
@@ -153,20 +170,94 @@
   </div>
 </section>
 
+<!-- ======================= LYRICS ======================= -->
+<section class="tab" id="t-lyrics">
+  <div class="card" id="songCard" style="display:none">
+    <div class="row"><b id="songTitle" style="font-size:16px"></b><span class="grow"></span><button class="no" id="songEdit">Edit</button><button class="no" id="songClose">Close</button></div>
+    <div class="row" style="margin-top:8px">
+      <span class="no" style="color:var(--muted);font-size:12.5px">Lines on screen</span>
+      <div class="seg" id="lpSeg"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="0">Whole verse</button></div>
+    </div>
+    <div class="prev2" style="margin-top:10px"><div id="lyrPrev"></div></div>
+    <div class="nav">
+      <button class="arrow" id="lyrPrevBtn" title="Previous (←)">◀</button><span class="ref" id="lyrPos">—</span><button class="arrow" id="lyrNextBtn" title="Next (→)">▶</button>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="red big" id="lyrHide">Hide</button><button class="acc big" id="lyrShow">Show on screen</button></div>
+    <label class="chk"><input type="checkbox" id="lyrTitle"> Show the song title above the words</label>
+    <div class="scroll" id="slides" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card" id="songEditor" style="display:none">
+    <h2 id="edHead">Add a song</h2>
+    <div class="grid2"><div><label>Song title</label><input type="text" id="sgTitle"></div><div><label>Singer / writer (optional)</label><input type="text" id="sgArtist"></div></div>
+    <label>Words (leave an empty line between verses)</label><textarea id="sgWords" style="min-height:220px"></textarea>
+    <div class="row" style="margin-top:8px"><button class="red no" id="sgDelete">Delete song</button><span class="grow"></span><button class="no" id="sgCancel">Cancel</button><button class="acc no" id="sgSave">Save song</button></div>
+  </div>
+
+  <div class="card">
+    <h2>My songs (work without internet)</h2>
+    <div class="row"><input type="text" id="songFilter" placeholder="Search my songs"><button class="no acc" id="songAdd">+ Add a song myself</button></div>
+    <div class="scroll" id="songList" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Download songs from the internet</h2>
+    <div class="row"><input type="text" id="netQ" placeholder="Song title, and singer if you know it"><button class="no acc" id="netGo">Search</button></div>
+    <div class="msg" id="netMsg"></div>
+    <div class="scroll" id="netList" style="margin-top:8px"></div>
+    <div class="hint">The internet is used only to download. Downloaded songs are kept in CW Studio and show without internet. Live-streaming song words usually needs a church streaming licence (for example CCLI).</div>
+  </div>
+</section>
+
 <!-- ======================= NAMES & TITLES ======================= -->
 <section class="tab" id="t-names">
   <div class="card">
-    <div class="row"><span class="no" id="nameAir" style="color:var(--muted)">Nothing on screen</span><span class="grow"></span><button class="no red" id="nameHide">Hide name / title</button></div>
-    <div class="hint">Names and titles have their own layer. They can show together with a scripture.</div>
+    <h2>Saved names — tap to show</h2>
+    <div class="chips" id="quick"></div>
+    <div class="row" style="margin-top:10px"><span class="no" id="nameAir" style="color:var(--muted)">Nothing on screen</span><span class="grow"></span><button class="no red" id="nameHide">Hide name / title</button></div>
+    <div class="hint">Everything you type below is saved and stays after closing CW Studio. Names have their own layer and can show together with a scripture.</div>
   </div>
   <div id="autos"></div>
-  <button id="addAuto">+ Add a name or title</button>
+  <button id="addAuto">+ Save a new name or title</button>
   <div class="hint">Tip: several names on one bar — write them like <b>Pastor: Menorah | Sir: Jasper</b>.</div>
+</section>
+
+<!-- ======================= SOCIAL MEDIA ======================= -->
+<section class="tab" id="t-social">
+  <div class="card">
+    <div class="prev2"><div id="socPrev"></div></div>
+    <div class="row"><span class="no" id="socAir" style="color:var(--muted)">Not on screen</span><span class="grow"></span><button class="no red" id="socHide">Hide</button><button class="no acc" id="socShow">Show on screen</button></div>
+  </div>
+  <div class="card">
+    <h2>Design</h2>
+    <div class="lay" id="socLay">
+      <button data-v="row">All in one bar</button><button data-v="cycle">One at a time</button><button data-v="card">Follow-us card</button>
+      <button data-v="pills">Floating pills</button><button data-v="ticker">Scrolling strip</button><button data-v="corner">Icons + one name</button>
+    </div>
+    <div class="grid2">
+      <div><label>Heading</label><input type="text" id="socTitle" placeholder="Follow us"></div>
+      <div><label>One name for all (for “Icons + one name”)</label><input type="text" id="socCommon" placeholder="@yourname"></div>
+      <div><label>Seconds per account (one at a time)</label><input type="number" id="socEvery" min="3" max="30"></div>
+      <div><label>Hide by itself after (sec, 0 = stay)</label><input type="number" id="socSecs" min="0" max="600"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="socAuto"> Show by itself every <input type="number" id="socMins" min="1" max="120" style="width:64px;margin:0 4px"> minutes</label>
+    <div class="hint">Colours, position and size: Look tab → Social media.</div>
+  </div>
+  <div class="card">
+    <h2>My accounts (saved)</h2>
+    <div id="accts"></div>
+    <button id="acctAdd">+ Add an account</button>
+    <input type="file" id="iconFile" accept="image/*" style="display:none">
+    <div class="hint">Tick the accounts to show. “Icon” lets you use your own picture for an account.</div>
+  </div>
 </section>
 
 <!-- ======================= LOOK ======================= -->
 <section class="tab" id="t-look">
   <div class="card">
+    <label style="margin-top:0">Change the look of</label>
+    <div class="seg" id="lookFor"><button data-v="verse">Scripture</button><button data-v="name">Names</button><button data-v="social">Social media</button><button data-v="lyrics">Lyrics</button></div>
+    <div class="prev2" style="margin-top:10px"><div id="lookPrev"></div></div>
     <label style="margin-top:0">Style</label>
     <div class="seg" data-seg="template"><button data-v="lively">Lively (moving lights)</button><button data-v="plain">Plain</button></div>
     <label>Colours</label>
@@ -177,21 +268,28 @@
     <label style="margin-top:0">Picture</label>
     <div class="picrow"><img id="picPrev" alt=""><button id="picChoose">Change picture</button><button id="picLogo">TPN logo</button><button id="picNone">No picture</button></div>
     <input type="file" id="picFile" accept="image/*" style="display:none">
+    <div id="placeBox"><label>Where the picture sits</label>
+      <div class="seg" data-seg="picPlace"><button data-v="out">Badge beside the bar</button><button data-v="in">Inside the bar</button></div></div>
     <label>Picture shape</label>
     <div class="seg" data-seg="picShape"><button data-v="round">Round</button><button data-v="rect">Rectangle</button><button data-v="cutout">Cut-out (no frame)</button></div>
   </div>
   <div class="card">
-    <label style="margin-top:0">Scripture position</label>
+    <label style="margin-top:0">Position</label>
     <div class="seg" data-seg="position"><button data-v="bottom">Bottom</button><button data-v="top">Top</button><button data-v="center">Middle</button></div>
-    <label>Name &amp; title position</label>
-    <div class="seg" data-seg="namePosition"><button data-v="bottom">Bottom</button><button data-v="top">Top</button></div>
+    <div id="sideBox"><label>Side</label>
+      <div class="seg" data-seg="side"><button data-v="left">Left</button><button data-v="center">Middle</button><button data-v="right">Right</button></div>
+      <label>Icon colours</label>
+      <div class="seg" data-seg="iconColours"><button data-v="brand">Each app's colour</button><button data-v="match">Match the lower third</button></div></div>
+    <div id="alignBox"><label>Words</label>
+      <div class="seg" data-seg="align"><button data-v="left">Left</button><button data-v="center">Centre</button></div></div>
     <label>Text size: <span data-out="textSize"></span></label><input type="range" min="22" max="64" data-k="textSize">
-    <label>Width: <span data-out="width"></span>%</label><input type="range" min="45" max="100" data-k="width">
+    <div id="widthBox"><label>Width: <span data-out="width"></span>%</label><input type="range" min="45" max="100" data-k="width"></div>
     <div id="lightsBox"><label>Moving lights</label>
       <div class="seg" data-seg="motion"><button data-v="0">Off</button><button data-v="1">Gentle</button><button data-v="2">Normal</button><button data-v="3">Lively</button></div></div>
+    <button id="copyLook" style="margin-top:10px">Use this look for all four</button>
     <details><summary>More options</summary>
       <div class="grid2">
-        <div><label>Verse font</label><select data-k="font">
+        <div><label>Verse font (plain)</label><select data-k="font">
           <option value="'Segoe UI', Arial, sans-serif">Clean</option><option value="Georgia, 'Times New Roman', serif">Classic</option>
           <option value="'Palatino Linotype', Palatino, serif">Elegant</option><option value="'Trebuchet MS', Arial, sans-serif">Friendly</option><option value="Arial Black, Arial, sans-serif">Bold</option></select></div>
         <div><label>Most lines</label><input type="number" min="1" max="8" data-k="maxLines"></div>
@@ -233,7 +331,29 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 
 /* ---------------- saved settings ---------------- */
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const stampOf = k => +(localStorage.getItem('cwT:' + k) || 0);
+const pushT = {};
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('cwT:' + k, Date.now()); } catch (e) {} clearTimeout(pushT[k]); pushT[k] = setTimeout(() => pushStore(k), 900); };
+const REALM = 'OBS_WEBSOCKET_DATA_REALM_GLOBAL', STORE_KEYS = ['cwStyle', 'cwCfg', 'cwAutos', 'cwSocial', 'cwSongs'];
+function pushStore(k) { if (!window.link || !link.ok) return; const v = load(k, null); if (v == null) return; link.request('SetPersistentData', { realm: REALM, slotName: k, slotValue: { t: stampOf(k), v } }).catch(() => {}); }
+let synced = false;
+async function syncStore() {
+  if (synced) return; synced = true;
+  for (const k of STORE_KEYS) {
+    try {
+      const r = await link.request('GetPersistentData', { realm: REALM, slotName: k }), sv = r.responseData && r.responseData.slotValue;
+      if (sv && sv.v != null && sv.t > stampOf(k)) { try { localStorage.setItem(k, JSON.stringify(sv.v)); localStorage.setItem('cwT:' + k, sv.t); } catch (e) {} adopt(k, sv.v); }
+      else pushStore(k);
+    } catch (e) {}
+  }
+}
+function adopt(k, v) {
+  if (k === 'cwStyle') { style = Object.assign({}, CW.DEFAULT_STYLE, v); syncLook(); drawPreview(); sendStyle(); }
+  else if (k === 'cwCfg') { const keep = { port: cfg.port, pass: cfg.pass }; Object.assign(cfg, v, inStudio ? keep : {}); drawMode(); drawCount(); $('#version').value = cfg.version; }
+  else if (k === 'cwAutos') { autos = v; drawAutos(); }
+  else if (k === 'cwSocial') { social = Object.assign(social, v); drawSocial(); }
+  else if (k === 'cwSongs') { songs = v; drawSongs(); }
+}
 let style = Object.assign({}, CW.DEFAULT_STYLE, load('cwStyle', {}));
 if (style.template && !['lively', 'plain'].includes(style.template)) { // looks saved by the first test version
   if (window.CWTPN && CWTPN.PALETTES[style.template]) style.palette = style.template;
@@ -248,7 +368,8 @@ if (inStudio) { cfg.port = +urlQ.get('port') || 4466; cfg.pass = urlQ.get('passw
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + b.dataset.t));
-  if (b.dataset.t === 'scripture') drawPreview(); };
+  curTab = b.dataset.t; drawPreview(); drawLookPrev(); drawSocPrev(); drawLyrPrev(); };
+let curTab = 'scripture';
 
 /* ---------------- Bibles (loaded when first needed) ---------------- */
 const loading = {};
@@ -257,22 +378,22 @@ const getBible = v => getScript('bibles/' + v + '.js', () => window.BIBLES && BI
 
 /* ---------------- link to CW Studio and the preview window ---------------- */
 let bc = null; try { bc = new BroadcastChannel('cwscripture'); } catch (e) {}
-const link = CW.OBSLink({ port: cfg.port, password: cfg.pass });
+const link = window.link = CW.OBSLink({ port: cfg.port, password: cfg.pass });
 link.onState = (s, why) => {
   $('#linkDot').className = 'dot ' + (s === 'ok' ? 'ok' : s === 'error' ? 'bad' : 'warn');
   $('#linkTxt').textContent = s === 'ok' ? 'Linked to CW Studio' : s === 'error' ? 'Link: ' + why : 'Linking…';
   $('#addOverlay').disabled = s !== 'ok';
-  if (s === 'ok') sendStyle();
+  if (s === 'ok') { sendStyle(); syncStore(); }
 };
 link.onEvent = m => { if (m.type === 'hello') resend(); };
 if (bc) bc.onmessage = e => { if (e.data && e.data.type === 'hello') resend(); };
-function resend() { send({ type: 'style', style }); if (onAir.verse) send({ type: 'show', layer: 'verse', data: onAir.verse, style }); if (onAir.name) send({ type: 'show', layer: 'name', data: onAir.name, style }); }
+function resend() { send({ type: 'style', style }); ['verse', 'name', 'social', 'lyrics'].forEach(l => { if (onAir[l]) send({ type: 'show', layer: l, data: onAir[l], style }); }); }
 function send(m) { link.send(m); if (bc) bc.postMessage(m); try { localStorage.setItem('cwMsg', JSON.stringify(Object.assign({ t: Date.now() + Math.random() }, m))); } catch (e) {} }
 let styleT = 0; function sendStyle() { clearTimeout(styleT); styleT = setTimeout(() => send({ type: 'style', style }), 120); }
 
 /* ---------------- what is loaded / on screen ---------------- */
 let cur = null;                 // { book, chapter, verse, count, verses:[{n,text}], label, edit }
-const onAir = { verse: null, name: null };
+const onAir = { verse: null, name: null, social: null, lyrics: null };
 let ctx = null;                 // last book/chapter heard, for "verse 17"
 let bibleNow = null;
 
@@ -305,7 +426,8 @@ function fillEditor() {
 }
 function editorData() { return { kind: 'verse', ref: $('#edRef').value.trim(), version: $('#edVer').value.trim(), text: $('#edText').value.trim() }; }
 function drawPreview() {
-  const d = editorData(); CW.renderLT($('#preview'), d.text || d.ref ? d : null, style);
+  if (curTab !== 'scripture') return;
+  const d = editorData(); CW.renderLT($('#preview'), d.text || d.ref ? d : null, CW.layerStyle(style, 'verse'));
   const same = onAir.verse && onAir.verse.ref === d.ref && onAir.verse.text === d.text;
   $('#air').className = same ? 'on' : '';
   $('#air').textContent = same ? 'ON SCREEN' : onAir.verse ? 'ON SCREEN NOW: ' + onAir.verse.ref : 'NOT ON SCREEN';
@@ -336,10 +458,10 @@ $('#show').onclick = showNow; $('#hide').onclick = hideNow;
 $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
 document.addEventListener('keydown', e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-  if (e.key === 'Escape') { hideNow(); e.preventDefault(); }
-  else if (e.key === 'Enter' && !typing) { showNow(); e.preventDefault(); }
-  else if (!typing && e.key === 'ArrowRight') step(1);
-  else if (!typing && e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'Escape') { curTab === 'lyrics' ? lyrHide() : hideNow(); e.preventDefault(); }
+  else if (e.key === 'Enter' && !typing) { curTab === 'lyrics' ? lyrShow() : showNow(); e.preventDefault(); }
+  else if (!typing && e.key === 'ArrowRight') (curTab === 'lyrics' ? lyrStep(1) : step(1));
+  else if (!typing && e.key === 'ArrowLeft') (curTab === 'lyrics' ? lyrStep(-1) : step(-1));
 });
 
 /* ---------------- version and verses-at-once ---------------- */
@@ -479,14 +601,19 @@ function drawAutos() {
       <select data-f="kind" class="no" style="width:auto"><option value="name" ${a.kind !== 'title' ? 'selected' : ''}>Name bar</option><option value="title" ${a.kind === 'title' ? 'selected' : ''}>Big title</option></select>
       <span class="grow" style="flex:1"></span><button class="red no" data-del>Remove</button><button class="acc no" data-now>Show now</button>
     </div></div>`).join('') || '<div class="empty">Nothing yet.</div>';
-  tickAutos(true);
+  tickAutos(true); drawQuick(); drawLookPrev();
 }
+function drawQuick() {
+  const list = autos.map((a, i) => a.name.trim() ? `<button data-q="${i}" class="${i === nameLive ? 'live' : ''}">${esc((a.small ? a.small + ' ' : '') + a.name)}</button>` : '').join('');
+  $('#quick').innerHTML = list || '<span class="empty">Type a name below and it will appear here.</span>';
+}
+$('#quick').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const i = +b.dataset.q; if (i === nameLive) $('#nameHide').click(); else showName(i, false); };
 $('#autos').addEventListener('input', e => {
   const box = e.target.closest('.auto'), f = e.target.dataset.f; if (!box || !f) return;
   const a = autos[+box.dataset.i]; a[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? Math.max(+e.target.min || 0, +e.target.value || 0) : e.target.value;
   if (f === 'on' && a.on) a.next = Date.now() + 15000;
   if (f === 'every') a.next = Date.now() + a.every * 60000;
-  saveAutos(); if (f === 'kind') drawAutos(); else tickAutos(true);
+  saveAutos(); if (f === 'kind') drawAutos(); else { tickAutos(true); drawQuick(); }
 });
 $('#autos').addEventListener('click', e => {
   const box = e.target.closest('.auto'); if (!box) return; const i = +box.dataset.i;
@@ -518,43 +645,210 @@ function tickAutos(labelsOnly) {
     const left = Math.max(0, Math.round((a.next - now) / 1000));
     el.textContent = '· next in ' + (left >= 60 ? Math.floor(left / 60) + 'm ' + (left % 60) + 's' : left + 's');
   });
+  if (!labelsOnly) tickSocial(now);
   if (labelsOnly || onAir.name) return;
   const i = autos.findIndex(a => a.on && a.name.trim() && a.next && now >= a.next);
   if (i >= 0) showName(i, true);
 }
 setInterval(() => tickAutos(false), 1000);
 
-/* ---------------- look ---------------- */
-function setLook(k, v) { style[k] = v; save('cwStyle', style); syncLook(); drawPreview(); sendStyle(); }
-function syncLook() {
-  document.querySelectorAll('[data-seg]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(style[seg.dataset.seg] ?? '') === b.dataset.v)));
-  document.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; if (el.type === 'checkbox') el.checked = !!style[k]; else el.value = style[k]; });
-  document.querySelectorAll('[data-out]').forEach(el => el.textContent = style[el.dataset.out]);
-  document.querySelectorAll('#swatches button').forEach(b => b.classList.toggle('on', b.dataset.p === style.palette));
-  const p = CWTPN.PALETTES[style.palette]; $('#palName').textContent = p ? p.name : '';
-  $('#lightsBox').style.display = style.template === 'plain' ? 'none' : '';
-  $('#picPrev').src = style.showPic === false ? '' : (style.logo || 'tpn-logo.png'); $('#picPrev').style.visibility = style.showPic === false ? 'hidden' : 'visible';
+/* ---------------- look (each kind has its own) ---------------- */
+let lookFor = 'verse';
+const LK = new Set(CW.LAYER_KEYS);
+const curLook = () => CW.layerStyle(style, lookFor);
+function setLook(k, v) {
+  if (LK.has(k)) { style.looks = style.looks || {}; (style.looks[lookFor] = style.looks[lookFor] || {})[k] = v; }
+  else style[k] = v;
+  save('cwStyle', style); syncLook(); drawPreview(); drawLookPrev(); drawSocPrev(); drawLyrPrev(); sendStyle();
 }
+function syncLook() {
+  const ls = curLook();
+  document.querySelectorAll('#lookFor button').forEach(b => b.classList.toggle('on', b.dataset.v === lookFor));
+  document.querySelectorAll('[data-seg]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(ls[seg.dataset.seg] ?? '') === b.dataset.v)));
+  document.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; if (el.type === 'checkbox') el.checked = !!ls[k]; else el.value = ls[k]; });
+  document.querySelectorAll('[data-out]').forEach(el => el.textContent = ls[el.dataset.out]);
+  document.querySelectorAll('#swatches button').forEach(b => b.classList.toggle('on', b.dataset.p === ls.palette));
+  const p = CWTPN.PALETTES[ls.palette]; $('#palName').textContent = p ? p.name : '';
+  const plain = ls.template === 'plain', soc = lookFor === 'social';
+  $('#lightsBox').style.display = plain ? 'none' : '';
+  $('#placeBox').style.display = plain || soc ? 'none' : '';
+  $('#sideBox').style.display = soc ? '' : 'none';
+  $('#alignBox').style.display = lookFor === 'lyrics' ? '' : 'none';
+  $('#widthBox').style.display = soc ? 'none' : '';
+  $('#picPrev').src = ls.showPic === false ? '' : (ls.logo || 'tpn-logo.png'); $('#picPrev').style.visibility = ls.showPic === false ? 'hidden' : 'visible';
+}
+const SAMPLE = {
+  verse: () => { const d = editorData(); return d.text ? d : { kind: 'verse', ref: 'John 3:16', version: 'KJV', text: 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.' }; },
+  name: () => { const a = autos.find(x => x.name.trim()); return a ? nameData(a) : { kind: 'name', small: 'Pastor', ref: 'Your name here', sub: '' }; },
+  social: () => socialData(true),
+  lyrics: () => lyrData() || { kind: 'lyrics', ref: 'Song title', text: 'Song words appear like this\non two lines at a time' }
+};
+function drawLookPrev() { if (curTab !== 'look') return; const d = SAMPLE[lookFor](); CW.renderLT($('#lookPrev'), d, curLook()); }
+$('#lookFor').onclick = e => { const b = e.target.closest('button'); if (!b) return; lookFor = b.dataset.v; const pv = $('#lookPrev'); pv.innerHTML = ''; pv.__tplKey = ''; syncLook(); drawLookPrev(); };
 document.querySelectorAll('[data-seg]').forEach(seg => seg.onclick = e => { const b = e.target.closest('button'); if (!b) return;
   const k = seg.dataset.seg; setLook(k, k === 'motion' ? +b.dataset.v : b.dataset.v); });
 document.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => {
-  const k = el.dataset.k; style[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? +el.value : el.value;
-  save('cwStyle', style); syncLook(); drawPreview(); sendStyle(); }));
+  const k = el.dataset.k; setLook(k, el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? +el.value : el.value); }));
 Object.entries(CWTPN.PALETTES).forEach(([k, p]) => {
   const b = document.createElement('button'); b.dataset.p = k; b.title = p.name;
   b.style.background = `linear-gradient(135deg, ${p.a} 0 45%, ${p.b} 45% 80%, ${p.line} 80%)`;
   b.onclick = () => setLook('palette', k); $('#swatches').appendChild(b);
 });
+function readPicture(file, size, done) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => { const s = Math.min(1, size / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); done(c.toDataURL('image/png')); };
+  img.src = url;
+}
 $('#picChoose').onclick = () => $('#picFile').click();
-$('#picFile').onchange = e => {
-  const f = e.target.files[0]; if (!f) return; const img = new Image(), url = URL.createObjectURL(f);
-  img.onload = () => { const s = Math.min(1, 400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); style.logo = c.toDataURL('image/png'); style.photo = style.logo; style.showPic = true; setLook('showPic', true); };
-  img.src = url; e.target.value = '';
-};
-$('#picLogo').onclick = () => { style.logo = ''; style.photo = ''; setLook('showPic', true); };
+$('#picFile').onchange = e => { const f = e.target.files[0]; if (!f) return; readPicture(f, 400, url => { setLook('logo', url); setLook('photo', url); setLook('showPic', true); }); e.target.value = ''; };
+$('#picLogo').onclick = () => { setLook('logo', ''); setLook('photo', ''); setLook('showPic', true); };
 $('#picNone').onclick = () => setLook('showPic', false);
-$('#resetLook').onclick = () => { if (!confirm('Go back to the original look?')) return; style = Object.assign({}, CW.DEFAULT_STYLE); save('cwStyle', style); syncLook(); drawPreview(); sendStyle(); };
+$('#copyLook').onclick = () => {
+  if (!confirm('Give scripture, names, social media and lyrics this same look?')) return;
+  const src = (style.looks || {})[lookFor] || {}, keep = ['template', 'palette', 'logo', 'photo', 'showPic', 'picShape', 'picPlace', 'motion'];
+  ['verse', 'name', 'social', 'lyrics'].forEach(l => { style.looks = style.looks || {}; const t = style.looks[l] = style.looks[l] || {}; keep.forEach(k => { if (src[k] !== undefined) t[k] = src[k]; else delete t[k]; }); });
+  keep.forEach(k => { if (src[k] === undefined) return; style[k] = src[k]; });
+  save('cwStyle', style); syncLook(); drawPreview(); drawLookPrev(); sendStyle();
+};
+$('#resetLook').onclick = () => { if (!confirm('Go back to the original look for everything?')) return; style = Object.assign({}, CW.DEFAULT_STYLE, { looks: {} }); save('cwStyle', style); syncLook(); drawPreview(); drawLookPrev(); sendStyle(); };
+
+/* ---------------- social media ---------------- */
+const PF = CWTPN.PLATFORMS;
+let social = Object.assign({ layout: 'row', title: 'Follow us', common: '', every: 5, secs: 20, auto: false, mins: 15, next: 0,
+  accounts: [{ p: 'youtube', handle: '', on: true }, { p: 'facebook', handle: '', on: true }, { p: 'instagram', handle: '', on: true }, { p: 'tiktok', handle: '', on: true }] }, load('cwSocial', {}));
+const saveSocial = () => save('cwSocial', social);
+let iconFor = -1, socHideT = 0;
+function socialData(sample) {
+  let acc = social.accounts.filter(a => a.on && a.handle.trim());
+  if (!acc.length && sample) acc = [{ p: 'youtube', handle: '@yourname' }, { p: 'facebook', handle: 'Your Page' }, { p: 'instagram', handle: '@yourname' }];
+  return acc.length ? { kind: 'social', layout: social.layout, title: social.title, common: social.common, every: social.every, accounts: acc.map(a => ({ p: a.p, handle: a.handle.trim(), icon: a.icon || '' })) } : null;
+}
+function drawSocial() {
+  document.querySelectorAll('#socLay button').forEach(b => b.classList.toggle('on', b.dataset.v === social.layout));
+  $('#socTitle').value = social.title; $('#socCommon').value = social.common; $('#socEvery').value = social.every; $('#socSecs').value = social.secs;
+  $('#socAuto').checked = social.auto; $('#socMins').value = social.mins;
+  const opts = Object.entries(PF).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+  $('#accts').innerHTML = social.accounts.map((a, i) => `<div class="acct" data-i="${i}">
+    <select data-a="p">${opts.replace(`value="${a.p}"`, `value="${a.p}" selected`)}</select>
+    <input type="text" data-a="handle" value="${esc(a.handle)}" placeholder="${a.p === 'website' ? 'www.yoursite.org' : a.p === 'phone' ? '+233 …' : '@yourname'}">
+    <span class="no" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-a="on" ${a.on ? 'checked' : ''} title="Show this one" style="width:18px;height:18px">${a.icon ? `<img src="${esc(a.icon)}" alt="">` : ''}</span>
+    <span class="no" style="display:flex;gap:4px"><button data-icon title="Use your own picture">Icon</button><button class="red" data-del title="Remove">✕</button></span></div>`).join('') || '<div class="empty">No accounts yet.</div>';
+  drawSocPrev();
+}
+function drawSocPrev() { if (curTab !== 'social') return; CW.renderLT($('#socPrev'), socialData(true), CW.layerStyle(style, 'social')); }
+$('#socLay').onclick = e => { const b = e.target.closest('button'); if (!b) return; social.layout = b.dataset.v; saveSocial(); drawSocial(); if (onAir.social) socShow(); };
+[['#socTitle', 'title'], ['#socCommon', 'common'], ['#socEvery', 'every', 1], ['#socSecs', 'secs', 1], ['#socMins', 'mins', 1]].forEach(([sel, k, num]) =>
+  $(sel).addEventListener('input', () => { social[k] = num ? Math.max(0, +$(sel).value || 0) : $(sel).value; if (k === 'mins') social.next = Date.now() + social.mins * 60000; saveSocial(); drawSocPrev(); }));
+$('#socAuto').onchange = () => { social.auto = $('#socAuto').checked; social.next = Date.now() + 20000; saveSocial(); };
+$('#accts').addEventListener('input', e => { const r = e.target.closest('.acct'), f = e.target.dataset.a; if (!r || !f) return;
+  const a = social.accounts[+r.dataset.i]; a[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; saveSocial(); if (f === 'p') drawSocial(); else drawSocPrev(); });
+$('#accts').addEventListener('click', e => { const r = e.target.closest('.acct'); if (!r) return; const i = +r.dataset.i;
+  if (e.target.closest('[data-del]')) { social.accounts.splice(i, 1); saveSocial(); drawSocial(); }
+  else if (e.target.closest('[data-icon]')) { if (social.accounts[i].icon && confirm('Go back to the built-in icon?')) { social.accounts[i].icon = ''; saveSocial(); drawSocial(); return; } iconFor = i; $('#iconFile').click(); } });
+$('#iconFile').onchange = e => { const f = e.target.files[0]; if (!f || iconFor < 0) return; readPicture(f, 160, url => { social.accounts[iconFor].icon = url; saveSocial(); drawSocial(); }); e.target.value = ''; };
+$('#acctAdd').onclick = () => { const used = new Set(social.accounts.map(a => a.p)); const p = Object.keys(PF).find(k => !used.has(k)) || 'website'; social.accounts.push({ p, handle: '', on: true }); saveSocial(); drawSocial(); };
+function socShow(auto) {
+  const d = socialData(false); if (!d) { $('#socAir').textContent = 'Type at least one account below first.'; return; }
+  onAir.social = d; const secs = +social.secs || 0;
+  send({ type: 'show', layer: 'social', data: d, style, secs });
+  $('#socAir').textContent = 'On screen'; clearTimeout(socHideT);
+  if (secs > 0) socHideT = setTimeout(socGone, secs * 1000);
+  social.next = Date.now() + (social.mins || 15) * 60000;
+}
+function socGone() { onAir.social = null; $('#socAir').textContent = 'Not on screen'; }
+$('#socShow').onclick = () => socShow(false);
+$('#socHide').onclick = () => { send({ type: 'hide', layer: 'social' }); clearTimeout(socHideT); socGone(); };
+function tickSocial(now) { if (!social.auto || onAir.social) return; if (!social.next) social.next = now + 20000; if (now >= social.next) socShow(true); }
+
+/* ---------------- lyrics (kept inside CW Studio, work without internet) ---------------- */
+let songs = load('cwSongs', []), song = null, slideAt = 0, editing = null;
+const saveSongs = () => save('cwSongs', songs);
+cfg.lpl = cfg.lpl == null ? 2 : cfg.lpl; cfg.lyrTitle = !!cfg.lyrTitle;
+function slidesOf(sg) {
+  const out = [], per = +cfg.lpl;
+  String(sg.words || '').replace(/\r/g, '').split(/\n\s*\n/).forEach(block => {
+    let lines = block.split('\n').map(x => x.trim()).filter(Boolean), label = '';
+    if (lines.length && /^[\[(]?(verse|chorus|refrain|bridge|pre-chorus|tag|intro|outro|ending|coda)\b[^\n]{0,12}[\])]?:?$/i.test(lines[0])) label = lines.shift().replace(/[\[\]():]/g, '');
+    if (!lines.length) return;
+    if (!per) out.push({ label, lines });
+    else for (let i = 0; i < lines.length; i += per) out.push({ label: i ? '' : label, lines: lines.slice(i, i + per) });
+  });
+  return out;
+}
+function lyrData() { if (!song) return null; const sl = slidesOf(song)[slideAt]; return sl ? { kind: 'lyrics', ref: cfg.lyrTitle ? song.title : '', text: sl.lines.join('\n') } : null; }
+function drawSongs() {
+  const f = $('#songFilter').value.trim().toLowerCase();
+  const list = songs.map((sg, i) => [sg, i]).filter(([sg]) => !f || (sg.title + ' ' + (sg.artist || '') + ' ' + sg.words).toLowerCase().includes(f))
+    .sort((a, b) => a[0].title.localeCompare(b[0].title));
+  $('#songList').innerHTML = list.map(([sg, i]) => `<div class="song${song === sg ? ' on' : ''}" data-s="${i}"><b>${esc(sg.title)}</b><small>${esc(sg.artist || '')}</small></div>`).join('') ||
+    `<div class="empty">${songs.length ? 'No song matches.' : 'No songs yet. Download one below, or add one yourself.'}</div>`;
+}
+function openSong(sg) {
+  song = sg; slideAt = 0; $('#songCard').style.display = sg ? '' : 'none'; $('#songEditor').style.display = 'none';
+  if (sg) $('#songTitle').textContent = sg.title + (sg.artist ? ' — ' + sg.artist : '');
+  drawSlides(); drawSongs();
+}
+function drawSlides() {
+  if (!song) return;
+  document.querySelectorAll('#lpSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === +cfg.lpl));
+  $('#lyrTitle').checked = cfg.lyrTitle;
+  const sl = slidesOf(song), liveTxt = onAir.lyrics && onAir.lyrics.text;
+  if (slideAt >= sl.length) slideAt = Math.max(0, sl.length - 1);
+  $('#slides').innerHTML = sl.map((x, i) => `<div class="slide${i === slideAt ? ' cur' : ''}${liveTxt && i === slideAt && liveTxt === x.lines.join('\n') ? ' live' : ''}" data-i="${i}"><span class="n">${i + 1}${x.label ? ' · ' + esc(x.label) : ''}</span>${esc(x.lines.join('\n'))}</div>`).join('');
+  $('#lyrPos').textContent = sl.length ? (slideAt + 1) + ' of ' + sl.length : 'No words';
+  const cur = $('#slides .cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  drawLyrPrev();
+}
+function drawLyrPrev() { if (curTab !== 'lyrics' || !song) return; CW.renderLT($('#lyrPrev'), lyrData(), CW.layerStyle(style, 'lyrics')); }
+function lyrShow() { const d = lyrData(); if (!d) return; onAir.lyrics = d; send({ type: 'show', layer: 'lyrics', data: d, style }); drawSlides(); }
+function lyrHide() { onAir.lyrics = null; send({ type: 'hide', layer: 'lyrics' }); drawSlides(); }
+function lyrStep(dir) { if (!song) return; const n = slidesOf(song).length; const to = Math.max(0, Math.min(n - 1, slideAt + dir)); if (to === slideAt) return; slideAt = to; if (onAir.lyrics) lyrShow(); else drawSlides(); }
+$('#slides').onclick = e => { const d = e.target.closest('.slide'); if (!d) return; slideAt = +d.dataset.i; lyrShow(); };
+$('#lyrShow').onclick = lyrShow; $('#lyrHide').onclick = lyrHide;
+$('#lyrPrevBtn').onclick = () => lyrStep(-1); $('#lyrNextBtn').onclick = () => lyrStep(1);
+$('#lpSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.lpl = +b.dataset.v; saveCfg(); slideAt = 0; drawSlides(); };
+$('#lyrTitle').onchange = () => { cfg.lyrTitle = $('#lyrTitle').checked; saveCfg(); if (onAir.lyrics) lyrShow(); else drawLyrPrev(); };
+$('#songList').onclick = e => { const d = e.target.closest('.song'); if (d) openSong(songs[+d.dataset.s]); };
+$('#songFilter').oninput = drawSongs;
+$('#songClose').onclick = () => openSong(null);
+function editSong(sg) {
+  editing = sg; $('#songEditor').style.display = ''; $('#edHead').textContent = sg ? 'Edit song' : 'Add a song';
+  $('#sgTitle').value = sg ? sg.title : ''; $('#sgArtist').value = sg ? sg.artist || '' : ''; $('#sgWords').value = sg ? sg.words : '';
+  $('#sgDelete').style.display = sg ? '' : 'none'; $('#songEditor').scrollIntoView({ behavior: 'smooth' }); $('#sgTitle').focus();
+}
+$('#songAdd').onclick = () => editSong(null);
+$('#songEdit').onclick = () => editSong(song);
+$('#sgCancel').onclick = () => { $('#songEditor').style.display = 'none'; editing = null; };
+$('#sgSave').onclick = () => {
+  const title = $('#sgTitle').value.trim(), words = $('#sgWords').value.trim();
+  if (!title || !words) { alert('Please type the song title and the words.'); return; }
+  let sg = editing; if (!sg) { sg = { id: 'u' + Date.now() }; songs.push(sg); }
+  Object.assign(sg, { title, artist: $('#sgArtist').value.trim(), words, source: sg.source || 'typed' });
+  saveSongs(); editing = null; openSong(sg);
+};
+$('#sgDelete').onclick = () => { if (!editing || !confirm('Delete “' + editing.title + '” from your songs?')) return; songs = songs.filter(x => x !== editing); saveSongs(); editing = null; openSong(null); };
+// download from the free LRCLIB song-words library (internet only for this step)
+let netHits = [];
+async function netSearch() {
+  const q = $('#netQ').value.trim(), m = $('#netMsg'); if (!q) return;
+  m.className = 'msg show info'; m.textContent = 'Searching…'; $('#netList').innerHTML = '';
+  try {
+    const r = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q));
+    if (!r.ok) throw new Error('The song library answered ' + r.status);
+    netHits = (await r.json()).filter(x => !x.instrumental && (x.plainLyrics || x.syncedLyrics)).slice(0, 25);
+    m.className = netHits.length ? 'msg' : 'msg show bad'; m.textContent = netHits.length ? '' : 'No songs found. Try other words, or add the song yourself.';
+    $('#netList').innerHTML = netHits.map((x, i) => { const have = songs.some(sg => sg.netId === x.id);
+      return `<div class="song" style="cursor:default"><b>${esc(x.trackName)}<br><small>${esc(x.artistName)}${x.albumName ? ' · ' + esc(x.albumName) : ''}</small></b><button class="no${have ? '' : ' acc'}" data-dl="${i}" ${have ? 'disabled' : ''}>${have ? 'Saved' : 'Download'}</button></div>`; }).join('');
+  } catch (e) { m.className = 'msg show bad'; m.textContent = 'Could not reach the song library. Check the internet connection, then try again. (' + (e.message || e) + ')'; }
+}
+$('#netGo').onclick = netSearch; $('#netQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); netSearch(); } });
+$('#netList').onclick = e => {
+  const b = e.target.closest('[data-dl]'); if (!b) return; const x = netHits[+b.dataset.dl];
+  const words = (x.plainLyrics || x.syncedLyrics.replace(/^\[[^\]]*\]\s?/gm, '')).trim();
+  const sg = { id: 'n' + x.id, netId: x.id, title: x.trackName, artist: x.artistName, words, source: 'lrclib' };
+  songs.push(sg); saveSongs(); b.textContent = 'Saved'; b.disabled = true; b.classList.remove('acc'); drawSongs();
+};
 
 /* ---------------- one click: add the lower-thirds layer to the current scene ---------------- */
 function overlayUrl() {
@@ -591,7 +885,7 @@ $('#port').value = cfg.port; $('#pass').value = cfg.pass;
 $('#reconnect').onclick = () => { cfg.port = +$('#port').value || 4466; cfg.pass = $('#pass').value; saveCfg(); link.reconnect({ port: cfg.port, password: cfg.pass }); };
 
 /* ---------------- start ---------------- */
-syncLook(); drawAutos(); drawMode(); drawCount();
+syncLook(); drawAutos(); drawMode(); drawCount(); drawSocial(); drawSongs();
 getBible(cfg.version).then(() => { if (!cur) { $('#search').value = 'John 3:16'; doSearch(); } })
   .catch(e => { $('#searchMsg').className = 'msg show bad'; $('#searchMsg').textContent = e.message; });
 window.addEventListener('resize', drawPreview);

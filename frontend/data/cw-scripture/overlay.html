@@ -10,47 +10,50 @@
 </style>
 </head>
 <body>
-<!-- two separate layers: scriptures, and names & titles. Each shows and hides on its own. -->
+<!-- separate layers: scriptures, lyrics, names & titles, social media. Each shows and hides on its own. -->
 <div id="verseLayer" class="layer"></div>
+<div id="lyricsLayer" class="layer"></div>
 <div id="nameLayer" class="layer"></div>
+<div id="socialLayer" class="layer"></div>
 <div id="note"></div>
 <script src="tpn-lt.js"></script>
 <script src="common.js"></script>
 <script>
   'use strict';
   const q = new URLSearchParams(location.search);
-  const V = document.getElementById('verseLayer'), N = document.getElementById('nameLayer'), note = document.getElementById('note');
+  const note = document.getElementById('note');
+  const LAYERS = ['verse', 'lyrics', 'name', 'social'], el = {};
+  LAYERS.forEach(l => el[l] = document.getElementById(l + 'Layer'));
   let style = {}; try { style = JSON.parse(localStorage.getItem('cwStyle') || '{}'); } catch (e) {}
-  const now = { verse: null, name: null }, hideT = { verse: 0, name: 0 };
+  const now = {}, hideT = {};
 
-  function draw() {
-    CW.renderLT(V, now.verse, style);
-    CW.renderLT(N, now.name, Object.assign({}, style, { position: style.namePosition || style.position }));
-    stack();
-  }
-  // when both are on screen in the same place, lift the name bar above the scripture
+  function draw() { LAYERS.forEach(l => CW.renderLT(el[l], now[l] || null, CW.layerStyle(style, l))); stack(); }
+  // when several are on screen in the same place, stack them so they never cover each other
   function stack() {
     setTimeout(() => {
-      const samePlace = (style.namePosition || style.position || 'bottom') === (style.position || 'bottom');
-      const vb = V.querySelector('.tpl, .cwlt[aria-hidden="false"]');
-      let lift = 0;
-      if (now.verse && now.name && samePlace && vb) lift = vb.getBoundingClientRect().height + 18 * (innerWidth / 1920);
-      const top = (style.position || 'bottom') === 'top';
-      N.style.transform = lift ? `translateY(${top ? lift : -lift}px)` : '';
-    }, 60);
+      const k = innerWidth / 1920, used = { top: 0, bottom: 0 };
+      LAYERS.forEach(l => {
+        const pos = CW.layerStyle(style, l).position || 'bottom', box = el[l].querySelector('.tpl, .tps, .cwlt[aria-hidden="false"]');
+        el[l].style.transform = '';
+        if (!now[l] || !box || pos === 'center') return;
+        const lift = used[pos];
+        if (lift) el[l].style.transform = `translateY(${pos === 'top' ? lift : -lift}px)`;
+        used[pos] += box.getBoundingClientRect().height + 18 * k;
+      });
+    }, 80);
   }
   function handle(m) {
-    const layer = m.layer === 'name' ? 'name' : 'verse';
+    const layer = LAYERS.includes(m.layer) ? m.layer : 'verse';
     if (m.type === 'style') { style = m.style || {}; try { localStorage.setItem('cwStyle', JSON.stringify(style)); } catch (e) {} draw(); }
     else if (m.type === 'show') {
       if (m.style) style = m.style;
       now[layer] = m.data; draw();
       clearTimeout(hideT[layer]);
-      const s = layer === 'name' ? +(m.secs || 0) : +(style.autoHide || 0);
+      const s = layer === 'verse' ? +(style.autoHide || 0) : +(m.secs || 0);
       if (s > 0) hideT[layer] = setTimeout(() => { now[layer] = null; draw(); }, s * 1000);
     }
     else if (m.type === 'hide') { now[layer] = null; clearTimeout(hideT[layer]); draw(); }
-    else if (m.type === 'hideAll') { now.verse = now.name = null; draw(); }
+    else if (m.type === 'hideAll') { LAYERS.forEach(l => now[l] = null); draw(); }
   }
   // the link to CW Studio (its built-in remote link)
   const link = CW.OBSLink({ port: q.get('port') || 4466, password: q.get('password') || '' });
