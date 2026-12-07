@@ -1,6 +1,9 @@
 #include "CWSceneStrip.hpp"
 
-#include <widgets/OBSQTDisplay.hpp>
+#include <graphics/vec4.h>
+#include <cstring>
+#include <QPainter>
+#include <mutex>
 #include <utility/display-helpers.hpp>
 
 #include <QButtonGroup>
@@ -28,6 +31,180 @@
 #include <cmath>
 #include <set>
 
+/* ======================= small live copies of sources =======================
+   Once every few frames the graphics thread draws each tile's source into a small texture and copies it
+   back (one frame later, so it never waits for the graphics card). Qt then paints that copy. */
+
+namespace {
+struct ThumbJob {
+	OBSWeakSource src;
+	int w = 0, h = 0;                // wanted size (set by Qt)
+	gs_texrender_t *tr = nullptr;
+	gs_stagesurf_t *ss = nullptr;
+	int ssW = 0, ssH = 0;
+	bool staged = false;
+	QImage img;
+};
+struct Thumbs {
+	std::mutex m;
+	std::map<CWTile *, ThumbJob> jobs;
+	std::vector<std::pair<gs_texrender_t *, gs_stagesurf_t *>> trash;
+	bool registered = false;
+	int frame = 0;
+};
+Thumbs &T()
+{
+	static Thumbs t;
+	return t;
+}
+
+void RenderInto(ThumbJob &j, obs_source_t *src)
+{
+	uint32_t sw = obs_source_get_width(src), sh = obs_source_get_height(src);
+	if (!sw || !sh) {
+		struct obs_video_info ovi;
+		if (!obs_get_video_info(&ovi))
+			return;
+		sw = ovi.base_width;
+		sh = ovi.base_height;
+	}
+	if (!j.tr)
+		j.tr = gs_texrender_create(GS_BGRA, GS_ZS_NONE);
+	if (!j.ss || j.ssW != j.w || j.ssH != j.h) {
+		if (j.ss)
+			gs_stagesurface_destroy(j.ss);
+		j.ss = gs_stagesurface_create((uint32_t)j.w, (uint32_t)j.h, GS_BGRA);
+		j.ssW = j.w;
+		j.ssH = j.h;
+		j.staged = false;
+	}
+	gs_texrender_reset(j.tr);
+	if (!gs_texrender_begin(j.tr, (uint32_t)j.w, (uint32_t)j.h))
+		return;
+	struct vec4 black;
+	vec4_set(&black, 0.0f, 0.0f, 0.0f, 1.0f);
+	gs_clear(GS_CLEAR_COLOR, &black, 0.0f, 0);
+	int x, y;
+	float scale;
+	GetScaleAndCenterPos((int)sw, (int)sh, j.w, j.h, x, y, scale);
+	gs_set_viewport(x, y, (int)(scale * (float)sw), (int)(scale * (float)sh));
+	gs_ortho(0.0f, (float)sw, 0.0f, (float)sh, -100.0f, 100.0f);
+	gs_blend_state_push();
+	gs_blend_function(GS_BLEND_ONE, GS_BLEND_INVSRCALPHA);
+	obs_source_video_render(src);
+	gs_blend_state_pop();
+	gs_texrender_end(j.tr);
+	gs_stage_texture(j.ss, gs_texrender_get_texture(j.tr));
+	j.staged = true;
+}
+
+void Rendered(void *)
+{
+	Thumbs &t = T();
+	std::lock_guard<std::mutex> lock(t.m);
+	for (auto &x : t.trash) {
+		if (x.first)
+			gs_texrender_destroy(x.first);
+		if (x.second)
+			gs_stagesurface_destroy(x.second);
+	}
+	t.trash.clear();
+	// about 10 pictures a second (every third frame at 30 fps)
+	if (++t.frame % 3 != 0)
+		return;
+	for (auto &it : t.jobs) {
+		ThumbJob &j = it.second;
+		if (j.w < 8 || j.h < 8)
+			continue;
+		// last time's copy is ready now: hand it to Qt
+		if (j.staged && j.ss) {
+			uint8_t *data = nullptr;
+			uint32_t ls = 0;
+			if (gs_stagesurface_map(j.ss, &data, &ls)) {
+				QImage img(j.ssW, j.ssH, QImage::Format_RGB32);
+				for (int row = 0; row < j.ssH; row++)
+					memcpy(img.scanLine(row), data + (size_t)row * ls, (size_t)j.ssW * 4);
+				gs_stagesurface_unmap(j.ss);
+				j.img = std::move(img);
+				QMetaObject::invokeMethod(it.first->display, "update", Qt::QueuedConnection);
+			}
+			j.staged = false;
+		}
+		OBSSourceAutoRelease src = obs_weak_source_get_source(j.src);
+		if (src)
+			RenderInto(j, src);
+	}
+}
+
+void ThumbAdd(CWTile *tile, obs_source_t *src)
+{
+	Thumbs &t = T();
+	std::lock_guard<std::mutex> lock(t.m);
+	t.jobs[tile].src = OBSGetWeakRef(src);
+	if (!t.registered) {
+		obs_add_main_rendered_callback(Rendered, nullptr);
+		t.registered = true;
+	}
+}
+
+void ThumbRemove(CWTile *tile)
+{
+	Thumbs &t = T();
+	std::lock_guard<std::mutex> lock(t.m);
+	auto it = t.jobs.find(tile);
+	if (it == t.jobs.end())
+		return;
+	t.trash.emplace_back(it->second.tr, it->second.ss);
+	t.jobs.erase(it);
+}
+
+void ThumbSize(CWTile *tile, int w, int h)
+{
+	// small copies are enough for a tile, and keep the laptop light
+	w = std::min(w, 400);
+	h = std::min(h, 225);
+	Thumbs &t = T();
+	std::lock_guard<std::mutex> lock(t.m);
+	auto it = t.jobs.find(tile);
+	if (it != t.jobs.end()) {
+		it->second.w = w;
+		it->second.h = h;
+	}
+}
+
+QImage ThumbImage(CWTile *tile)
+{
+	Thumbs &t = T();
+	std::lock_guard<std::mutex> lock(t.m);
+	auto it = t.jobs.find(tile);
+	return it == t.jobs.end() ? QImage() : it->second.img;
+}
+} // namespace
+
+CWPic::CWPic(CWTile *tile_, QWidget *parent) : QWidget(parent), tile(tile_)
+{
+	setAttribute(Qt::WA_OpaquePaintEvent);
+}
+
+void CWPic::resizeEvent(QResizeEvent *event)
+{
+	QWidget::resizeEvent(event);
+	qreal dpr = devicePixelRatioF();
+	ThumbSize(tile, (int)(width() * dpr), (int)(height() * dpr));
+}
+
+void CWPic::paintEvent(QPaintEvent *)
+{
+	QPainter p(this);
+	p.fillRect(rect(), Qt::black);
+	QImage img = ThumbImage(tile);
+	if (img.isNull())
+		return;
+	p.setRenderHint(QPainter::SmoothPixmapTransform);
+	QSize s = img.size().scaled(size(), Qt::KeepAspectRatio);
+	p.drawImage(QRect((width() - s.width()) / 2, (height() - s.height()) / 2, s.width(), s.height()), img);
+}
+
 /* ======================= one live picture ======================= */
 
 CWTile::CWTile(obs_source_t *source, const QString &title_, QWidget *parent) : QFrame(parent), title(title_)
@@ -41,7 +218,7 @@ CWTile::CWTile(obs_source_t *source, const QString &title_, QWidget *parent) : Q
 	lay->setContentsMargins(3, 3, 3, 3);
 	lay->setSpacing(2);
 
-	display = new OBSQTDisplay(this);
+	display = new CWPic(this, this);
 	display->setMinimumSize(60, 34);
 	display->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	lay->addWidget(display, 1);
@@ -54,8 +231,7 @@ CWTile::CWTile(obs_source_t *source, const QString &title_, QWidget *parent) : Q
 	display->installEventFilter(this);
 	label->installEventFilter(this);
 
-	connect(display, &OBSQTDisplay::DisplayCreated, this,
-		[this]() { obs_display_add_draw_callback(display->GetDisplay(), CWTile::Draw, this); });
+	ThumbAdd(this, source);
 
 	// keep cameras and videos running while their picture is shown here
 	obs_source_inc_showing(source);
@@ -64,43 +240,15 @@ CWTile::CWTile(obs_source_t *source, const QString &title_, QWidget *parent) : Q
 
 CWTile::~CWTile()
 {
-	if (display && display->GetDisplay())
-		obs_display_remove_draw_callback(display->GetDisplay(), CWTile::Draw, this);
+	ThumbRemove(this);
 	OBSSourceAutoRelease src = obs_weak_source_get_source(weak);
 	if (src)
 		obs_source_dec_showing(src);
 }
 
-void CWTile::Draw(void *data, uint32_t cx, uint32_t cy)
+QImage CWTile::Picture()
 {
-	CWTile *t = static_cast<CWTile *>(data);
-	OBSSourceAutoRelease src = obs_weak_source_get_source(t->weak);
-	if (!src)
-		return;
-
-	uint32_t sw = obs_source_get_width(src);
-	uint32_t sh = obs_source_get_height(src);
-	if (!sw || !sh) {
-		struct obs_video_info ovi;
-		if (!obs_get_video_info(&ovi))
-			return;
-		sw = ovi.base_width;
-		sh = ovi.base_height;
-	}
-
-	int x, y;
-	float scale;
-	GetScaleAndCenterPos((int)sw, (int)sh, (int)cx, (int)cy, x, y, scale);
-	int newCX = (int)(scale * (float)sw);
-	int newCY = (int)(scale * (float)sh);
-
-	gs_viewport_push();
-	gs_projection_push();
-	gs_ortho(0.0f, (float)sw, 0.0f, (float)sh, -100.0f, 100.0f);
-	gs_set_viewport(x, y, newCX, newCY);
-	obs_source_video_render(src);
-	gs_projection_pop();
-	gs_viewport_pop();
+	return ThumbImage(this);
 }
 
 void CWTile::SetTitle(const QString &t)
@@ -321,10 +469,9 @@ void CWSceneStrip::Relayout()
 {
 	const int m = 4, gap = 6, labelH = 26, addH = 30, navH = 22;
 	int W = std::max(80, width() - 2 * m);
+	int tileH = W * 9 / 16 + labelH;
 	int n = (int)tiles.size();
 	int avail = height() - 2 * m - addH - gap;
-	// three scenes always fit the column; the pictures get a little narrower instead of dropping to two
-	int tileH = std::min(W * 9 / 16 + labelH, std::max(60, (avail - navH - gap - 2 * gap) / 3));
 	int capacity = std::max(1, (avail + gap) / (tileH + gap));
 	bool needNav = n > capacity;
 
@@ -347,7 +494,7 @@ void CWSceneStrip::Relayout()
 
 	if (needNav) {
 		avail -= navH + gap;
-		capacity = std::max(std::min(3, (int)column.size()), (avail + gap) / (tileH + gap));
+		capacity = std::max(1, (avail + gap) / (tileH + gap));
 	}
 	int maxOffset = std::max(0, (int)column.size() - capacity);
 	offset = std::clamp(offset, 0, maxOffset);

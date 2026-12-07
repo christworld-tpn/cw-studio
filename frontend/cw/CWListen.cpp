@@ -63,6 +63,12 @@ bool LoadEngine(std::string &err)
 		if (n > 0)
 			MultiByteToWideChar(CP_UTF8, 0, dll.c_str(), -1, wdll.data(), n);
 		std::replace(wdll.begin(), wdll.end(), L'/', L'\\');
+		/* CW Studio's data folder is given relative to the program folder ("../../data/...");
+		   Windows needs the full path to load the engine and its helper files */
+		wchar_t full[MAX_PATH * 4];
+		DWORD fn = GetFullPathNameW(wdll.c_str(), MAX_PATH * 4, full, nullptr);
+		if (fn > 0 && fn < MAX_PATH * 4)
+			wdll = full;
 	}
 	std::wstring wdir = wdll.substr(0, wdll.find_last_of(L'\\'));
 	HMODULE h = LoadLibraryExW(wdll.c_str(), nullptr,
@@ -86,7 +92,7 @@ bool LoadEngine(std::string &err)
 			err = "The listening engine could not start on this computer (code " + std::to_string(e2) + ").";
 		return false;
 	}
-	blog(LOG_INFO, "[CW Studio] Listening engine loaded");
+	blog(LOG_INFO, "[CW Studio] Listening engine loaded from '%ls'", wdll.c_str());
 	auto get = [&](const char *name) { return (void *)GetProcAddress(h, name); };
 	V.model_new = (VoskModel * (*)(const char *)) get("vosk_model_new");
 	V.model_free = (void (*)(VoskModel *))get("vosk_model_free");
@@ -264,6 +270,10 @@ void Work()
 					int n = MultiByteToWideChar(CP_UTF8, 0, dir.c_str(), -1, nullptr, 0);
 					std::wstring w(n > 0 ? n : 1, L'\0');
 					MultiByteToWideChar(CP_UTF8, 0, dir.c_str(), -1, w.data(), n);
+					wchar_t full[MAX_PATH * 4];
+					DWORD fn = GetFullPathNameW(w.c_str(), MAX_PATH * 4, full, nullptr);
+					if (fn > 0 && fn < MAX_PATH * 4)
+						w = full;
 					wchar_t shortp[MAX_PATH * 2];
 					DWORD sn = GetShortPathNameW(w.c_str(), shortp, MAX_PATH * 2);
 					if (sn > 0 && sn < MAX_PATH * 2) {

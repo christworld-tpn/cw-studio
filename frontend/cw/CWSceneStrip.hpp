@@ -5,6 +5,7 @@
 // The camera row also holds Self mode: the camera of whoever is speaking goes live by itself.
 
 #include <QFrame>
+#include <QImage>
 #include <QPointer>
 #include <QTimer>
 #include <obs.hpp>
@@ -15,8 +16,20 @@
 #include <string>
 #include <vector>
 
-class OBSQTDisplay;
 class QLabel;
+class CWTile;
+
+/* the picture inside a tile: drawn by Qt from a small copy of the source, so there is no separate
+   window that can be left behind or show an old picture when the layout moves */
+class CWPic : public QWidget {
+	Q_OBJECT
+public:
+	explicit CWPic(CWTile *tile, QWidget *parent);
+	CWTile *tile;
+protected:
+	void paintEvent(QPaintEvent *event) override;
+	void resizeEvent(QResizeEvent *event) override;
+};
 class QPushButton;
 
 /* one live picture of a source (a scene or a camera) */
@@ -29,13 +42,13 @@ public:
 
 	OBSWeakSource weak;
 	QString name;
-	OBSQTDisplay *display = nullptr;
+	CWPic *display = nullptr;
 	QLabel *label = nullptr;
 	QString prefix; // e.g. SCENE · for scenes shown in the camera row
 
 	void SetTitle(const QString &title);
 	void SetState(bool live, bool ready);
-	static void Draw(void *data, uint32_t cx, uint32_t cy);
+	QImage Picture();
 
 signals:
 	void Clicked(CWTile *tile);

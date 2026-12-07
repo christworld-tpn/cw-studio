@@ -33,6 +33,13 @@ jobs:
           git remote add upstream https://github.com/obsproject/obs-studio.git
           git fetch upstream --tags --no-recurse-submodules -q
 
+      # CW Studio's own fixes to the built-in link (obs-websocket is a separate copy, so its fixes are applied here)
+      - name: Apply CW Studio fixes to the built-in link
+        run: |
+          git -C plugins/obs-websocket apply --whitespace=nowarn "$env:GITHUB_WORKSPACE/.github/cw-patches/obs-websocket.patch"
+          if ($LASTEXITCODE -ne 0) { throw "could not apply the link fixes" }
+          git -C plugins/obs-websocket diff --stat
+
       # The light offline listening engine (Vosk, Apache 2.0) and its small English word model (Apache 2.0)
       - name: Get the offline listening engine
         shell: pwsh

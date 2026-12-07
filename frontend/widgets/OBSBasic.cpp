@@ -53,6 +53,8 @@
 #include <widgets/AudioMixer.hpp>
 #include <QFrame>
 #include <QLabel>
+#include <QScrollArea>
+#include <functional>
 #include <widgets/OBSProjector.hpp>
 
 #include <OBSStudioAPI.hpp>
@@ -2155,6 +2157,27 @@ QWidget *CWCreateScripturePanel(QWidget *parent);
 //   top: Preview | GO LIVE | LIVE
 //   under Preview: the cameras of the scene as live pictures, then Audio Mixer, Transitions, Controls
 //   under LIVE: CW Scripture, down to the bottom
+// calls a function whenever a widget changes size
+class CWResizeWatch : public QObject {
+public:
+	CWResizeWatch(QWidget *w, std::function<void()> f) : QObject(w), fn(std::move(f))
+	{
+		w->installEventFilter(this);
+		QTimer::singleShot(500, this, [this]() { fn(); });
+	}
+
+protected:
+	bool eventFilter(QObject *o, QEvent *e) override
+	{
+		if (e->type() == QEvent::Resize)
+			fn();
+		return QObject::eventFilter(o, e);
+	}
+
+private:
+	std::function<void()> fn;
+};
+
 void OBSBasic::CWArrangeLayout()
 {
 	if (!cwLower) {
@@ -2172,13 +2195,22 @@ void OBSBasic::CWArrangeLayout()
 
 		// Audio Mixer (once), Transitions and Controls: fixed boxes under the cameras (not movable panels,
 		// so a saved window layout can never put a second copy anywhere else)
-		auto *row = new QWidget(left);
+		// inside a scroll area, so the mixer can never push into the cameras row when space is short
+		auto *rowScroll = new QScrollArea(left);
+		rowScroll->setObjectName("cwInnerScroll");
+		rowScroll->setFrameShape(QFrame::NoFrame);
+		rowScroll->setWidgetResizable(true);
+		rowScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+		rowScroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+		auto *row = new QWidget(rowScroll);
 		row->setObjectName("cwInnerDocks");
 		auto *rh = new QHBoxLayout(row);
 		rh->setContentsMargins(0, 0, 0, 0);
 		rh->setSpacing(6);
-		v->addWidget(row, 1);
+		rowScroll->setWidget(row);
+		v->addWidget(rowScroll, 1);
 		cwInnerDocks = row;
+		cwCameraStrip->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 		h->addWidget(left, 67);
 
 #ifdef BROWSER_AVAILABLE
@@ -2225,9 +2257,22 @@ void OBSBasic::CWArrangeLayout()
 				content->show();
 				if (d == ui->mixerDock) {
 					box->setContextMenuPolicy(Qt::CustomContextMenu);
-					if (AudioMixer *am = qobject_cast<AudioMixer *>(content))
+					if (AudioMixer *am = qobject_cast<AudioMixer *>(content)) {
 						connect(box, &QWidget::customContextMenuRequested, am,
 							&AudioMixer::showMixerContextMenu);
+						// tall enough: the usual standing meters; short: lying meters, so all of it shows
+						QScrollArea *sa = row->parentWidget()
+									  ? qobject_cast<QScrollArea *>(
+										    row->parentWidget()->parentWidget())
+									  : nullptr;
+						QWidget *watch = sa ? sa->viewport() : row;
+						new CWResizeWatch(watch, [this, watch]() {
+							bool vert = watch->height() >= 380;
+							if (config_get_bool(App()->GetUserConfig(), "BasicWindow",
+									    "VerticalVolumeControl") != vert)
+								toggleMixerLayout();
+						});
+					}
 				}
 				if (rl)
 					rl->addWidget(box, stretch[i]);
@@ -2266,12 +2311,21 @@ void OBSBasic::CWArrangeLayout()
 		if (!IsPreviewProgramMode())
 			SetPreviewProgramMode(true);
 		config_set_bool(App()->GetUserConfig(), "CWStudio", "Layout4", true);
-		// sizes once the window has its real size
+	}
+	// Scenes tall enough for three full-size pictures; the space comes from Sources (once per new layout)
+	if (!config_get_bool(App()->GetUserConfig(), "CWStudio", "Layout5")) {
+		config_set_bool(App()->GetUserConfig(), "CWStudio", "Layout5", true);
 		QTimer::singleShot(400, this, [this]() {
-			int half = std::max(300, height() / 2 - 40);
-			resizeDocks({ui->scenesDock, ui->sourcesDock}, {half, std::max(200, height() - half - 80)},
-				    Qt::Vertical);
 			resizeDocks({ui->scenesDock}, {270}, Qt::Horizontal);
+			QTimer::singleShot(150, this, [this]() {
+				int w = std::max(80, ui->scenesDock->width() - 8 - 8);
+				int tileH = w * 9 / 16 + 26;
+				// three pictures + gaps + "Add a scene" + the buttons under the list + title bar
+				int want = 3 * tileH + 2 * 6 + 8 + 6 + 30 + 40 + 34;
+				int total = ui->scenesDock->height() + ui->sourcesDock->height();
+				want = std::min(want, total - 180); // Sources keeps at least a small list
+				resizeDocks({ui->scenesDock, ui->sourcesDock}, {want, total - want}, Qt::Vertical);
+			});
 		});
 	}
 }
