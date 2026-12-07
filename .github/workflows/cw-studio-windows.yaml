@@ -40,7 +40,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "could not apply the link fixes" }
           git -C plugins/obs-websocket diff --stat
 
-      # The light offline listening engine (Vosk, Apache 2.0) and its small English word model (Apache 2.0)
+      # The light offline listening engine (Vosk, Apache 2.0) and its English word model (en-us 0.22 lgraph, Apache 2.0: more accurate than the small one, still light)
       - name: Get the offline listening engine
         shell: pwsh
         run: |
@@ -49,7 +49,7 @@ jobs:
           Invoke-WebRequest -Uri "https://github.com/alphacep/vosk-api/releases/download/v0.3.45/vosk-win64-0.3.45.zip" -OutFile vosk.zip
           Expand-Archive vosk.zip -DestinationPath vosk-tmp -Force
           Get-ChildItem vosk-tmp -Recurse -Filter *.dll | ForEach-Object { Copy-Item $_.FullName $dir }
-          Invoke-WebRequest -Uri "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip" -OutFile model.zip
+          Invoke-WebRequest -Uri "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip" -OutFile model.zip
           Expand-Archive model.zip -DestinationPath model-tmp -Force
           Move-Item (Get-ChildItem model-tmp -Directory | Select-Object -First 1).FullName "$dir/model"
           Get-ChildItem $dir -Recurse | Select-Object FullName, Length | Format-Table -AutoSize

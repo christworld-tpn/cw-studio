@@ -900,7 +900,7 @@ function quoteIndex() {
             if (e === undefined) idx.set(key, id);
             else if (e === -1 || e === id) continue;
             else if (typeof e === 'number') idx.set(key, [e, id]);
-            else if (!e.includes(id)) { if (e.length >= 10) idx.set(key, -1); else e.push(id); } // too common to help
+            else if (!e.includes(id)) { if (e.length >= 40) idx.set(key, -1); else e.push(id); } // too common to help
           }
         }));
         if (b % 4 === 3) await new Promise(r => setTimeout(r, 0)); // keep everything smooth while building
@@ -925,15 +925,51 @@ function verseKeys(id) {
   if (qVerseKeys.size > 4000) qVerseKeys.clear();
   qVerseKeys.set(id, all); return all;
 }
+// every word (small ones too), so a phrase said word for word can be found: "in the beginning was the word"
+const qAll = t => qWords(t).map(w => QMAP[w] || w).map(w => w.replace(/(eth|est)$/, '').replace(/s$/, ''));
+// longest run of words said in the same order as in the verse, allowing one misheard word inside the run
+function qRun(said, verse) {
+  let best = 0, bestStart = -1;
+  for (let d = -verse.length + 1; d < said.length; d++) {
+    const i0 = Math.max(0, d), i1 = Math.min(said.length, verse.length + d), m = [];
+    for (let i = i0; i < i1; i++) m.push(said[i] === verse[i - d]);
+    // longest stretch with at most one wrong word inside, counting the matching words
+    let lo = 0, miss = 0, hits = 0;
+    for (let hi = 0; hi < m.length; hi++) {
+      if (m[hi]) hits++; else miss++;
+      while (miss > 1 || (lo <= hi && !m[lo])) { if (m[lo]) hits--; else miss--; lo++; }
+      if (m[hi] && hits > best) { best = hits; bestStart = lo + i0 - d; }
+    }
+  }
+  return { n: best, start: bestStart };
+}
+function findPhrase(text, cand) {
+  const said = qAll(text).slice(-28); if (said.length < 5) return null;
+  let best = null, bn = 0, second = 0;
+  cand.forEach((_, id) => {
+    const b = Math.floor(id / 1000000), c = Math.floor(id / 1000) % 1000, v = id % 1000; let top = 0, atStart = false;
+    QUOTE.versions.split(',').forEach(ver => { const t = window.BIBLES && BIBLES[ver] && ((BIBLES[ver].books[b] || [])[c - 1] || [])[v - 1]; if (!t) return;
+      const r = qRun(said, qAll(t)); if (r.n > top) { top = r.n; atStart = r.start === 0; } });
+    const score = top + (atStart ? 1 : 0);
+    if (score > bn) { second = bn; bn = score; best = id; } else if (score > second) second = score;
+  });
+  // six words in a row (five at the start of a verse), and clearly better than any other verse
+  if (!best || bn < 6 || bn - second < 1) return null;
+  return { book: Math.floor(best / 1000000), chapter: Math.floor(best / 1000) % 1000, verse: best % 1000, to: 0, strong: true, quoted: true };
+}
 function findQuote(text) {
   const idx = QUOTE.idx; if (!idx) return null;
   const k = qKeys(text).slice(-30); if (k.length < 2) return null;
   // 1) word pairs that belong to only a few verses suggest which verses these could be
-  const cand = new Map();
+  const cand = new Map(), wide = new Map();
   for (let i = 0; i + 1 < k.length; i++) {
     const e = idx.get(k[i] + ' ' + k[i + 1]); if (e === undefined || e === -1) continue;
-    (typeof e === 'number' ? [e] : e).forEach(id => cand.set(id, (cand.get(id) || 0) + 1));
+    const ids = typeof e === 'number' ? [e] : e;
+    ids.forEach(id => wide.set(id, (wide.get(id) || 0) + 1));
+    if (ids.length <= 10) ids.forEach(id => cand.set(id, (cand.get(id) || 0) + 1));
   }
+  // a phrase said word for word wins first
+  const ph = findPhrase(text, wide); if (ph) return ph;
   // 2) check each one word by word, in order, against every Bible used
   let best = null, bl = 0, bf = 0;
   cand.forEach((n, id) => {
@@ -953,7 +989,43 @@ function findQuote(text) {
   if (!ok) return null;
   return { book: Math.floor(best / 1000000), chapter: Math.floor(best / 1000) % 1000, verse: best % 1000, to: 0, strong: true, quoted: true };
 }
+/* The listening engine sometimes mishears church words: "reverse five" / "there's five" for "verse five",
+   "dennis is five" for "Genesis five". These are put right before looking for scriptures. */
+const NUMW = new Set('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred first second third fourth fifth sixth seventh eighth ninth tenth'.split(' '));
+const isNum = w => !!w && (/^\d+$/.test(w) || NUMW.has(w));
+const VERSELIKE = new Set("reverse reverses versus verses verse's birth burst worse purse nurse there's theres theirs there their weighs ways as verge vers versa".split(' '));
+const SKEL = w => w.toLowerCase().replace(/[^a-z]/g, '').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/g(?=[eiy])/g, 'j').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/x/g, 'ks')
+  .replace(/^[aeiouy]+/, m => 'a').replace(/(?!^)[aeiouyhw]/g, '').replace(/(.)\1+/g, '$1');
+const BOOK_SKEL = []; CW.BOOKS.forEach((b, i) => { if (!/^\d/.test(b)) BOOK_SKEL.push([SKEL(b), b]); });
+function lev(a, b) { const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) dp[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return dp[a.length][b.length]; }
+function skelDist(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; const dp = []; for (let i = 0; i <= a.length; i++) { dp[i] = [i]; for (let j = 1; j <= b.length; j++) dp[i][j] = i ? Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : j; } return dp[a.length][b.length]; }
+const SMALLW = new Set('is as the a an and he his him it its in on of to be was we us so do go no oh i my me you your this that there they them then than but for or at by with from have has had are were will shall say said see saw'.split(' '));
+function fixHeard(t) {
+  const w = String(t || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const isBookWord = x => CW.BOOKS.some(b => b.toLowerCase() === x);
+  for (let i = 0; i < w.length; i++) {
+    // a book name heard wrongly, just before a chapter number
+    if (isNum(w[i + 1]) && !isNum(w[i]) && !isBookWord(w[i]) && w[i] !== 'chapter' && w[i] !== 'verse') {
+      for (const take of [2, 1]) {
+        if (i - take + 1 < 0) continue;
+        const parts = w.slice(i - take + 1, i + 1); if (take === 1 && SMALLW.has(parts[0])) continue;
+        if (parts.some(isNum) || parts.some(isBookWord)) continue;
+        const joined = parts.join('').replace(/[^a-z]/g, ''); if (joined.length < 5) continue;
+        // closest book by sound-alike letters; it must be close and clearly closer than any other book
+        const scored = BOOK_SKEL.map(([bs, name]) => { const n = name.toLowerCase().replace(/[^a-z]/g, ''); return [lev(joined, n) / Math.max(joined.length, n.length), skelDist(SKEL(joined), bs), name]; })
+          .sort((x, y) => x[0] - y[0]);
+        const [b1, b2] = scored;
+        if (b1[0] <= 0.4 && b1[1] <= 1 && b2[0] - b1[0] >= 0.15) { w.splice(i - take + 1, take, b1[2].toLowerCase()); i -= take - 1; break; }
+      }
+    }
+    // "verse" heard as reverse / versus / there's / as … between two numbers
+    if (VERSELIKE.has(w[i]) && isNum(w[i + 1]) && isNum(w[i - 1]) && w[i] !== 'verse') w[i] = 'verse';
+    else if (VERSELIKE.has(w[i]) && isNum(w[i + 1]) && w[i - 1] === 'chapter') w[i] = 'verse';
+  }
+  return w.join(' ');
+}
 function heardFinal(t) {
+  t = fixHeard(t);
   finals += ' ' + t;
   const refs = CW.findRefs(lastTail + ' ' + t, ctx, { follow: cfg.follow });
   refs.forEach(heardRef);
@@ -962,11 +1034,11 @@ function heardFinal(t) {
   if (finals.length > 3000) finals = finals.slice(-1500); drawHeard();
 }
 function heardInterim(t) {
-  interimNow = t; const refs = CW.findRefs(t, ctx, { follow: cfg.follow });
+  t = fixHeard(t); interimNow = t; const refs = CW.findRefs(t, ctx, { follow: cfg.follow });
   refs.forEach(r => { if (r.end < refs.textLength - 8) heardRef(r); });
   // a verse being read: check while it is still being read (not more than about once a second)
   const now = Date.now();
-  if (cfg.quotes !== false && QUOTE.idx && now - QUOTE.lastCheck > 1000 && qKeys(t).length >= 5 && !refs.some(r => r.strong)) {
+  if (cfg.quotes !== false && QUOTE.idx && now - QUOTE.lastCheck > 1000 && (qKeys(t).length >= 5 || qWords(t).length >= 6) && !refs.some(r => r.strong)) {
     QUOTE.lastCheck = now; const q = findQuote(t); if (q) heardRef(q);
   }
   drawHeard();

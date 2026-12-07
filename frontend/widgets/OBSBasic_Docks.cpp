@@ -101,6 +101,7 @@ void OBSBasic::on_resetDocks_triggered(bool force)
 	// CW Studio: put the CW layout back
 	config_set_bool(App()->GetUserConfig(), "CWStudio", "Layout4", false);
 	config_set_bool(App()->GetUserConfig(), "CWStudio", "Layout5", false);
+	config_set_bool(App()->GetUserConfig(), "CWStudio", "Layout6", false);
 	CWArrangeLayout();
 
 	activateWindow();
