@@ -98,6 +98,10 @@ void OBSBasic::on_resetDocks_triggered(bool force)
 	int sideDockWidth = std::min(width() * 30 / 100, 280);
 	resizeDocks({ui->scenesDock, ui->sourcesDock}, {sideDockWidth, sideDockWidth}, Qt::Horizontal);
 
+	// CW Studio: put the CW layout back
+	config_set_bool(App()->GetUserConfig(), "CWStudio", "Layout3", false);
+	CWArrangeLayout();
+
 	activateWindow();
 }
 

@@ -42,7 +42,7 @@
   function wordsToDigits(text) {
     const toks = text.split(/(\s+|-)/);
     const out = []; let i = 0;
-    const isW = t => t && (t in UNITS || t in TENS || t === 'hundred' || t in ORD);
+    const isW = t => t && (t in UNITS || t in TENS || t === 'hundred');
     while (i < toks.length) {
       const t = toks[i];
       if (!isW(t) || t === 'hundred') { out.push(t); i++; continue; }
@@ -53,7 +53,7 @@
         const w = toks[j];
         if (w in UNITS) { if (cur % 10 !== 0 && cur > 0 && cur < 100) break; if (cur >= 10 && cur < 20) break; cur += UNITS[w]; any = true; }
         else if (w in TENS) { if (cur % 100 !== 0) break; cur += TENS[w]; any = true; }
-        else if (w in ORD) { if (cur % 10 !== 0 && cur > 0) break; cur += ORD[w]; any = true; used = j; j = next(j); break; }
+        else if (w in ORD) { if (!any || (cur % 10 !== 0 && cur > 0)) break; cur += ORD[w]; any = true; used = j; j = next(j); break; }
         else if (w === 'hundred' && any) { cur = (cur || 1) * 100; }
         else if (w === 'and' && any && cur >= 100) { const n = next(j); if (n < toks.length && (toks[n] in UNITS || toks[n] in TENS)) { j = n; continue; } break; }
         else break;
@@ -75,8 +75,12 @@
 
   function normalize(text) {
     let t = ' ' + String(text).toLowerCase().replace(/[“”"’']/g, '').replace(/(\d)(st|nd|rd|th)\b/g, '$1') + ' ';
+    // "first/second/third" mean 1/2/3 only before a book name (First Corinthians), not in ordinary speech ("first we see…")
+    const NB = '(?=\\s+(?:book\\s+of\\s+)?(?:corinthians|cor|thessalonians|thess|thes|timothy|tim|peter|pet|pt|john|jn|jhn|kings|kgs|samuel|sam|sm|chronicles|chron|chr|letter))';
+    t = t.replace(new RegExp('\\b(first|1st)\\b' + NB, 'g'), '1').replace(new RegExp('\\b(second|2nd)\\b' + NB, 'g'), '2').replace(new RegExp('\\b(third|3rd)\\b' + NB, 'g'), '3');
+    // "the fifth verse" → "verse 5"
+    t = t.replace(new RegExp('\\b(?:(' + Object.keys(TENS).join('|') + ')[\\s-]+)?(' + Object.keys(ORD).join('|') + ')\\s+verse\\b', 'g'), (m0, tn, w) => 'verse ' + ((tn ? TENS[tn] : 0) + ORD[w]));
     t = wordsToDigits(t);
-    t = t.replace(/\b(first|1st)\b/g, '1').replace(/\b(second|2nd)\b/g, '2').replace(/\b(third|3rd)\b/g, '3');
     return t;
   }
   function bookIndex(pre, name) {
@@ -108,6 +112,15 @@
       if (taken.some(([a, z]) => m.index < z && m.index + m[0].length > a)) continue;
       const b = bookIndex(m[1], m[2]); if (b < 0 || !ONE_CHAPTER.has(b)) continue;
       out.push({ book: b, chapter: 1, verse: +m[3], to: m[4] && +m[4] > +m[3] ? +m[4] : 0, at: m.index, end: m.index + m[0].length, strong: true, raw: m[0].trim() });
+      taken.push([m.index, m.index + m[0].length]);
+    }
+    // "Genesis 5. Verse 5." / "Genesis 5, starting from verse 5": a verse said soon after a chapter
+    VERSE_ONLY.lastIndex = 0;
+    while ((m = VERSE_ONLY.exec(t))) {
+      if (taken.some(([a, z]) => m.index < z && m.index + m[0].length > a)) continue;
+      const prev = out.filter(r => !r.verse && r.end <= m.index && m.index - r.end <= 40).pop();
+      if (!prev || m[1]) continue;
+      prev.verse = +m[2]; prev.to = m[3] && +m[3] > +m[2] ? +m[3] : 0; prev.end = m.index + m[0].length; prev.strong = true; prev.raw += ' … ' + m[0].trim();
       taken.push([m.index, m.index + m[0].length]);
     }
     if (ctx && ctx.book != null && opts.follow !== false) {

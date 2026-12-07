@@ -80,15 +80,21 @@ static QString CWScriptureDockUrl(const char *page = "cw-scripture/CW-Scripture.
 // CW Studio: the first time CW Studio opens, add the CW Scripture panel as a dock.
 void OBSBasic::AddCWScriptureDockOnce()
 {
-	if (config_get_bool(App()->GetUserConfig(), "CWStudio", "ScriptureDockAdded"))
-		return;
+	// CW Scripture is no longer a separate panel: it sits in the main window (see CWArrangeLayout)
+}
 
+// CW Studio: the CW Scripture panel, placed in the main window under LIVE
+QWidget *CWCreateScripturePanel(QWidget *parent)
+{
+	if (!cef)
+		return nullptr;
 	QString url = CWScriptureDockUrl();
 	if (url.isEmpty())
-		return;
-	AddExtraBrowserDock("CW Scripture", url, "", true);
-	config_set_bool(App()->GetUserConfig(), "CWStudio", "ScriptureDockAdded", true);
-	SaveExtraBrowserDocks();
+		return nullptr;
+	QCefWidget *browser = cef->create_widget(parent, QT_TO_UTF8(url), nullptr);
+	if (browser && obs_browser_qcef_version() >= 1)
+		browser->allowAllPopups(true);
+	return browser;
 }
 
 void OBSBasic::LoadExtraBrowserDocks()
@@ -112,12 +118,9 @@ void OBSBasic::LoadExtraBrowserDocks()
 		std::string url = item["url"].string_value();
 		std::string uuid = item["uuid"].string_value();
 
-		// CW Studio 1.0 test builds saved the panel with a file:// address that shows blank
-		if (url.find("cw-scripture/CW-Scripture.html") != std::string::npos) {
-			QString fixed = CWScriptureDockUrl();
-			if (!fixed.isEmpty())
-				url = QT_TO_UTF8(fixed);
-		}
+		// CW Scripture now lives in the main window under LIVE (not as a separate panel)
+		if (url.find("cw-scripture/CW-Scripture.html") != std::string::npos)
+			continue;
 		// the separate CW Scenes panel is replaced by the scene pictures under Preview and Live
 		if (url.find("cw-scripture/CW-Scenes.html") != std::string::npos)
 			continue;

@@ -376,6 +376,7 @@
     <select id="lang"><option value="en-GH">English (Ghana)</option><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option></select>
     <label>Ignore the same scripture if heard again within (seconds)</label><input type="number" id="repeat" min="5" max="600">
     <label class="chk"><input type="checkbox" id="follow"> When "verse 17" is said on its own, use the same chapter</label>
+    <label class="chk"><input type="checkbox" id="quotes"> Catch scriptures that are read or quoted, even without saying where they are</label>
     <label class="chk"><input type="checkbox" id="one"> Only one lower third on screen at a time (showing one hides the others)</label>
   </div>
   <div class="card" id="linkCard">
@@ -696,7 +697,9 @@ const lastSeen = new Map();
 function heardRef(r) {
   if (!r.strong) { ctx = { book: r.book, chapter: r.chapter }; return; }
   if (r.follow && !cfg.follow) return;
-  const label = CW.refLabel(r), now = Date.now();
+  const label = CW.refLabel(r) + (r.quoted ? ' (quoted)' : ''), now = Date.now();
+  if (r.quoted && onAir.verse && cur && cur.book === r.book && cur.chapter === r.chapter && r.verse >= cur.verse && r.verse < cur.verse + cur.count) return; // already on screen
+  if (r.quoted && lastSeen.get(CW.refLabel(r)) && now - lastSeen.get(CW.refLabel(r)) < cfg.repeat * 1000) return;
   if (now - (lastSeen.get(label) || 0) < cfg.repeat * 1000) return;
   lastSeen.set(label, now); ctx = { book: r.book, chapter: r.chapter };
   found.push({ r, label, at: now }); if (found.length > 60) found.shift(); markFound();
@@ -710,8 +713,53 @@ let rec = null, listening = false, finals = '', lastTail = '', interimNow = '';
 function micMsg(t, kind) { const m = $('#micMsg'); m.className = 'msg ' + (t ? 'show ' + (kind || 'bad') : ''); m.textContent = t || ''; }
 function micState(on) { $('#mic').textContent = on ? '⏹ Stop listening' : '🎙️ Start listening'; $('#mic').classList.toggle('red', on); }
 function drawHeard() { $('#heard').innerHTML = esc(finals.slice(-400)) + ' <span class="i">' + esc(interimNow) + '</span>'; $('#heard').scrollTop = 1e9; }
+// --- scriptures read or quoted without the reference: match the words against the Bible ---
+const QUOTE = { idx: null, versions: '', building: null };
+const qWords = t => String(t).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
+function quoteIndex() {
+  const want = cfg.version === 'KJV' ? ['KJV'] : ['KJV', cfg.version];
+  if (QUOTE.versions === want.join() && (QUOTE.idx || QUOTE.building)) return QUOTE.building || Promise.resolve(QUOTE.idx);
+  QUOTE.versions = want.join(); QUOTE.idx = null;
+  const idx = new Map();
+  QUOTE.building = (async () => {
+    for (const v of want) {
+      const bible = await getBible(v);
+      for (let b = 0; b < bible.books.length; b++) {
+        (bible.books[b] || []).forEach((C, c) => (C || []).forEach((T, vi) => {
+          const id = b * 1000000 + (c + 1) * 1000 + (vi + 1), w = qWords(T);
+          for (let i = 0; i + 3 <= w.length; i++) {
+            const k = w[i] + ' ' + w[i + 1] + ' ' + w[i + 2], e = idx.get(k);
+            if (e === undefined) idx.set(k, id);
+            else if (e === -1 || e === id) continue;
+            else if (typeof e === 'number') idx.set(k, [e, id]);
+            else if (!e.includes(id)) { if (e.length >= 6) idx.set(k, -1); else e.push(id); } // very common phrases are ignored
+          }
+        }));
+        if (b % 6 === 5) await new Promise(r => setTimeout(r, 0)); // keep the panel responsive while building
+      }
+    }
+    if (QUOTE.versions === want.join()) { QUOTE.idx = idx; QUOTE.building = null; }
+    return idx;
+  })();
+  return QUOTE.building;
+}
+function findQuote(text) {
+  const idx = QUOTE.idx; if (!idx) return null;
+  const w = qWords(text); if (w.length < 6) return null;
+  const votes = new Map();
+  for (let i = 0; i + 3 <= w.length; i++) {
+    const e = idx.get(w[i] + ' ' + w[i + 1] + ' ' + w[i + 2]); if (e === undefined || e === -1) continue;
+    (typeof e === 'number' ? [e] : e).forEach(id => votes.set(id, (votes.get(id) || 0) + 1));
+  }
+  let best = 0, bv = 0; votes.forEach((n, id) => { if (n > bv) { bv = n; best = id; } });
+  if (!best || bv < 3 || bv < (w.length - 2) * 0.3) return null;
+  return { book: Math.floor(best / 1000000), chapter: Math.floor(best / 1000) % 1000, verse: best % 1000, to: 0, strong: true, quoted: true };
+}
 function heardFinal(t) {
-  finals += ' ' + t; CW.findRefs(lastTail + ' ' + t, ctx, { follow: cfg.follow }).forEach(heardRef);
+  finals += ' ' + t;
+  const refs = CW.findRefs(lastTail + ' ' + t, ctx, { follow: cfg.follow });
+  refs.forEach(heardRef);
+  if (cfg.quotes !== false && !refs.some(r => r.strong)) { const q = findQuote(lastTail + ' ' + t); if (q) heardRef(q); }
   lastTail = t.split(/\s+/).slice(-4).join(' '); interimNow = '';
   if (finals.length > 3000) finals = finals.slice(-1500); drawHeard();
 }
@@ -736,7 +784,7 @@ link.onObsEvent = (type, d) => {
   else if (ev === 'level') $('#lvlBar').style.width = Math.round((x.level || 0) * 100) + '%';
   else if (ev === 'listen_state') {
     if (x.state === 'loading') micMsg(x.message || 'Starting…', 'info');
-    else if (x.state === 'listening') { listening = true; micState(true); micMsg('Listening to “' + x.source + '” — works offline.', 'ok'); }
+    else if (x.state === 'listening') { if (cfg.quotes !== false) quoteIndex(); listening = true; micState(true); micMsg('Listening to “' + x.source + '” — works offline.', 'ok'); }
     else if (x.state === 'error') { listening = false; micState(false); micMsg(x.message || 'Listening stopped.'); }
     else if (x.state === 'stopped') { listening = false; micState(false); $('#lvlBar').style.width = '0'; micMsg(''); }
   }
@@ -749,6 +797,7 @@ function startNative() {
 }
 // --- browser engine (testing outside CW Studio) ---
 function startRec() {
+  if (cfg.quotes !== false) quoteIndex();
   if (!SR) { listening = false; micMsg('This browser cannot listen. Use it inside CW Studio.', 'info'); return; }
   rec = new SR(); rec.lang = cfg.lang; rec.continuous = true; rec.interimResults = true;
   rec.onstart = () => { micState(true); micMsg(''); };
@@ -1136,6 +1185,7 @@ function flash(t, ok) { const m = $('#searchMsg'); m.className = 'msg show ' + (
 /* ---------------- settings ---------------- */
 $('#lang').value = cfg.lang; $('#lang').onchange = () => { cfg.lang = $('#lang').value; saveCfg(); if (listening && rec) rec.stop(); };
 $('#repeat').value = cfg.repeat; $('#repeat').onchange = () => { cfg.repeat = Math.max(5, +$('#repeat').value || 45); saveCfg(); };
+$('#quotes').checked = cfg.quotes !== false; $('#quotes').onchange = () => { cfg.quotes = $('#quotes').checked; saveCfg(); if (cfg.quotes) quoteIndex(); };
 $('#one').checked = cfg.one !== false; $('#one').onchange = () => { cfg.one = $('#one').checked; saveCfg(); };
 $('#follow').checked = cfg.follow; $('#follow').onchange = () => { cfg.follow = $('#follow').checked; saveCfg(); };
 $('#linkCard').style.display = inStudio ? 'none' : '';

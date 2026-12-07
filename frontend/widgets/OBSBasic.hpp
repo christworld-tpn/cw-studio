@@ -355,7 +355,14 @@ public:
 private:
 	QPointer<QWidget> extraBrowsers;
 	QPointer<QWidget> cwSceneStrip;
+	QPointer<QWidget> cwCameraStrip;
+	QPointer<QWidget> cwLower;
+	QPointer<QWidget> cwInnerDocks;
+
+public:
 	void CWArrangeLayout();
+
+private:
 
 #ifdef BROWSER_AVAILABLE
 	QPointer<QAction> extraBrowserMenuDocksSeparator;

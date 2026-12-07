@@ -21,6 +21,8 @@
 #include "ui-config.h"
 #include <cw/CWSceneStrip.hpp>
 #include <cw/CWListen.hpp>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
 
 #include "ColorSelect.hpp"
 #include "OBSBasicControls.hpp"
@@ -2141,36 +2143,94 @@ void OBSBasic::on_actionOpenPluginManager_triggered()
 	App()->pluginManagerOpenDialog();
 }
 
-// CW Studio: scene pictures under Preview and Live, and CW Scripture fixed at the bottom right
+#ifdef BROWSER_AVAILABLE
+QWidget *CWCreateScripturePanel(QWidget *parent);
+#endif
+
+// CW Studio layout:
+//   left: Sources, then the scenes as live pictures
+//   top: Preview | GO LIVE | LIVE
+//   under Preview: the cameras of the scene as live pictures, then Audio Mixer, Transitions, Controls
+//   under LIVE: CW Scripture, down to the bottom
 void OBSBasic::CWArrangeLayout()
 {
-	if (!cwSceneStrip) {
-		CWSceneStrip *strip = new CWSceneStrip(ui->centralwidget);
-		int idx = ui->verticalLayout->indexOf(ui->canvasEditor);
-		ui->verticalLayout->insertWidget(idx + 1, strip);
-		cwSceneStrip = strip;
-	}
+	if (!cwLower) {
+		cwLower = new QWidget(ui->centralwidget);
+		auto *h = new QHBoxLayout(cwLower);
+		h->setContentsMargins(0, 4, 0, 0);
+		h->setSpacing(8);
 
-	if (!config_get_bool(App()->GetUserConfig(), "CWStudio", "SceneStripLayout")) {
-		ui->scenesDock->setVisible(false); // the pictures take the place of the scene list
-		if (!IsPreviewProgramMode())
-			SetPreviewProgramMode(true);
-		config_set_bool(App()->GetUserConfig(), "CWStudio", "SceneStripLayout", true);
-	}
+		auto *left = new QWidget(cwLower);
+		auto *v = new QVBoxLayout(left);
+		v->setContentsMargins(0, 0, 0, 0);
+		v->setSpacing(6);
+		cwCameraStrip = new CWCameraStrip(left);
+		cwCameraStrip->setMinimumHeight(150);
+		v->addWidget(cwCameraStrip, 3);
+
+		auto *inner = new QMainWindow(left);
+		inner->setObjectName("cwInnerDocks");
+		inner->setWindowFlags(Qt::Widget);
+		inner->setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowNestedDocks |
+				      QMainWindow::AllowTabbedDocks);
+		v->addWidget(inner, 2);
+		cwInnerDocks = inner;
+		h->addWidget(left, 55);
 
 #ifdef BROWSER_AVAILABLE
-	for (int i = 0; i < extraBrowserDocks.size(); i++) {
-		if (!extraBrowserDockTargets[i].contains("cw-scripture/CW-Scripture.html"))
-			continue;
-		QDockWidget *d = extraBrowserDocks[i].get();
-		d->setFloating(false);
-		addDockWidget(Qt::BottomDockWidgetArea, d);
-		if (controlsDock && !controlsDock->isFloating() && controlsDock->isVisible())
-			splitDockWidget(controlsDock, d, Qt::Horizontal);
-		d->setFeatures(QDockWidget::NoDockWidgetFeatures);
-		d->setMinimumWidth(380);
-		d->setVisible(true);
-		resizeDocks({d}, {440}, Qt::Horizontal);
-	}
+		QWidget *panel = CWCreateScripturePanel(cwLower);
+		if (panel) {
+			panel->setMinimumWidth(420);
+			h->addWidget(panel, 45);
+		}
 #endif
+		int idx = ui->verticalLayout->indexOf(ui->canvasEditor);
+		ui->verticalLayout->insertWidget(idx + 1, cwLower);
+		ui->verticalLayout->setStretch(idx, 5);
+		ui->verticalLayout->setStretch(idx + 1, 6);
+	}
+
+	// Audio Mixer, Transitions and Controls sit under the cameras, so CW Scripture reaches the bottom
+	if (cwInnerDocks) {
+		QMainWindow *inner = static_cast<QMainWindow *>(cwInnerDocks.data());
+		QList<QDockWidget *> docks = {ui->mixerDock, ui->transitionsDock};
+		if (controlsDock)
+			docks.append(controlsDock);
+		QDockWidget *prev = nullptr;
+		for (QDockWidget *d : docks) {
+			bool wasVisible = !d->isHidden();
+			d->setFloating(false);
+			if (!prev)
+				inner->addDockWidget(Qt::TopDockWidgetArea, d);
+			else
+				inner->splitDockWidget(prev, d, Qt::Horizontal);
+			d->setVisible(wasVisible);
+			prev = d;
+		}
+		inner->resizeDocks({ui->mixerDock}, {600}, Qt::Horizontal);
+	}
+
+	// the scenes become pictures in the Scenes box, which sits under Sources
+	if (!cwSceneStrip) {
+		CWSceneStrip *strip = new CWSceneStrip(ui->scenes->parentWidget());
+		if (QBoxLayout *bl = qobject_cast<QBoxLayout *>(ui->scenes->parentWidget()->layout())) {
+			int si = bl->indexOf(ui->scenes);
+			bl->insertWidget(si, strip, 1);
+		}
+		ui->scenes->hide();
+		cwSceneStrip = strip;
+	}
+	if (!config_get_bool(App()->GetUserConfig(), "CWStudio", "Layout3")) {
+		ui->scenesDock->setFloating(false);
+		ui->sourcesDock->setFloating(false);
+		addDockWidget(Qt::LeftDockWidgetArea, ui->sourcesDock);
+		splitDockWidget(ui->sourcesDock, ui->scenesDock, Qt::Vertical);
+		ui->sourcesDock->setVisible(true);
+		ui->scenesDock->setVisible(true);
+		resizeDocks({ui->sourcesDock, ui->scenesDock}, {200, 700}, Qt::Vertical);
+		resizeDocks({ui->scenesDock}, {270}, Qt::Horizontal);
+		if (!IsPreviewProgramMode())
+			SetPreviewProgramMode(true);
+		config_set_bool(App()->GetUserConfig(), "CWStudio", "Layout3", true);
+	}
 }
