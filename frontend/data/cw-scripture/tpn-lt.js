@@ -32,6 +32,16 @@
     slate:    P('Slate Blue', '#0f172a', '#334155', '#94a3b8', '#cbd5e1', '#cbd5e1', '#ffffff', '#cbd5e1'),
     sky:      P('Sky Blue', '#0c3a63', '#0ea5e9', '#ffffff', '#e0f2fe', '#e0f2fe', '#ffffff', '#bae6fd'),
     mint:     P('Mint', '#064e3b', '#10b981', '#ecfdf5', '#d1fae5', '#d1fae5', '#ffffff', '#a7f3d0'),
+    black:    P('Pure Black', '#000000', '#141414', '#ffffff', '#e5e5e5', '#d4d4d4', '#ffffff', '#ffffff'),
+    goldbar:  P('Gold Bar', '#8a6414', '#d4a73a', '#1a1204', '#2a1d06', '#2a1d06', '#1a1204', '#fff1c2'),
+    ruby:     P('Ruby', '#3d0414', '#9f1239', '#fda4af', '#fecdd3', '#ffe4e6', '#ffffff', '#fecdd3'),
+    navyred:  P('Navy & Red', '#0a1a3f', '#1e3a8a', '#ef4444', '#fca5a5', '#fecaca', '#ffffff', '#fca5a5'),
+    lavender: P('Lavender', '#2e1d5c', '#7c6bd6', '#f5f3ff', '#ddd6fe', '#ede9fe', '#ffffff', '#ddd6fe'),
+    peach:    P('Peach', '#7c2d12', '#fb923c', '#fff7ed', '#fed7aa', '#ffedd5', '#ffffff', '#fed7aa'),
+    grey:     P('Steel Grey', '#1f2329', '#4b5563', '#e5e7eb', '#f3f4f6', '#e5e7eb', '#ffffff', '#f3f4f6'),
+    brown:    P('Brown & Gold', '#24140a', '#6b3f1d', '#e0b04a', '#ecc97a', '#f3dca5', '#ffffff', '#f3d58f'),
+    tealcoral: P('Teal & Coral', '#053b3b', '#0e7c7b', '#ff7f6b', '#ffb3a6', '#ffd9d2', '#ffffff', '#ffb3a6'),
+    lime:     P('Lime & Black', '#0a0f04', '#1f2a0b', '#a3e635', '#bef264', '#d9f99d', '#ffffff', '#d9f99d'),
     white:    P('Clean White', '#f4f5f7', '#ffffff', '#1d4ed8', '#1d4ed8', '#1d4ed8', '#111827', '#93c5fd'),
     pearl:    P('Pearl & Gold', '#f6f1e7', '#fffdf8', '#b8862b', '#c9993f', '#9a6b14', '#1f1a12', '#f0d79a'),
     cream:    P('Cream & Wine', '#f5ecdf', '#fffaf2', '#7a1430', '#8f1d3b', '#7a1430', '#2a1015', '#f2c6cf')
@@ -124,7 +134,7 @@
     if (el) el.remove();
     el = doc.createElement('div'); el.className = 'tpl in'; root.appendChild(el);
 
-    const verse = data.kind === 'verse' || data.kind === 'lyrics', emSize = (verse ? 118 : 104) * k;
+    const verse = data.kind === 'verse' || data.kind === 'lyrics', ps = (+st.picSize || 100) / 100, emSize = (verse ? 118 : 104) * k * ps;
     const shape = st.picShape || 'round', photo = shape === 'cutout', noPic = st.showPic === false, inBar = st.picPlace === 'in';
     const left = (st.left != null ? st.left : 4) / 100 * W;
     Object.assign(el.style, { left: left + 'px', maxWidth: (verse ? (st.width || 84) : 92) / 100 * W + 'px' });
@@ -134,9 +144,9 @@
     const em = doc.createElement('div'); em.className = 'tpl-em' + (photo ? ' photo' : '') + (inBar ? ' inbar' : '');
     const img = (photo && st.photo) || st.logo || 'tpn-logo.png';
     em.innerHTML = `<img src="${esc(img)}" alt="">`;
-    const rect = shape === 'rect', base = inBar ? (verse ? 84 : 62) * k : emSize;
-    const emW = noPic ? 0 : photo ? (inBar ? base * 1.1 : 150 * k) : rect ? base * 1.45 : base;
-    const emH = noPic ? 0 : photo ? (inBar ? base * 1.1 : 190 * k) : base;
+    const rect = shape === 'rect', base = inBar ? (verse ? 84 : 62) * k * ps : emSize;
+    const emW = noPic ? 0 : photo ? (inBar ? base * 1.1 : 150 * k * ps) : rect ? base * 1.45 : base;
+    const emH = noPic ? 0 : photo ? (inBar ? base * 1.1 : 190 * k * ps) : base;
     Object.assign(em.style, { width: emW + 'px', height: emH + 'px', display: noPic ? 'none' : '',
       marginRight: noPic ? '0' : inBar ? 20 * k + 'px' : (photo ? -18 : rect ? -22 : -34) * k + 'px',
       background: `radial-gradient(circle at 40% 35%, ${p.b}, ${p.a} 75%)`, border: noPic ? '0' : `${(inBar ? 2.5 : 3.5) * k}px solid ${p.ring}`,
@@ -160,6 +170,7 @@
     const line = doc.createElement('div'); line.className = 'tpl-line';
     Object.assign(line.style, { background: `linear-gradient(90deg, ${p.line}, ${p.line} 85%, ${p.line}00)`, height: 3.5 * k + 'px', boxShadow: `0 0 ${10 * k}px ${p.line}` });
     el.appendChild(line);
+    el.__side = st.side || 'left';
     requestAnimationFrame(() => { line.style.left = (outW * .45) + 'px'; line.style.width = (el.clientWidth - outW * .45 - 6 * k) + 'px'; });
 
     const shadow = darkText(p) ? 'none' : `0 ${2 * k}px ${8 * k}px #0007`;
@@ -181,8 +192,14 @@
     } else {
       body.innerHTML = (data.small ? small(data.small, 16) : '') + main(data.ref || '', 38) + (data.sub ? `<div class="tpl-sub" style="font-size:${21 * k}px;color:${p.small};margin-top:${3 * k}px">${esc(data.sub)}</div>` : '');
     }
+    sideOf(el, W);
   }
 
+  // left, middle or right
+  function sideOf(el, W) {
+    if (!el || !el.__side || el.__side === 'left') return;
+    const w = el.offsetWidth; el.style.left = (el.__side === 'center' ? (W - w) / 2 : W * .96 - w) + 'px';
+  }
   /* ---------------- social media ---------------- */
   // simple symbols (not the companies' own logos); a picture can be chosen for any account instead
   const SV = (inner, fill) => `<svg viewBox="0 0 24 24" fill="${fill === false ? 'none' : '#fff'}" stroke="${fill === false ? '#fff' : 'none'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
@@ -223,21 +240,22 @@
     else if (side === 'center') { el.style.left = '50%'; el.style.transform = (el.style.transform || '') + ' translateX(-50%)'; }
     else el.style.left = '4%';
 
-    const shadow = darkText(p) ? 'none' : `0 ${2 * k}px ${6 * k}px #0007`;
-    const bg = plain ? `${p.a}f0` : `linear-gradient(100deg, ${p.a}f2 0%, ${p.b}ee 55%, ${p.a}f2 100%)`;
-    const motion = plain ? 0 : (st.motion == null ? 2 : +st.motion);
+    const none = st.socBg === 'none', ps = (+st.picSize || 100) / 100;
+    const shadow = darkText(p) ? 'none' : none ? `0 ${2 * k}px ${4 * k}px #000, 0 0 ${12 * k}px #000c` : `0 ${2 * k}px ${6 * k}px #0007`;
+    const bg = none ? 'transparent' : plain ? `${p.a}f0` : `linear-gradient(100deg, ${p.a}f2 0%, ${p.b}ee 55%, ${p.a}f2 100%)`;
+    const motion = plain || none ? 0 : (st.motion == null ? 2 : +st.motion);
     const fx = motion ? `<div class="tpl-fx">${particles(motion * 4, p, k)}<div class="tpl-flare" style="background:linear-gradient(90deg,#fff0,${p.glow}55,#fff0)"></div></div>` : '';
-    const radius = plain ? 12 * k : 6 * k, trim = `${3 * k}px solid ${p.line}`;
+    const radius = plain ? 12 * k : 6 * k, trim = none ? '0 solid transparent' : `${3 * k}px solid ${p.line}`;
     const fs = (st.textSize ? st.textSize / 38 : 1);
     const handle = (a, size) => `<span class="tps-h" style="font-size:${size * k * fs}px;color:${p.text};text-shadow:${shadow}">${esc(a.handle)}</span>`;
     const label = (t, size) => t ? `<span class="tps-lb" style="font-size:${size * k}px;color:${p.small}">${esc(t)}</span>` : '';
     const title = (t, size) => t ? `<span class="tps-title" style="font-size:${size * k}px;color:${p.small};text-shadow:${shadow}">${esc(t)}</span>` : '';
     const sep = () => `<span style="width:${2 * k}px;height:${36 * k}px;margin:0 ${22 * k}px;background:linear-gradient(${p.line}00,${p.line},${p.line}00);flex:0 0 auto;position:relative;z-index:2"></span>`;
-    const box = (inner, pad, extra) => `<div class="tps-box" style="background:${bg};border-radius:${radius}px;padding:${pad};border-bottom:${trim};box-shadow:0 ${8 * k}px ${30 * k}px #0006;${extra || ''}">${fx}${inner}</div>`;
+    const box = (inner, pad, extra) => `<div class="tps-box" style="background:${bg};border-radius:${radius}px;padding:${pad};border-bottom:${trim};box-shadow:${none ? 'none' : `0 ${8 * k}px ${30 * k}px #0006`};${extra || ''}">${fx}${inner}</div>`;
 
     if (layout === 'row') {
       el.innerHTML = box((data.title ? title(data.title, 22) + sep() : '') + acc.map((a, i) => (i ? sep() : '') +
-        `<span class="tps-it" style="gap:${12 * k}px">${iconHTML(a, 46 * k, p, st)}${handle(a, 28)}</span>`).join(''), `${14 * k}px ${30 * k}px`);
+        `<span class="tps-it" style="gap:${12 * k}px">${iconHTML(a, 46 * k * ps, p, st)}${handle(a, 28)}</span>`).join(''), `${14 * k}px ${30 * k}px`);
     } else if (layout === 'cycle') {
       const D = Math.max(3, +data.every || 5), N = acc.length, id = 'tpsc' + N + '_' + D;
       if (!doc.getElementById(id)) {
@@ -247,29 +265,29 @@
       }
       el.innerHTML = box(`<div class="tps-cyc" style="position:relative;z-index:2">${acc.map((a, i) => {
         const pf = PLATFORMS[a.p] || PLATFORMS.website;
-        return `<div class="tps-it" style="gap:${16 * k}px;animation:${N > 1 ? `${id} ${N * D}s ${i * D}s linear infinite` : 'none'};${N > 1 ? '' : 'opacity:1'}">${iconHTML(a, 64 * k, p, st)}<span style="display:flex;flex-direction:column;gap:${4 * k}px">${label(data.title ? data.title + ' · ' + pf.name : pf.name, 17)}${handle(a, 34)}</span></div>`;
+        return `<div class="tps-it" style="gap:${16 * k}px;animation:${N > 1 ? `${id} ${N * D}s ${i * D}s linear infinite` : 'none'};${N > 1 ? '' : 'opacity:1'}">${iconHTML(a, 64 * k * ps, p, st)}<span style="display:flex;flex-direction:column;gap:${4 * k}px">${label(data.title ? data.title + ' · ' + pf.name : pf.name, 17)}${handle(a, 34)}</span></div>`;
       }).join('')}</div>`, `${14 * k}px ${40 * k}px ${14 * k}px ${18 * k}px`);
     } else if (layout === 'card') {
       el.innerHTML = box(`<div style="position:relative;z-index:2;display:flex;flex-direction:column;gap:${12 * k}px">${title(data.title || 'Follow us', 26)}
         <span style="height:${2 * k}px;background:linear-gradient(90deg,${p.line},${p.line}00)"></span>
-        ${acc.map(a => `<span class="tps-it" style="gap:${14 * k}px">${iconHTML(a, 44 * k, p, st)}${handle(a, 26)}</span>`).join('')}</div>`,
+        ${acc.map(a => `<span class="tps-it" style="gap:${14 * k}px">${iconHTML(a, 44 * k * ps, p, st)}${handle(a, 26)}</span>`).join('')}</div>`,
         `${22 * k}px ${34 * k}px`, `border-left:${trim};border-bottom:0;flex-direction:column;align-items:stretch`);
     } else if (layout === 'pills') {
       el.style.gap = 14 * k + 'px'; el.style.flexWrap = 'wrap'; el.style.maxWidth = '92%';
       el.innerHTML = (data.title ? `<div class="tps-pill" style="display:flex;align-items:center;padding:${10 * k}px ${22 * k}px;border-radius:999px;background:${p.line}">${`<span class="tps-title" style="font-size:${20 * k}px;color:${lum(p.line) > .6 ? '#111' : '#fff'}">${esc(data.title)}</span>`}</div>` : '') +
-        acc.map((a, i) => `<div class="tps-pill" style="animation-delay:${.1 + i * .12}s;display:flex;align-items:center;gap:${12 * k}px;padding:${7 * k}px ${24 * k}px ${7 * k}px ${7 * k}px;border-radius:999px;background:${bg};border:${2 * k}px solid ${p.line};box-shadow:0 ${6 * k}px ${20 * k}px #0005">${iconHTML(a, 44 * k, p, st)}${handle(a, 26)}</div>`).join('');
+        acc.map((a, i) => `<div class="tps-pill" style="animation-delay:${.1 + i * .12}s;display:flex;align-items:center;gap:${12 * k}px;padding:${7 * k}px ${24 * k}px ${7 * k}px ${7 * k}px;border-radius:999px;background:${bg};border:${none ? 0 : 2 * k + 'px solid ' + p.line};box-shadow:${none ? 'none' : `0 ${6 * k}px ${20 * k}px #0005`}">${iconHTML(a, 44 * k * ps, p, st)}${handle(a, 26)}</div>`).join('');
     } else if (layout === 'ticker') {
-      const items = acc.map(a => `<span class="tps-it" style="gap:${12 * k}px;margin-right:${70 * k}px">${iconHTML(a, 42 * k, p, st)}${handle(a, 27)}</span>`).join('');
+      const items = acc.map(a => `<span class="tps-it" style="gap:${12 * k}px;margin-right:${70 * k}px">${iconHTML(a, 42 * k * ps, p, st)}${handle(a, 27)}</span>`).join('');
       const secs = Math.max(12, acc.length * 6);
       el.innerHTML = `<div class="tps-box" style="width:100%;background:${bg};border-top:${trim};border-bottom:${trim};height:${66 * k}px">${fx}
         ${data.title ? `<div style="position:relative;z-index:3;height:100%;display:flex;align-items:center;padding:0 ${28 * k}px;background:${p.line};flex:0 0 auto"><span class="tps-title" style="font-size:${20 * k}px;color:${lum(p.line) > .6 ? '#111' : '#fff'}">${esc(data.title)}</span></div>` : ''}
         <div style="overflow:hidden;flex:1;height:100%;display:flex;align-items:center;position:relative;z-index:2"><div class="tps-track" style="animation-duration:${secs}s;padding-left:${40 * k}px">${items}${items}${items}${items}</div></div></div>`;
     } else { // corner: icons with one name
-      el.innerHTML = box(`<span class="tps-it" style="gap:${8 * k}px">${acc.map(a => iconHTML(a, 38 * k, p, st)).join('')}</span>
+      el.innerHTML = box(`<span class="tps-it" style="gap:${8 * k}px">${acc.map(a => iconHTML(a, 38 * k * ps, p, st)).join('')}</span>
         <span style="display:flex;flex-direction:column;margin-left:${16 * k}px;position:relative;z-index:2;gap:${3 * k}px">${label(data.title || 'Follow us', 15)}${handle({ handle: data.common || acc[0].handle }, 28)}</span>`, `${10 * k}px ${26 * k}px ${10 * k}px ${12 * k}px`);
     }
     // keep it on screen if there are many accounts
     requestAnimationFrame(() => { const w = el.offsetWidth, max = W * .94; if (layout !== 'ticker' && layout !== 'pills' && w > max) { el.style.transformOrigin = side === 'right' ? 'right center' : 'left center'; el.style.transform = (el.style.transform || '') + ` scale(${max / w})`; } });
   }
-  g.CWTPN = { render, renderSocial, PALETTES, PLATFORMS };
+  g.CWTPN = { sideOf, render, renderSocial, PALETTES, PLATFORMS };
 })(window);

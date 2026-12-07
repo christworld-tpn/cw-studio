@@ -145,10 +145,10 @@
   const DEFAULT_STYLE = {
     theme: 'gold', position: 'bottom', width: 86, offsetY: 6, font: "'Segoe UI', Arial, sans-serif", refFont: "Georgia, 'Times New Roman', serif",
     textSize: 38, refSize: 30, minTextSize: 22, maxLines: 4, textColor: '#ffffff', refColor: '#f2c14e', accent: '#c9a227',
-    bg: '#0b1a2e', bgOpacity: 88, radius: 14, showVersion: true, upperRef: false, align: 'left', anim: 'slide', autoHide: 0, logo: '', logoSize: 64, shadow: true, verseNums: true, template: 'lively', palette: 'navy', motion: 2, photo: '', picShape: 'round', showPic: true, customColours: false, namePosition: 'bottom', picPlace: 'out', iconColours: 'brand', side: 'left', looks: {}
+    bg: '#0b1a2e', bgOpacity: 88, radius: 14, showVersion: true, upperRef: false, align: 'left', anim: 'slide', autoHide: 0, logo: '', logoSize: 64, shadow: true, verseNums: true, template: 'lively', palette: 'navy', motion: 2, photo: '', picShape: 'round', showPic: true, customColours: false, namePosition: 'bottom', picPlace: 'out', iconColours: 'brand', side: '', picSize: 100, socBg: 'box', looks: {}
   };
   // each kind of lower third (scripture, names, social media, lyrics) can have its own look
-  const LAYER_KEYS = ['template', 'palette', 'logo', 'photo', 'showPic', 'picShape', 'picPlace', 'motion', 'textSize', 'width', 'position', 'font', 'bgOpacity', 'side', 'iconColours', 'align', 'maxLines'];
+  const LAYER_KEYS = ['template', 'palette', 'logo', 'photo', 'showPic', 'picShape', 'picPlace', 'motion', 'textSize', 'width', 'position', 'font', 'bgOpacity', 'side', 'iconColours', 'align', 'maxLines', 'picSize', 'socBg'];
   const LAYER_DEFAULTS = { name: { position: 'bottom' }, social: { position: 'top', side: 'right' }, lyrics: { align: 'center', showPic: false } };
   function layerStyle(st, layer) {
     st = st || {}; const out = Object.assign({}, DEFAULT_STYLE, st), d = LAYER_DEFAULTS[layer] || {};
@@ -173,14 +173,14 @@
     // social media designs (tpn-lt.js)
     if ((data && data.kind === 'social') || (!data && root.querySelector('.tps'))) {
       const old = root.querySelector('.cwlt'); if (old) old.remove();
-      const key = data ? JSON.stringify([data, st.template, st.palette, st.motion, st.logo, st.position, st.offsetY, st.side, st.iconColours, st.textSize, root.clientWidth]) : '';
+      const key = data ? JSON.stringify([data, st.template, st.palette, st.motion, st.logo, st.position, st.offsetY, st.side, st.iconColours, st.textSize, st.picSize, st.socBg, root.clientWidth]) : '';
       if (key && root.__tplKey === key) return; root.__tplKey = key;
       if (g.CWTPN) g.CWTPN.renderSocial(root, data, st, st.template === 'plain'); return;
     }
     if (st.template === 'lively') st.template = st.palette || 'navy';
     if (st.template && st.template !== 'simple' && st.template !== 'plain' && g.CWTPN) {
       const old = root.querySelector('.cwlt'); if (old) old.remove();
-      const key = data ? JSON.stringify([data, st.template, st.motion, st.logo, st.photo, st.picShape, st.picPlace, st.showPic, st.align, st.verseNums, st.position, st.offsetY, st.width, st.textSize, st.maxLines, root.clientWidth]) : '';
+      const key = data ? JSON.stringify([data, st.template, st.motion, st.logo, st.photo, st.picShape, st.picPlace, st.picSize, st.side, st.showPic, st.align, st.verseNums, st.position, st.offsetY, st.width, st.textSize, st.maxLines, root.clientWidth]) : '';
       if (key && root.__tplKey === key) return; root.__tplKey = key;
       const d = data ? Object.assign({ kind: 'verse' }, data) : null;
       if (d && d.kind === 'verse' && st.showVersion && d.version && !d.small) d.small = d.version;
@@ -195,9 +195,9 @@
     let box = root.querySelector('.cwlt');
     if (!box) { box = document.createElement('div'); box.className = 'cwlt'; box.innerHTML = '<div class="cwlt-in"><img class="cwlt-logo" alt=""><div class="cwlt-body"><div class="cwlt-ref"></div><div class="cwlt-text"></div></div></div>'; root.appendChild(box); }
     const W = root.clientWidth || 1920, H = root.clientHeight || 1080, k = (W / 1920) * scale;
-    const pos = st.position;
+    const pos = st.position, side = st.side || 'center';
     Object.assign(box.style, {
-      position: 'absolute', left: '50%', width: st.width + '%', maxWidth: '96%', boxSizing: 'border-box',
+      position: 'absolute', left: side === 'left' ? '4%' : side === 'right' ? 'auto' : '50%', right: side === 'right' ? '4%' : 'auto', width: st.width + '%', maxWidth: '92%', boxSizing: 'border-box',
       top: pos === 'top' ? st.offsetY + '%' : pos === 'center' ? '50%' : 'auto', bottom: pos === 'bottom' ? st.offsetY + '%' : 'auto',
       transition: 'opacity .45s ease, transform .45s ease'
     });
@@ -211,7 +211,8 @@
     const pic = st.showPic === false ? '' : (st.logo || 'tpn-logo.png');
     logo.style.display = pic ? 'block' : 'none'; if (pic && logo.getAttribute('src') !== pic) logo.src = pic;
     const sh = st.picShape || 'round';
-    Object.assign(logo.style, { width: (sh === 'rect' ? 1.4 : 1) * st.logoSize * k + 'px', height: st.logoSize * k + 'px', objectFit: sh === 'cutout' ? 'contain' : 'cover', flex: '0 0 auto',
+    const lsz = st.logoSize * (+st.picSize || 100) / 100;
+    Object.assign(logo.style, { width: (sh === 'rect' ? 1.4 : 1) * lsz * k + 'px', height: lsz * k + 'px', objectFit: sh === 'cutout' ? 'contain' : 'cover', flex: '0 0 auto',
       borderRadius: sh === 'round' ? '50%' : sh === 'rect' ? 8 * k + 'px' : '0', border: sh === 'cutout' ? '0' : (2.5 * k) + 'px solid ' + st.accent });
     const body = box.querySelector('.cwlt-body'); body.style.flex = '1'; body.style.minWidth = '0'; body.style.textAlign = st.align;
     const ref = box.querySelector('.cwlt-ref'), tx = box.querySelector('.cwlt-text');
@@ -229,7 +230,7 @@
     }
     const shown = !!data;
     const hiddenT = st.anim === 'fade' ? '' : pos === 'top' ? ' translateY(-30px)' : ' translateY(30px)';
-    box.style.transform = 'translateX(-50%)' + (pos === 'center' ? ' translateY(-50%)' : '') + (shown ? '' : hiddenT);
+    box.style.transform = (side === 'center' ? 'translateX(-50%)' : '') + (pos === 'center' ? ' translateY(-50%)' : '') + (shown ? '' : hiddenT);
     box.style.opacity = shown ? '1' : '0';
     box.setAttribute('aria-hidden', shown ? 'false' : 'true');
   }

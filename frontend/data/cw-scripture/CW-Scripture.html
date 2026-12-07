@@ -270,14 +270,17 @@
     <input type="file" id="picFile" accept="image/*" style="display:none">
     <div id="placeBox"><label>Where the picture sits</label>
       <div class="seg" data-seg="picPlace"><button data-v="out">Badge beside the bar</button><button data-v="in">Inside the bar</button></div></div>
+    <label>Picture size: <span data-out="picSize"></span>%</label><input type="range" min="50" max="200" step="5" data-k="picSize">
     <label>Picture shape</label>
     <div class="seg" data-seg="picShape"><button data-v="round">Round</button><button data-v="rect">Rectangle</button><button data-v="cutout">Cut-out (no frame)</button></div>
   </div>
   <div class="card">
     <label style="margin-top:0">Position</label>
     <div class="seg" data-seg="position"><button data-v="bottom">Bottom</button><button data-v="top">Top</button><button data-v="center">Middle</button></div>
-    <div id="sideBox"><label>Side</label>
-      <div class="seg" data-seg="side"><button data-v="left">Left</button><button data-v="center">Middle</button><button data-v="right">Right</button></div>
+    <label>Left, middle or right</label>
+    <div class="seg" data-seg="side"><button data-v="left">Left</button><button data-v="center">Middle</button><button data-v="right">Right</button></div>
+    <div id="sideBox"><label>Background</label>
+      <div class="seg" data-seg="socBg"><button data-v="box">With background</button><button data-v="none">No background</button></div>
       <label>Icon colours</label>
       <div class="seg" data-seg="iconColours"><button data-v="brand">Each app's colour</button><button data-v="match">Match the lower third</button></div></div>
     <div id="alignBox"><label>Words</label>
@@ -311,6 +314,7 @@
     <select id="lang"><option value="en-GH">English (Ghana)</option><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option></select>
     <label>Ignore the same scripture if heard again within (seconds)</label><input type="number" id="repeat" min="5" max="600">
     <label class="chk"><input type="checkbox" id="follow"> When "verse 17" is said on its own, use the same chapter</label>
+    <label class="chk"><input type="checkbox" id="one"> Only one lower third on screen at a time (showing one hides the others)</label>
   </div>
   <div class="card" id="linkCard">
     <h2>Link</h2>
@@ -349,17 +353,21 @@ async function syncStore() {
 }
 function adopt(k, v) {
   if (k === 'cwStyle') { style = Object.assign({}, CW.DEFAULT_STYLE, v); syncLook(); drawPreview(); sendStyle(); }
-  else if (k === 'cwCfg') { const keep = { port: cfg.port, pass: cfg.pass }; Object.assign(cfg, v, inStudio ? keep : {}); drawMode(); drawCount(); $('#version').value = cfg.version; }
+  else if (k === 'cwCfg') { const keep = { port: cfg.port, pass: cfg.pass }; Object.assign(cfg, v, inStudio ? keep : {}); drawMode(); drawCount(); $('#version').value = cfg.version;
+    $('#one').checked = cfg.one !== false; lookFor = cfg.lookFor || 'verse'; syncLook();
+    const r = cfg.lastRef; if (r) setRef(r.book, r.chapter, r.verse, r.count || cfg.count).then(drawCount);
+    const tb = document.querySelector('#tabs button[data-t="' + (cfg.tab || 'scripture') + '"]'); if (tb) tb.click();
+    if (cfg.songId && songs.length) { const sg = songs.find(x => x.id === cfg.songId); if (sg) openSong(sg); } }
   else if (k === 'cwAutos') { autos = v; drawAutos(); }
   else if (k === 'cwSocial') { social = Object.assign(social, v); drawSocial(); }
-  else if (k === 'cwSongs') { songs = v; drawSongs(); }
+  else if (k === 'cwSongs') { songs = v; drawSongs(); if (cfg.songId && !song) { const sg = songs.find(x => x.id === cfg.songId); if (sg) openSong(sg); } }
 }
 let style = Object.assign({}, CW.DEFAULT_STYLE, load('cwStyle', {}));
 if (style.template && !['lively', 'plain'].includes(style.template)) { // looks saved by the first test version
   if (window.CWTPN && CWTPN.PALETTES[style.template]) style.palette = style.template;
   style.template = style.template === 'simple' ? 'plain' : 'lively';
 }
-const cfg = Object.assign({ mode: 'auto', lang: 'en-GH', port: 4466, pass: '', version: 'KJV', count: 1, follow: true, repeat: 45 }, load('cwCfg', {}));
+const cfg = Object.assign({ one: true, tab: 'scripture', lookFor: 'verse', lastRef: null, songId: '', mode: 'auto', lang: 'en-GH', port: 4466, pass: '', version: 'KJV', count: 1, follow: true, repeat: 45 }, load('cwCfg', {}));
 const saveCfg = () => save('cwCfg', cfg);
 const urlQ = new URLSearchParams(location.search), inStudio = urlQ.has('password');
 if (inStudio) { cfg.port = +urlQ.get('port') || 4466; cfg.pass = urlQ.get('password'); }
@@ -368,7 +376,7 @@ if (inStudio) { cfg.port = +urlQ.get('port') || 4466; cfg.pass = urlQ.get('passw
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + b.dataset.t));
-  curTab = b.dataset.t; drawPreview(); drawLookPrev(); drawSocPrev(); drawLyrPrev(); };
+  curTab = cfg.tab = b.dataset.t; saveCfg(); drawPreview(); drawLookPrev(); drawSocPrev(); drawLyrPrev(); };
 let curTab = 'scripture';
 
 /* ---------------- Bibles (loaded when first needed) ---------------- */
@@ -405,7 +413,7 @@ async function setRef(book, chapter, verse, count) {
   const last = Math.min(c.length, verse + count - 1), verses = [];
   for (let v = verse; v <= last; v++) verses.push({ n: v, text: c[v - 1] });
   cur = { book, chapter, verse, count, verses, edit: null, label: CW.BOOKS[book] + ' ' + chapter + ':' + verse + (last > verse ? '–' + last : '') };
-  ctx = { book, chapter };
+  ctx = { book, chapter }; cfg.lastRef = { book, chapter, verse, count }; saveCfg();
   fillEditor(); drawWords(); return { ok: true, label: cur.label };
 }
 function loadRef(r, how) {
@@ -448,9 +456,17 @@ async function step(dir) {
   await setRef(b, c, v, cur.count);
   if (onAir.verse) showNow();
 }
+function clearOthers(keep) {
+  if (cfg.one === false) return;
+  if (keep !== 'verse' && onAir.verse) { onAir.verse = null; send({ type: 'hide', layer: 'verse' }); drawPreview(); }
+  if (keep !== 'name' && onAir.name) { send({ type: 'hide', layer: 'name' }); clearTimeout(nameHideT); nameGone(); }
+  if (keep !== 'social' && onAir.social) { send({ type: 'hide', layer: 'social' }); clearTimeout(socHideT); socGone(); }
+  if (keep !== 'lyrics' && onAir.lyrics) { onAir.lyrics = null; send({ type: 'hide', layer: 'lyrics' }); drawSlides(); }
+}
+const othersOn = keep => cfg.one !== false && ['verse', 'name', 'social', 'lyrics'].some(l => l !== keep && onAir[l]);
 function showNow() {
   const d = editorData(); if (!d.text && !d.ref) return;
-  onAir.verse = d; send({ type: 'show', layer: 'verse', data: d, style }); drawPreview(); markFound();
+  clearOthers('verse'); onAir.verse = d; send({ type: 'show', layer: 'verse', data: d, style }); drawPreview(); markFound();
   clearTimeout(window.airT); if (+style.autoHide > 0) window.airT = setTimeout(() => { onAir.verse = null; drawPreview(); }, style.autoHide * 1000);
 }
 function hideNow() { onAir.verse = null; send({ type: 'hide', layer: 'verse' }); drawPreview(); markFound(); }
@@ -627,7 +643,7 @@ function nameData(a) {
 }
 function showName(i, auto) {
   const a = autos[i]; if (!a || !a.name.trim()) return;
-  const d = nameData(a); onAir.name = d; nameLive = i;
+  clearOthers('name'); const d = nameData(a); onAir.name = d; nameLive = i;
   send({ type: 'show', layer: 'name', data: d, style, secs: auto ? a.secs : 0 });
   $('#nameAir').textContent = 'On screen: ' + a.name; drawAutos();
   clearTimeout(nameHideT);
@@ -646,7 +662,7 @@ function tickAutos(labelsOnly) {
     el.textContent = '· next in ' + (left >= 60 ? Math.floor(left / 60) + 'm ' + (left % 60) + 's' : left + 's');
   });
   if (!labelsOnly) tickSocial(now);
-  if (labelsOnly || onAir.name) return;
+  if (labelsOnly || onAir.name || othersOn('name')) return;
   const i = autos.findIndex(a => a.on && a.name.trim() && a.next && now >= a.next);
   if (i >= 0) showName(i, true);
 }
@@ -664,7 +680,8 @@ function setLook(k, v) {
 function syncLook() {
   const ls = curLook();
   document.querySelectorAll('#lookFor button').forEach(b => b.classList.toggle('on', b.dataset.v === lookFor));
-  document.querySelectorAll('[data-seg]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(ls[seg.dataset.seg] ?? '') === b.dataset.v)));
+  const eff = k => k === 'side' && !ls.side ? (ls.template === 'plain' && lookFor !== 'social' ? 'center' : 'left') : ls[k];
+  document.querySelectorAll('[data-seg]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(eff(seg.dataset.seg) ?? '') === b.dataset.v)));
   document.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; if (el.type === 'checkbox') el.checked = !!ls[k]; else el.value = ls[k]; });
   document.querySelectorAll('[data-out]').forEach(el => el.textContent = ls[el.dataset.out]);
   document.querySelectorAll('#swatches button').forEach(b => b.classList.toggle('on', b.dataset.p === ls.palette));
@@ -684,7 +701,7 @@ const SAMPLE = {
   lyrics: () => lyrData() || { kind: 'lyrics', ref: 'Song title', text: 'Song words appear like this\non two lines at a time' }
 };
 function drawLookPrev() { if (curTab !== 'look') return; const d = SAMPLE[lookFor](); CW.renderLT($('#lookPrev'), d, curLook()); }
-$('#lookFor').onclick = e => { const b = e.target.closest('button'); if (!b) return; lookFor = b.dataset.v; const pv = $('#lookPrev'); pv.innerHTML = ''; pv.__tplKey = ''; syncLook(); drawLookPrev(); };
+$('#lookFor').onclick = e => { const b = e.target.closest('button'); if (!b) return; lookFor = cfg.lookFor = b.dataset.v; saveCfg(); const pv = $('#lookPrev'); pv.innerHTML = ''; pv.__tplKey = ''; syncLook(); drawLookPrev(); };
 document.querySelectorAll('[data-seg]').forEach(seg => seg.onclick = e => { const b = e.target.closest('button'); if (!b) return;
   const k = seg.dataset.seg; setLook(k, k === 'motion' ? +b.dataset.v : b.dataset.v); });
 document.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => {
@@ -750,7 +767,7 @@ $('#iconFile').onchange = e => { const f = e.target.files[0]; if (!f || iconFor 
 $('#acctAdd').onclick = () => { const used = new Set(social.accounts.map(a => a.p)); const p = Object.keys(PF).find(k => !used.has(k)) || 'website'; social.accounts.push({ p, handle: '', on: true }); saveSocial(); drawSocial(); };
 function socShow(auto) {
   const d = socialData(false); if (!d) { $('#socAir').textContent = 'Type at least one account below first.'; return; }
-  onAir.social = d; const secs = +social.secs || 0;
+  clearOthers('social'); onAir.social = d; const secs = +social.secs || 0;
   send({ type: 'show', layer: 'social', data: d, style, secs });
   $('#socAir').textContent = 'On screen'; clearTimeout(socHideT);
   if (secs > 0) socHideT = setTimeout(socGone, secs * 1000);
@@ -759,7 +776,7 @@ function socShow(auto) {
 function socGone() { onAir.social = null; $('#socAir').textContent = 'Not on screen'; }
 $('#socShow').onclick = () => socShow(false);
 $('#socHide').onclick = () => { send({ type: 'hide', layer: 'social' }); clearTimeout(socHideT); socGone(); };
-function tickSocial(now) { if (!social.auto || onAir.social) return; if (!social.next) social.next = now + 20000; if (now >= social.next) socShow(true); }
+function tickSocial(now) { if (!social.auto || onAir.social || othersOn('social')) return; if (!social.next) social.next = now + 20000; if (now >= social.next) socShow(true); }
 
 /* ---------------- lyrics (kept inside CW Studio, work without internet) ---------------- */
 let songs = load('cwSongs', []), song = null, slideAt = 0, editing = null;
@@ -785,7 +802,7 @@ function drawSongs() {
     `<div class="empty">${songs.length ? 'No song matches.' : 'No songs yet. Download one below, or add one yourself.'}</div>`;
 }
 function openSong(sg) {
-  song = sg; slideAt = 0; $('#songCard').style.display = sg ? '' : 'none'; $('#songEditor').style.display = 'none';
+  song = sg; slideAt = 0; cfg.songId = sg ? sg.id : ''; saveCfg(); $('#songCard').style.display = sg ? '' : 'none'; $('#songEditor').style.display = 'none';
   if (sg) $('#songTitle').textContent = sg.title + (sg.artist ? ' — ' + sg.artist : '');
   drawSlides(); drawSongs();
 }
@@ -801,7 +818,7 @@ function drawSlides() {
   drawLyrPrev();
 }
 function drawLyrPrev() { if (curTab !== 'lyrics' || !song) return; CW.renderLT($('#lyrPrev'), lyrData(), CW.layerStyle(style, 'lyrics')); }
-function lyrShow() { const d = lyrData(); if (!d) return; onAir.lyrics = d; send({ type: 'show', layer: 'lyrics', data: d, style }); drawSlides(); }
+function lyrShow() { const d = lyrData(); if (!d) return; clearOthers('lyrics'); onAir.lyrics = d; send({ type: 'show', layer: 'lyrics', data: d, style }); drawSlides(); }
 function lyrHide() { onAir.lyrics = null; send({ type: 'hide', layer: 'lyrics' }); drawSlides(); }
 function lyrStep(dir) { if (!song) return; const n = slidesOf(song).length; const to = Math.max(0, Math.min(n - 1, slideAt + dir)); if (to === slideAt) return; slideAt = to; if (onAir.lyrics) lyrShow(); else drawSlides(); }
 $('#slides').onclick = e => { const d = e.target.closest('.slide'); if (!d) return; slideAt = +d.dataset.i; lyrShow(); };
@@ -879,6 +896,7 @@ function flash(t, ok) { const m = $('#searchMsg'); m.className = 'msg show ' + (
 /* ---------------- settings ---------------- */
 $('#lang').value = cfg.lang; $('#lang').onchange = () => { cfg.lang = $('#lang').value; saveCfg(); if (listening && rec) rec.stop(); };
 $('#repeat').value = cfg.repeat; $('#repeat').onchange = () => { cfg.repeat = Math.max(5, +$('#repeat').value || 45); saveCfg(); };
+$('#one').checked = cfg.one !== false; $('#one').onchange = () => { cfg.one = $('#one').checked; saveCfg(); };
 $('#follow').checked = cfg.follow; $('#follow').onchange = () => { cfg.follow = $('#follow').checked; saveCfg(); };
 $('#linkCard').style.display = inStudio ? 'none' : '';
 $('#port').value = cfg.port; $('#pass').value = cfg.pass;
@@ -886,7 +904,12 @@ $('#reconnect').onclick = () => { cfg.port = +$('#port').value || 4466; cfg.pass
 
 /* ---------------- start ---------------- */
 syncLook(); drawAutos(); drawMode(); drawCount(); drawSocial(); drawSongs();
-getBible(cfg.version).then(() => { if (!cur) { $('#search').value = 'John 3:16'; doSearch(); } })
+if (cfg.lookFor) { lookFor = cfg.lookFor; syncLook(); }
+if (cfg.songId) { const sg = songs.find(x => x.id === cfg.songId); if (sg) openSong(sg); }
+if (cfg.tab && cfg.tab !== 'scripture') { const tb = document.querySelector('#tabs button[data-t="' + cfg.tab + '"]'); if (tb) tb.click(); }
+getBible(cfg.version).then(async () => { if (cur) return; const r = cfg.lastRef;
+    if (r) { const res = await setRef(r.book, r.chapter, r.verse, r.count || cfg.count); drawCount(); if (res.ok) return; }
+    $('#search').value = 'John 3:16'; doSearch(); })
   .catch(e => { $('#searchMsg').className = 'msg show bad'; $('#searchMsg').textContent = e.message; });
 window.addEventListener('resize', drawPreview);
 </script>
