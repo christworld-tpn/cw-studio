@@ -158,11 +158,11 @@
   const DEFAULT_STYLE = {
     theme: 'gold', position: 'bottom', width: 86, offsetY: 6, font: "'Segoe UI', Arial, sans-serif", refFont: "Georgia, 'Times New Roman', serif",
     textSize: 38, refSize: 30, minTextSize: 22, maxLines: 4, textColor: '#ffffff', refColor: '#f2c14e', accent: '#c9a227',
-    bg: '#0b1a2e', bgOpacity: 88, radius: 14, showVersion: true, upperRef: false, align: 'left', anim: 'slide', autoHide: 0, logo: '', logoSize: 64, shadow: true, verseNums: true, template: 'lively', palette: 'navy', motion: 2, photo: '', picShape: 'round', showPic: true, customColours: false, namePosition: 'bottom', picPlace: 'out', iconColours: 'brand', side: '', picSize: 100, socBg: 'box', bgFx: 'mix', picIn: 'pop', picLoop: 'none', looks: {}
+    bg: '#0b1a2e', bgOpacity: 88, radius: 14, showVersion: true, upperRef: false, align: 'left', anim: 'slide', autoHide: 0, logo: '', logoSize: 64, shadow: true, verseNums: true, template: 'lively', palette: 'navy', motion: 2, photo: '', picShape: 'round', showPic: true, customColours: false, namePosition: 'bottom', picPlace: 'out', iconColours: 'brand', side: '', picSize: 100, socBg: 'box', bgFx: 'mix', picIn: 'pop', picLoop: 'none', badge: 'logo', service: '', looks: {}
   };
   // each kind of lower third (scripture, names, social media, lyrics) can have its own look
-  const LAYER_KEYS = ['template', 'palette', 'logo', 'photo', 'showPic', 'picShape', 'picPlace', 'motion', 'textSize', 'width', 'position', 'font', 'bgOpacity', 'side', 'iconColours', 'align', 'maxLines', 'picSize', 'socBg', 'bgFx', 'picIn', 'picLoop'];
-  const LAYER_DEFAULTS = { name: { position: 'bottom' }, social: { position: 'top', side: 'right' }, sermon: { palette: 'navygold', width: 70 }, lyrics: { align: 'center', showPic: false } };
+  const LAYER_KEYS = ['template', 'palette', 'logo', 'photo', 'showPic', 'picShape', 'picPlace', 'motion', 'textSize', 'width', 'position', 'font', 'bgOpacity', 'side', 'iconColours', 'align', 'maxLines', 'picSize', 'socBg', 'bgFx', 'picIn', 'picLoop', 'badge', 'service', 'lyrBg'];
+  const LAYER_DEFAULTS = { name: { position: 'bottom' }, social: { position: 'top', side: 'right' }, sermon: { palette: 'navygold', width: 70 }, lyrics: { align: 'center', showPic: false, width: 84, maxLines: 3 } };
   function layerStyle(st, layer) {
     st = st || {}; const out = Object.assign({}, DEFAULT_STYLE, st), d = LAYER_DEFAULTS[layer] || {};
     Object.keys(d).forEach(key => { out[key] = d[key]; });
@@ -190,6 +190,14 @@
       if (key && root.__tplKey === key) return; root.__tplKey = key;
       if (g.CWTPN) g.CWTPN.renderSermon(root, data, st); return;
     }
+    // lyrics have their own music backgrounds (tpn-lt.js)
+    if ((data && data.kind === 'lyrics') || (!data && root.querySelector('.tly'))) {
+      const old = root.querySelector('.cwlt'); if (old) old.remove(); const ot = root.querySelector('.tpl'); if (ot) ot.remove();
+      const ls = Object.assign({}, st); if (!ls.lyrBg) ls.lyrBg = ls.socBg === 'none' ? 'none' : 'stage';
+      const key = data ? JSON.stringify([data, ls.lyrBg, ls.palette, ls.motion, ls.position, ls.offsetY, ls.side, ls.width, ls.textSize, ls.maxLines, ls.align, ls.font, root.clientWidth]) : '';
+      if (key && root.__tplKey === key) return; root.__tplKey = key;
+      if (g.CWTPN) g.CWTPN.renderLyrics(root, data, ls); return;
+    }
     // social media designs (tpn-lt.js)
     if ((data && data.kind === 'social') || (!data && root.querySelector('.tps'))) {
       const old = root.querySelector('.cwlt'); if (old) old.remove();
@@ -200,7 +208,7 @@
     if (st.template === 'lively') st.template = st.palette || 'navy';
     if (st.template && st.template !== 'simple' && st.template !== 'plain' && g.CWTPN) {
       const old = root.querySelector('.cwlt'); if (old) old.remove();
-      const key = data ? JSON.stringify([data, st.template, st.motion, st.logo, st.photo, st.picShape, st.picPlace, st.picSize, st.side, st.bgFx, st.picIn, st.picLoop, st.socBg, st.showPic, st.align, st.verseNums, st.position, st.offsetY, st.width, st.textSize, st.maxLines, root.clientWidth]) : '';
+      const key = data ? JSON.stringify([data, st.template, st.motion, st.logo, st.photo, st.picShape, st.picPlace, st.picSize, st.side, st.bgFx, st.picIn, st.picLoop, st.socBg, st.showPic, st.badge, st.service, st.align, st.verseNums, st.position, st.offsetY, st.width, st.textSize, st.maxLines, root.clientWidth]) : '';
       if (key && root.__tplKey === key) return; root.__tplKey = key;
       const d = data ? Object.assign({ kind: 'verse' }, data) : null;
       if (d && d.kind === 'verse' && st.showVersion && d.version && !d.small) d.small = d.version;
@@ -228,7 +236,16 @@
       borderTop: st.align === 'center' ? (5 * k) + 'px solid ' + st.accent : '0', boxShadow: st.shadow ? '0 ' + 10 * k + 'px ' + 40 * k + 'px rgba(0,0,0,.35)' : 'none'
     });
     const logo = box.querySelector('.cwlt-logo');
-    const pic = st.showPic === false ? '' : (st.logo || 'tpn-logo.png');
+    let wordEl = box.querySelector('.cwlt-word');
+    const useWord = st.showPic !== false && st.badge === 'service' && st.service && g.CWTPN;
+    if (useWord) {
+      if (!wordEl) { wordEl = document.createElement('div'); wordEl.className = 'cwlt-word'; logo.after(wordEl); }
+      const wh = Math.max(84, st.logoSize * 1.35) * (+st.picSize || 100) / 100 * k;
+      wordEl.innerHTML = g.CWTPN.wordmark(st.service, st.accent, wh, st.accent);
+      Object.assign(wordEl.style, { display: 'flex', alignItems: 'center', flex: '0 0 auto', alignSelf: 'stretch', paddingRight: 22 * k + 'px', borderRight: (2.5 * k) + 'px solid ' + st.accent });
+      wordEl.firstChild.style.animation = ''; g.CWTPN.picFx(document.createElement('span'), wordEl.firstChild, st, k, 0);
+    } else if (wordEl) wordEl.style.display = 'none';
+    const pic = st.showPic === false || useWord ? '' : (st.logo || 'tpn-logo.png');
     logo.style.display = pic ? 'block' : 'none'; if (pic && logo.getAttribute('src') !== pic) logo.src = pic;
     const sh = st.picShape || 'round';
     const lsz = st.logoSize * (+st.picSize || 100) / 100;

@@ -321,9 +321,10 @@ void CWSceneStrip::Relayout()
 {
 	const int m = 4, gap = 6, labelH = 26, addH = 30, navH = 22;
 	int W = std::max(80, width() - 2 * m);
-	int tileH = W * 9 / 16 + labelH;
 	int n = (int)tiles.size();
 	int avail = height() - 2 * m - addH - gap;
+	// three scenes always fit the column; the pictures get a little narrower instead of dropping to two
+	int tileH = std::min(W * 9 / 16 + labelH, std::max(60, (avail - navH - gap - 2 * gap) / 3));
 	int capacity = std::max(1, (avail + gap) / (tileH + gap));
 	bool needNav = n > capacity;
 
@@ -346,7 +347,7 @@ void CWSceneStrip::Relayout()
 
 	if (needNav) {
 		avail -= navH + gap;
-		capacity = std::max(1, (avail + gap) / (tileH + gap));
+		capacity = std::max(std::min(3, (int)column.size()), (avail + gap) / (tileH + gap));
 	}
 	int maxOffset = std::max(0, (int)column.size() - capacity);
 	offset = std::clamp(offset, 0, maxOffset);

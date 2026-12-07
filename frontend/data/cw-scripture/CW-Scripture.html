@@ -111,8 +111,8 @@
   .sticky { position: sticky; top: var(--hdr, 92px); z-index: 4; box-shadow: 0 10px 24px #000c; }
   .sticky .prev2 { width: min(100%, calc(32vh * 16 / 9)); margin-left: auto; margin-right: auto; }
   .noanim * { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }
-  #lookPrev :is(.tpl-em, .cwlt-logo, .tsm-wm, .tsm-pic, .tsm-tab img, .tps-ic) { pointer-events: auto !important; cursor: ew-resize; }
-  #lookPrev :is(.tpl-em, .cwlt-logo, .tsm-pic, .tps-ic):hover { outline: 2px dashed #f0c2a0; outline-offset: 2px; }
+  #lookPrev :is(.tpl-em, .cwlt-logo, .cwlt-word, .tsm-wm, .tsm-pic, .tsm-tab img, .tps-ic) { pointer-events: auto !important; cursor: ew-resize; }
+  #lookPrev :is(.tpl-em, .cwlt-logo, .cwlt-word, .tsm-pic, .tps-ic):hover { outline: 2px dashed #f0c2a0; outline-offset: 2px; }
   /* big Look editor window (opened with ?mode=look) */
   body.lookmode header .tabs, body.lookmode #addOverlay { display: none; }
   body.lookmode main { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 16px; height: calc(100vh - 56px); padding: 14px; box-sizing: border-box; }
@@ -133,7 +133,7 @@
     <span class="pill"><span class="dot" id="linkDot"></span><span id="linkTxt">Starting…</span></span>
     <span class="grow"></span>
     <button id="lookDone" class="acc" style="display:none;padding:7px 26px">Done</button>
-    <button id="addOverlay" class="acc" title="Adds the lower-thirds layer to the scene you are on" disabled>+ Add to this scene</button>
+    <button id="addOverlay" class="acc" title="Adds the lower-thirds layer to the scene in Preview (ready)" disabled>+ Add to this scene</button>
   </div>
   <div class="tabs" id="tabs">
     <button data-t="scripture" class="on">Scripture</button><button data-t="lyrics">Lyrics</button><button data-t="sermon">Sermon</button><button data-t="names">Names</button><button data-t="social">Social media</button><button data-t="look">Look</button><button data-t="settings">Settings</button>
@@ -149,7 +149,8 @@
       <button class="no acc" id="go">Show</button>
     </div>
     <div class="row" style="margin-top:8px">
-      <select id="version"></select>
+      <div style="position:relative;flex:1"><input type="text" id="verFind" autocomplete="off" spellcheck="false" title="Type a short name like KJV, NHEB, or a language like Spanish"><div class="sugg" id="verSugg"></div></div>
+      <select id="version" hidden></select>
       <div class="no"><div class="seg" id="count" title="How many verses on screen at once"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
     </div>
     <div class="hint">The numbers choose how many verses appear together.</div>
@@ -333,16 +334,26 @@
     </div>
   </div>
   <div class="card">
-    <label style="margin-top:0">Style</label>
+    <div id="lyrBox"><label style="margin-top:0">Lyrics background (made for songs)</label>
+      <div class="lay" data-seg="lyrBg" style="grid-template-columns:repeat(4,1fr);margin-bottom:6px"><button data-v="stage">Stage lights</button><button data-v="waves">Sound waves</button><button data-v="bokeh">Soft lights</button><button data-v="equalizer">Music bars</button>
+        <button data-v="glow">Worship glow</button><button data-v="glass">Frosted glass</button><button data-v="none">No background</button></div></div>
+    <div id="styleBox"><label style="margin-top:0">Style</label>
     <div class="seg" data-seg="socBg" style="margin-bottom:6px"><button data-v="box">With background</button><button data-v="none">No background (words only)</button></div>
-    <div class="seg" data-seg="template"><button data-v="lively">Lively (moving lights)</button><button data-v="plain">Plain</button></div>
+    <div class="seg" data-seg="template"><button data-v="lively">Lively (moving lights)</button><button data-v="plain">Plain</button></div></div>
     <label>Colours</label>
     <div class="sw" id="swatches"></div>
     <div id="palName"></div>
   </div>
-  <div class="card">
-    <label style="margin-top:0">Picture</label>
-    <div class="picrow"><img id="picPrev" alt=""><button id="picChoose">Change picture</button><button id="picLogo">TPN logo</button><button id="picNone">No picture</button></div>
+  <div class="card" id="picCard">
+    <div id="badgeBox"><label style="margin-top:0">What sits in the lower third</label>
+      <div class="seg" data-seg="badge"><button data-v="logo">Logo or picture</button><button data-v="service">Service name</button></div>
+      <div id="serviceBox" style="margin-top:8px">
+        <div class="lay" id="services" style="grid-template-columns:repeat(2,1fr)"></div>
+        <div class="row" style="margin-top:6px"><input type="text" id="svcNew" placeholder="Add a service name, e.g. Youth Service"><button class="no" id="svcAdd">Add</button></div>
+        <div class="hint">Click a name to use it. Click ✕ to remove it. The name moves and sizes like the logo.</div>
+      </div></div>
+    <div id="picOnly"><label>Picture</label>
+    <div class="picrow"><img id="picPrev" alt=""><button id="picChoose">Change picture</button><button id="picLogo">TPN logo</button><button id="picNone">No picture</button></div></div>
     <label style="font-size:14px;color:var(--text);font-weight:700">Picture size: <span data-out="picSize"></span>%</label>
     <div class="row"><button class="no big" id="picSmaller" title="Smaller">−</button><input type="range" min="40" max="220" step="5" data-k="picSize"><button class="no big" id="picBigger" title="Bigger">+</button></div>
     <div class="grid2">
@@ -405,16 +416,30 @@
     <div class="grid2"><div><label>Port</label><input type="number" id="port"></div><div><label>Password</label><input type="text" id="pass" autocomplete="off"></div></div>
     <button id="reconnect" style="margin-top:8px">Connect again</button>
   </div>
-  <div class="card"><h2>About</h2><div class="hint" style="margin:0">Bibles included (free to use): KJV, BSB, WEB, ASV, YLT, Darby, Webster, Geneva 1599, BBE. Strong's Hebrew &amp; Greek dictionaries (1890).</div></div>
+  <div class="card"><h2>Bibles</h2>
+    <div class="hint" style="margin:0 0 8px">Built in: KJV, NHEB, BSB, WEB, LEB, BBE, AKJV, UKJV, MKJV, ASV, YLT, LITV, Douay-Rheims, CPDV, ACV, Jubilee 2000, Darby, Webster, Geneva 1599. All work without internet.</div>
+    <button id="moreBibles" class="acc">Get more Bibles from the internet</button>
+    <div class="hint">More than 100 free Bibles in English, French, Spanish, Portuguese, German, Chinese, Korean and other languages. Each one downloads once and then works offline.</div>
+    <div id="dlList"></div>
+  </div>
+  <div class="card"><h2>About</h2><div class="hint" style="margin:0">Bibles are free to use (public domain or free licences). LEB: Lexham English Bible, © Faithlife, used under its free licence. Extra Bibles come from the open Bible Databases collection. Strong's Hebrew &amp; Greek dictionaries (1890).</div></div>
 </section>
 </main>
 
 <script src="tpn-lt.js"></script>
 <script src="common.js"></script>
+<script src="bibles/catalog.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
-const VERSIONS = { KJV: 'King James Version', BSB: 'Berean Standard Bible', WEB: 'World English Bible', ASV: 'American Standard Version', YLT: "Young's Literal Translation", DBY: 'Darby Bible', WBT: 'Webster Bible', GNV: 'Geneva Bible (1599)', BBE: 'Bible in Basic English' };
+const VERSIONS = { KJV: 'King James Version', NHEB: 'New Heart English Bible (easy to read)', BSB: 'Berean Standard Bible', WEB: 'World English Bible', LEB: 'Lexham English Bible', BBE: 'Bible in Basic English (simple words)', AKJV: 'American King James Version', UKJV: 'Updated King James Version', MKJV: 'Modern King James Version', ASV: 'American Standard Version', YLT: "Young's Literal Translation", LITV: "Green's Literal Translation", DRC: 'Douay-Rheims (Catholic)', CPDV: 'Catholic Public Domain Version', ACV: 'A Conservative Version', JUB: 'Jubilee Bible 2000', DBY: 'Darby Bible', WBT: 'Webster Bible', GNV: 'Geneva Bible (1599)' };
+const BUILT_IN = Object.keys(VERSIONS);
+// Bibles downloaded from the internet (kept on this computer, so they work offline)
+const downloaded = (() => { try { return JSON.parse(localStorage.getItem('cwDownloaded')) || {}; } catch (e) { return {}; } })();
+Object.entries(downloaded).forEach(([k, n]) => { VERSIONS[k] = n; });
+// versions owned by publishers: they cannot be included or downloaded for free
+const OWNED = { NIV: 'New International Version', NKJV: 'New King James Version', ESV: 'English Standard Version', NLT: 'New Living Translation', AMP: 'Amplified Bible', AMPC: 'Amplified Bible, Classic', MSG: 'The Message', NASB: 'New American Standard Bible', CSB: 'Christian Standard Bible', HCSB: 'Holman Christian Standard Bible', NRSV: 'New Revised Standard Version', RSV: 'Revised Standard Version', CEV: 'Contemporary English Version', GNT: 'Good News Translation', GNB: 'Good News Bible', TPT: 'The Passion Translation', NET: 'NET Bible', NCV: 'New Century Version', CEB: 'Common English Bible', ERV: 'Easy-to-Read Version', ICB: 'International Children’s Bible', TLB: 'The Living Bible', MEV: 'Modern English Version', NIRV: 'New International Reader’s Version', NABRE: 'New American Bible', CJB: 'Complete Jewish Bible', KJ21: '21st Century King James', EXB: 'Expanded Bible', VOICE: 'The Voice', PHILLIPS: 'J.B. Phillips New Testament', TNIV: 'Today’s New International Version', NRSVUE: 'NRSV Updated Edition', NASB1995: 'NASB 1995', AMPLIFIED: 'Amplified Bible' };
+const NEAR = { NIV: 'NHEB, BSB, WEB', NKJV: 'MKJV, UKJV, AKJV', ESV: 'BSB, LEB, WEB', NLT: 'NHEB, BBE', AMP: 'LEB, BSB', AMPC: 'LEB, BSB', MSG: 'BBE, NHEB', NASB: 'LEB, ASV, LITV', CSB: 'BSB, LEB', HCSB: 'BSB, LEB', NRSV: 'WEB, NHEB', RSV: 'ASV, WEB', CEV: 'BBE, NHEB', GNT: 'BBE, NHEB', GNB: 'BBE, NHEB', TPT: 'NHEB, BBE', NET: 'LEB, WEB', NCV: 'BBE, NHEB', CEB: 'NHEB, WEB', ERV: 'BBE, NHEB', ICB: 'BBE', TLB: 'BBE, NHEB', MEV: 'MKJV, UKJV', NIRV: 'BBE, NHEB', NABRE: 'DRC, CPDV', CJB: 'NHEB, WEB', KJ21: 'KJV, AKJV' };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------------- saved settings ---------------- */
@@ -437,7 +462,7 @@ async function syncStore() {
 }
 function adopt(k, v) {
   if (k === 'cwStyle') { style = Object.assign({}, CW.DEFAULT_STYLE, v); syncLook(); drawPreview(); sendStyle(); }
-  else if (k === 'cwCfg') { const keep = { port: cfg.port, pass: cfg.pass }; Object.assign(cfg, v, inStudio ? keep : {}); drawMode(); drawCount(); $('#version').value = cfg.version;
+  else if (k === 'cwCfg') { const keep = { port: cfg.port, pass: cfg.pass }; Object.assign(cfg, v, inStudio ? keep : {}); drawMode(); drawCount(); if (!VERSIONS[cfg.version]) cfg.version = 'KJV'; $('#version').value = cfg.version; showVer();
     $('#one').checked = cfg.one !== false; lookFor = cfg.lookFor || 'verse'; syncLook();
     const r = cfg.lastRef; if (r) setRef(r.book, r.chapter, r.verse, r.count || cfg.count).then(drawCount);
     const tb = document.querySelector('#tabs button[data-t="' + (cfg.tab || 'scripture') + '"]'); if (tb && !LOOKMODE) tb.click();
@@ -467,7 +492,17 @@ let curTab = 'scripture';
 /* ---------------- Bibles (loaded when first needed) ---------------- */
 const loading = {};
 function getScript(src, test) { if (test()) return Promise.resolve(); if (!loading[src]) loading[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not open ' + src)); document.head.appendChild(s); }); return loading[src]; }
-const getBible = v => getScript('bibles/' + v + '.js', () => window.BIBLES && BIBLES[v]).then(() => BIBLES[v]);
+/* downloaded Bibles live in this computer's storage (IndexedDB), not on the internet */
+function bibleDB() { return new Promise((ok, no) => { const r = indexedDB.open('cwBibles', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+async function dbGet(k) { const db = await bibleDB(); return new Promise((ok, no) => { const q = db.transaction('b').objectStore('b').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+async function dbPut(k, v) { const db = await bibleDB(); return new Promise((ok, no) => { const t = db.transaction('b', 'readwrite'); t.objectStore('b').put(v, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); }
+async function dbDel(k) { const db = await bibleDB(); return new Promise(ok => { const t = db.transaction('b', 'readwrite'); t.objectStore('b').delete(k); t.oncomplete = ok; t.onerror = ok; }); }
+async function getBible(v) {
+  if (window.BIBLES && BIBLES[v]) return BIBLES[v];
+  if (BUILT_IN.includes(v)) return getScript('bibles/' + v + '.js', () => window.BIBLES && BIBLES[v]).then(() => BIBLES[v]);
+  const b = await dbGet(v); if (!b) throw new Error('This Bible is not on this computer any more.');
+  window.BIBLES = window.BIBLES || {}; BIBLES[v] = b; return b;
+}
 
 /* ---------------- link to CW Studio and the preview window ---------------- */
 let bc = null; try { bc = new BroadcastChannel('cwscripture'); } catch (e) {}
@@ -571,15 +606,109 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------------- version and verses-at-once ---------------- */
-Object.entries(VERSIONS).forEach(([k, n]) => $('#version').insertAdjacentHTML('beforeend', '<option value="' + k + '">' + k + ' — ' + n + '</option>'));
+function fillVersions() { $('#version').innerHTML = ''; Object.entries(VERSIONS).forEach(([k, n]) => $('#version').insertAdjacentHTML('beforeend', '<option value="' + k + '">' + k + ' — ' + esc(n) + '</option>')); }
+fillVersions();
+if (!VERSIONS[cfg.version]) cfg.version = 'KJV';
 $('#version').value = cfg.version;
-$('#version').onchange = async () => { cfg.version = $('#version').value; saveCfg(); if (cur) { await setRef(cur.book, cur.chapter, cur.verse, cur.count); if (onAir.verse) showNow(); } };
+$('#version').onchange = async () => { cfg.version = $('#version').value; saveCfg(); showVer(); if (cur) { await setRef(cur.book, cur.chapter, cur.verse, cur.count); if (onAir.verse) showNow(); } };
+async function useVersion(v) { if (!VERSIONS[v]) return false; $('#version').value = v; await $('#version').onchange(); return true; }
+
+/* version search: type KJV, NIV, nheb, "spanish"... */
+let verItems = [], verAt = 0;
+const showVer = () => { if (document.activeElement !== $('#verFind')) $('#verFind').value = cfg.version + ' — ' + (VERSIONS[cfg.version] || ''); };
+function verMatches(q) {
+  q = q.trim().toLowerCase(); const out = [], code = q.toUpperCase().replace(/\s+/g, '');
+  const score = (k, n, lang) => { const kl = k.toLowerCase(), nl = n.toLowerCase(); if (!q) return 5; if (kl === q) return 0; if (kl.startsWith(q)) return 1; if (nl.startsWith(q)) return 2; if ((lang || '').toLowerCase().startsWith(q)) return 3; if (nl.includes(q)) return 4; return -1; };
+  const mine = Object.entries(VERSIONS).map(([k, n]) => ({ kind: 'have', k, n, sc: score(k, n, 'english') })).filter(x => x.sc >= 0 && (q || true)).sort((a, b) => a.sc - b.sc);
+  out.push(...mine.slice(0, q ? 12 : 40));
+  if (OWNED[code] && !VERSIONS[code]) out.unshift({ kind: 'owned', k: code, n: OWNED[code], sc: 0 });
+  const cat = (window.BIBLE_CATALOG || []).filter(([f]) => !VERSIONS[f]).map(([f, lang, n]) => ({ kind: 'get', k: f, n, lang, sc: score(f, n, lang) })).filter(x => x.sc >= 0 && x.sc < 5).sort((a, b) => a.sc - b.sc);
+  out.push(...cat.slice(0, 30));
+  return out;
+}
+function drawVer() {
+  const box = $('#verSugg'); if (!verItems.length) { box.classList.remove('show'); return; }
+  let html = '', last = '';
+  verItems.forEach((it, i) => {
+    if (it.kind !== last) { html += `<div class="h">${it.kind === 'have' ? 'On this computer' : it.kind === 'get' ? 'Download (free, then works offline)' : 'Not available'}</div>`; last = it.kind; }
+    if (it.kind === 'owned') html += `<div class="o" data-i="${i}">${esc(it.k)} — ${esc(it.n)}<small style="white-space:normal">${esc(it.k)} belongs to its publisher, so it cannot be included or downloaded for free.${NEAR[it.k] ? ' Close free ones: ' + NEAR[it.k] + '.' : ''}</small></div>`;
+    else html += `<div class="o${i === verAt ? ' sel' : ''}" data-i="${i}"><b>${esc(it.k)}</b> — ${esc(it.n)}${it.kind === 'get' ? `<small>${esc(it.lang)} · click to download</small>` : ''}</div>`;
+  });
+  box.innerHTML = html; box.classList.add('show');
+  const sel = box.querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function verInput() { verItems = verMatches($('#verFind').value); verAt = verItems.findIndex(x => x.kind !== 'owned'); drawVer(); }
+async function verPick(it) {
+  $('#verSugg').classList.remove('show'); if (!it || it.kind === 'owned') return;
+  $('#verFind').blur();
+  if (it.kind === 'have') { await useVersion(it.k); return; }
+  await downloadBible(it.k, it.n);
+}
+$('#verFind').addEventListener('focus', () => { $('#verFind').value = ''; verInput(); });
+$('#verFind').addEventListener('input', verInput);
+$('#verFind').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'ArrowDown') { verAt = Math.min(verItems.length - 1, verAt + 1); drawVer(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { verAt = Math.max(0, verAt - 1); drawVer(); e.preventDefault(); }
+  else if (e.key === 'Enter') { e.preventDefault(); verPick(verItems[verAt]); }
+  else if (e.key === 'Escape') { $('#verFind').blur(); }
+});
+$('#verFind').addEventListener('blur', () => setTimeout(() => { $('#verSugg').classList.remove('show'); showVer(); }, 180));
+$('#verSugg').addEventListener('mousedown', e => { const o = e.target.closest('.o'); if (!o) return; e.preventDefault(); verPick(verItems[+o.dataset.i]); });
+showVer();
+
+/* download a Bible once; it is kept on this computer */
+const DL_URL = f => 'https://raw.githubusercontent.com/scrollmapper/bible_databases/master/formats/json/' + encodeURIComponent(f) + '.json';
+const CANON = ['Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth', 'I Samuel', 'II Samuel', 'I Kings', 'II Kings', 'I Chronicles', 'II Chronicles', 'Ezra', 'Nehemiah', 'Esther', 'Job', 'Psalms', 'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah', 'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel', 'Hosea', 'Joel', 'Amos', 'Obadiah', 'Jonah', 'Micah', 'Nahum', 'Habakkuk', 'Zephaniah', 'Haggai', 'Zechariah', 'Malachi', 'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', 'I Corinthians', 'II Corinthians', 'Galatians', 'Ephesians', 'Philippians', 'Colossians', 'I Thessalonians', 'II Thessalonians', 'I Timothy', 'II Timothy', 'Titus', 'Philemon', 'Hebrews', 'James', 'I Peter', 'II Peter', 'I John', 'II John', 'III John', 'Jude', 'Revelation of John'];
+function convertBible(j, name) {
+  const by = {}; (j.books || []).forEach(b => { by[b.name] = b; });
+  const clean = t => String(t || '').replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/[⌞⌟]/g, '').replace(/\{([^}]{0,30})\}/g, '$1').replace(/(\w) 's\b/g, "$1's").replace(/\s+/g, ' ').trim();
+  const books = CANON.map(n => { const b = by[n]; if (!b) return []; const chs = [];
+    (b.chapters || []).forEach(c => { const vs = chs[c.chapter - 1] = chs[c.chapter - 1] || []; (c.verses || []).forEach(v => { vs[v.verse - 1] = clean(v.text); }); });
+    for (let i = 0; i < chs.length; i++) { chs[i] = chs[i] || []; for (let k = 0; k < chs[i].length; k++) chs[i][k] = chs[i][k] || ''; }
+    return chs; });
+  return { name, books };
+}
+async function downloadBible(f, name) {
+  const m = $('#searchMsg'), say = (t, cls) => { m.className = 'msg show ' + (cls || 'ok'); m.textContent = t; const d = $('#dlMsg'); if (d) d.textContent = t; };
+  say('Downloading ' + f + ' — ' + name + '…');
+  try {
+    const r = await fetch(DL_URL(f)); if (!r.ok) throw new Error('not found');
+    const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; say('Downloading ' + f + '… ' + (total ? Math.round(got * 100 / total) + '%' : Math.round(got / 1048576) + ' MB')); }
+    const text = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+    const bible = convertBible(JSON.parse(text), name);
+    if (!bible.books.some(b => b.length)) throw new Error('empty');
+    await dbPut(f, bible);
+    window.BIBLES = window.BIBLES || {}; BIBLES[f] = bible;
+    downloaded[f] = name; localStorage.setItem('cwDownloaded', JSON.stringify(downloaded)); VERSIONS[f] = name;
+    fillVersions(); await useVersion(f); drawDownloaded();
+    say(f + ' is ready and now works without internet.');
+  } catch (e) { say('Could not download ' + f + '. Check the internet connection and try again.', 'bad'); }
+}
+function drawDownloaded() {
+  const box = $('#dlList'); if (!box) return; const keys = Object.keys(downloaded);
+  box.innerHTML = '<div class="hint" id="dlMsg"></div>' + (keys.length ? '<label>Downloaded</label>' + keys.map(k => `<div class="row" style="margin:4px 0"><span style="flex:1"><b>${esc(k)}</b> — ${esc(downloaded[k])}</span><button class="no" data-del="${esc(k)}">Remove</button></div>`).join('') : '');
+}
+$('#dlList') && ($('#dlList').onclick = async e => { const k = e.target.dataset && e.target.dataset.del; if (!k) return;
+  await dbDel(k); delete downloaded[k]; delete VERSIONS[k]; if (window.BIBLES) delete BIBLES[k]; localStorage.setItem('cwDownloaded', JSON.stringify(downloaded));
+  fillVersions(); if (cfg.version === k) await useVersion('KJV'); else $('#version').value = cfg.version; drawDownloaded(); });
+$('#moreBibles') && ($('#moreBibles').onclick = () => { document.querySelector('#tabs button[data-t="scripture"]').click(); $('#verFind').focus(); $('#verFind').value = ''; verItems = verMatches('').filter(x => x.kind !== 'have'); verItems = (window.BIBLE_CATALOG || []).filter(([f]) => !VERSIONS[f]).map(([f, lang, n]) => ({ kind: 'get', k: f, n, lang })); verAt = 0; drawVer(); });
+drawDownloaded();
 function drawCount() { document.querySelectorAll('#count button').forEach(b => b.classList.toggle('on', +b.dataset.v === (cur ? cur.count : cfg.count))); }
 $('#count').onclick = async e => { const b = e.target.closest('button'); if (!b) return; cfg.count = +b.dataset.v; saveCfg();
   if (cur) { await setRef(cur.book, cur.chapter, cur.verse, cfg.count); if (onAir.verse) showNow(); } drawCount(); };
 
 /* ---------------- search box ---------------- */
+// "John 3:16 NHEB" or "jn 3 16 web": the last word picks the version
+async function takeVersion() {
+  const v = $('#search').value.trim(), m = v.match(/^(.*\d.*?)\s+([a-z][a-z0-9]{1,11})$/i); if (!m) return;
+  const code = Object.keys(VERSIONS).find(k => k.toLowerCase() === m[2].toLowerCase());
+  if (code) { $('#search').value = m[1]; if (code !== cfg.version) await useVersion(code); }
+  else if (OWNED[m[2].toUpperCase()]) { const c = m[2].toUpperCase(); $('#search').value = m[1]; const mm = $('#searchMsg'); mm.className = 'msg show bad'; mm.textContent = c + ' belongs to its publisher, so it cannot be included. Showing ' + cfg.version + ' instead.' + (NEAR[c] ? ' Close free ones: ' + NEAR[c] + '.' : ''); }
+}
 async function doSearch() {
+  await takeVersion();
   const s = $('#search').value.trim(); if (!s) return;
   const r = CW.parseTyped(s), m = $('#searchMsg');
   if (!r) { m.className = 'msg show bad'; m.textContent = 'Type a book and chapter, e.g. John 3:16 or Psalm 23'; return; }
@@ -667,6 +796,7 @@ $('#search').addEventListener('keydown', e => {
   else if (e.key === 'ArrowUp' && suggOpen()) { suggAt = Math.max(0, suggAt - 1); drawSugg(); e.preventDefault(); e.stopPropagation(); }
   else if (e.key === 'Enter') {
     e.stopPropagation(); e.preventDefault();
+    if (/\d.*\s[a-z][a-z0-9]{1,11}$/i.test($('#search').value.trim())) { closeSugg(); doSearch().then(() => { if (cur) showNow(); }); return; }
     const q = $('#search').value.trim(), parsed = CW.parseTyped(q);
     if (parsed && /\d/.test(q)) { closeSugg(); doSearch().then(() => { if (cur) showNow(); }); }
     else if (suggOpen() && suggItems[suggAt]) pickSugg(suggItems[suggAt]);
@@ -986,7 +1116,7 @@ function setLook(k, v) {
 function syncLook() {
   const ls = curLook();
   document.querySelectorAll('#lookFor button').forEach(b => b.classList.toggle('on', b.dataset.v === lookFor));
-  const eff = k => k === 'side' && !ls.side ? (ls.template === 'plain' && lookFor !== 'social' ? 'center' : 'left') : ls[k];
+  const eff = k => k === 'side' && !ls.side ? (lookFor === 'lyrics' || (ls.template === 'plain' && lookFor !== 'social') ? 'center' : 'left') : k === 'lyrBg' && !ls.lyrBg ? (ls.socBg === 'none' ? 'none' : 'stage') : ls[k];
   document.querySelectorAll('[data-seg]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(eff(seg.dataset.seg) ?? '') === b.dataset.v)));
   document.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; if (el.type === 'checkbox') el.checked = !!ls[k]; else el.value = ls[k]; });
   document.querySelectorAll('[data-out]').forEach(el => el.textContent = ls[el.dataset.out]);
@@ -998,6 +1128,13 @@ function syncLook() {
   $('#sideBox').style.display = soc ? '' : 'none';
   $('#alignBox').style.display = lookFor === 'lyrics' ? '' : 'none';
   $('#widthBox').style.display = soc ? 'none' : '';
+  const lyr = lookFor === 'lyrics', svc = ls.badge === 'service';
+  $('#lyrBox').style.display = lyr ? '' : 'none'; $('#styleBox').style.display = lyr ? 'none' : '';
+  if (lyr) { $('#lightsBox').style.display = 'none'; $('#placeBox').style.display = 'none'; }
+  $('#picCard').style.display = lyr ? 'none' : '';
+  $('#badgeBox').style.display = soc || sm ? 'none' : ''; $('#serviceBox').style.display = svc ? '' : 'none'; $('#picOnly').style.display = svc && !soc && !sm ? 'none' : '';
+  if (lyr && !ls.lyrBg) document.querySelectorAll('[data-seg="lyrBg"] button').forEach(b => b.classList.toggle('on', b.dataset.v === (ls.socBg === 'none' ? 'none' : 'stage')));
+  drawServices(ls);
   $('#picPrev').src = ls.showPic === false ? '' : (ls.logo || 'tpn-logo.png'); $('#picPrev').style.visibility = ls.showPic === false ? 'hidden' : 'visible';
 }
 const SAMPLE = {
@@ -1008,9 +1145,13 @@ const SAMPLE = {
   lyrics: () => lyrData() || { kind: 'lyrics', ref: 'Song title', text: 'Song words appear like this\non two lines at a time' }
 };
 function drawLookPrev() { if (curTab !== 'look') return; const d = SAMPLE[lookFor](); CW.renderLT($('#lookPrev'), d, curLook()); }
-$('#lookFor').onclick = e => { const b = e.target.closest('button'); if (!b) return; lookFor = cfg.lookFor = b.dataset.v; saveCfg(); const pv = $('#lookPrev'); pv.innerHTML = ''; pv.__tplKey = ''; syncLook(); drawLookPrev(); };
+let lookTried = '';
+$('#lookFor').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (lookTried && lookTried !== b.dataset.v) { send({ type: 'hide', layer: lookTried }); lookTried = ''; }
+  lookFor = cfg.lookFor = b.dataset.v; saveCfg(); const pv = $('#lookPrev'); pv.innerHTML = ''; pv.__tplKey = ''; syncLook(); drawLookPrev(); };
 document.querySelectorAll('[data-seg]').forEach(seg => seg.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-  const k = seg.dataset.seg; setLook(k, k === 'motion' ? +b.dataset.v : b.dataset.v); });
+  const k = seg.dataset.seg; if (k === 'badge' && b.dataset.v === 'service') { if (!curLook().service) setLook('service', services()[0]); setLook('showPic', true); }
+  setLook(k, k === 'motion' ? +b.dataset.v : b.dataset.v); });
 document.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => {
   const k = el.dataset.k; setLook(k, el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? +el.value : el.value); }));
 Object.entries(CWTPN.PALETTES).forEach(([k, p]) => {
@@ -1026,7 +1167,7 @@ function readPicture(file, size, done) {
 }
 $('#picChoose').onclick = () => $('#picFile').click();
 // resize the picture right in the preview: drag it, or scroll on it
-const PIC_SEL = '.tpl-em, .cwlt-logo, .tsm-wm, .tsm-pic, .tsm-tab img, .tps-ic';
+const PIC_SEL = '.tpl-em, .cwlt-logo, .cwlt-word, .tsm-wm, .tsm-pic, .tsm-tab img, .tps-ic';
 $('#lookPrev').addEventListener('pointerdown', e => {
   if (!e.target.closest(PIC_SEL)) return; e.preventDefault();
   const x0 = e.clientX, s0 = +curLook().picSize || 100, pv = $('#lookPrev'); pv.classList.add('noanim');
@@ -1044,9 +1185,22 @@ $('#picBigger').onclick = () => setLook('picSize', Math.min(220, (+curLook().pic
 $('#picFile').onchange = e => { const f = e.target.files[0]; if (!f) return; readPicture(f, 400, url => { setLook('logo', url); setLook('photo', url); setLook('showPic', true); }); e.target.value = ''; };
 $('#picLogo').onclick = () => { setLook('logo', ''); setLook('photo', ''); setLook('showPic', true); };
 $('#picNone').onclick = () => setLook('showPic', false);
+/* service names that can sit in the lower third instead of the logo */
+const SERVICES0 = ['Sacred Service', 'Pneumatourgia Night', 'Prophetic Convocation', 'Mid-week Service'];
+const services = () => (style.services && style.services.length ? style.services : SERVICES0);
+function drawServices(ls) {
+  const box = $('#services'); if (!box) return; ls = ls || curLook();
+  box.innerHTML = services().map((n, i) => `<button data-i="${i}" class="${ls.service === n ? 'on' : ''}" style="position:relative;padding-right:26px">${esc(n)}<span data-x="${i}" title="Remove" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);opacity:.6">✕</span></button>`).join('');
+}
+$('#services').onclick = e => { const x = e.target.closest('[data-x]'), b = e.target.closest('button'); if (!b) return;
+  const list = services().slice();
+  if (x) { const gone = list.splice(+x.dataset.x, 1)[0]; style.services = list; if (curLook().service === gone) setLook('service', list[0] || ''); else setLook('services', list); return; }
+  setLook('showPic', true); setLook('service', list[+b.dataset.i]); };
+$('#svcAdd').onclick = () => { const n = $('#svcNew').value.trim(); if (!n) return; const list = services().slice(); if (!list.includes(n)) list.push(n); style.services = list; $('#svcNew').value = ''; setLook('service', n); };
+$('#svcNew').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('#svcAdd').click(); });
 $('#copyLook').onclick = () => {
   if (!confirm('Give scripture, sermon, names, social media and lyrics this same look?')) return;
-  const src = (style.looks || {})[lookFor] || {}, keep = ['template', 'palette', 'logo', 'photo', 'showPic', 'picShape', 'picPlace', 'motion', 'bgFx', 'picIn', 'picLoop', 'picSize', 'socBg'];
+  const src = (style.looks || {})[lookFor] || {}, keep = ['template', 'palette', 'logo', 'photo', 'badge', 'service', 'showPic', 'picShape', 'picPlace', 'motion', 'bgFx', 'picIn', 'picLoop', 'picSize', 'socBg'];
   ['verse', 'name', 'social', 'lyrics', 'sermon'].forEach(l => { style.looks = style.looks || {}; const t = style.looks[l] = style.looks[l] || {}; keep.forEach(k => { if (src[k] !== undefined) t[k] = src[k]; else delete t[k]; }); });
   keep.forEach(k => { if (src[k] === undefined) return; style[k] = src[k]; });
   save('cwStyle', style); syncLook(); drawPreview(); drawLookPrev(); sendStyle();
@@ -1240,8 +1394,10 @@ function overlayUrl() {
 $('#addOverlay').onclick = async () => {
   const b = $('#addOverlay'); b.disabled = true; const name = 'CW Lower Thirds';
   try {
-    const sc = await link.request('GetCurrentProgramScene');
-    const scene = sc.responseData.currentProgramSceneName || sc.responseData.sceneName;
+    // the scene in Preview (ready) when Preview/LIVE is on, otherwise the scene on screen
+    let sc = await link.request('GetCurrentPreviewScene').catch(() => null);
+    if (!sc || !sc.responseData || !(sc.responseData.currentPreviewSceneName || sc.responseData.sceneName)) sc = await link.request('GetCurrentProgramScene');
+    const scene = sc.responseData.currentPreviewSceneName || sc.responseData.currentProgramSceneName || sc.responseData.sceneName;
     try {
       await link.request('CreateInput', { sceneName: scene, inputName: name, inputKind: 'browser_source', sceneItemEnabled: true,
         inputSettings: { is_local_file: false, url: overlayUrl(), width: 1920, height: 1080, shutdown: false, restart_when_active: false, reroute_audio: false, css: '' } });
@@ -1272,24 +1428,45 @@ $('#reconnect').onclick = () => { cfg.port = +$('#port').value || 4466; cfg.pass
 /* ---------------- the big Look editor ---------------- */
 $('#openLook').onclick = () => vreq('open_look_editor').catch(() => flash('Could not open the Look editor.', false));
 if (inStudio && !LOOKMODE) document.querySelectorAll('#t-look > .card').forEach(c => { c.style.display = c.id === 'lookBigCard' ? '' : 'none'; });
-let lookShotT = 0;
+let lookShotT = 0, lookCam = { name: '', at: 0 }, lookBusy = false;
+// the picture behind the preview: the main camera of the LIVE scene, without the lower thirds that are on screen
+async function lookCamera() {
+  if (lookCam.name && Date.now() - lookCam.at < 5000) return lookCam.name;
+  const sc = await link.request('GetCurrentProgramScene'), scene = sc.responseData.currentProgramSceneName || sc.responseData.sceneName;
+  let pick = scene;
+  try {
+    const items = (await link.request('GetSceneItemList', { sceneName: scene })).responseData.sceneItems || [];
+    const vis = items.filter(it => it.sceneItemEnabled && it.sourceName !== 'CW Lower Thirds' && it.inputKind !== 'browser_source' && it.inputKind !== 'text_gdiplus_v3' && it.inputKind !== 'text_gdiplus_v2' && it.inputKind !== 'image_source' && it.inputKind !== 'color_source_v3');
+    const cam = vis.find(it => /dshow|ffmpeg|vlc|ndi|capture|av_capture|v4l2|decklink/.test(it.inputKind || '')) || vis[vis.length - 1];
+    if (cam) pick = cam.sourceName;
+  } catch (e) {}
+  lookCam = { name: pick, at: Date.now() }; return pick;
+}
 async function lookShot() {
   clearTimeout(lookShotT);
   const pv = $('#lookPrev').parentElement;
+  if (!(LOOKMODE || curTab === 'look')) return;
   if ((cfg.lookBg || 'cam') === 'cam' && link.ok) {
+    if (lookBusy) return; lookBusy = true;
+    const t0 = performance.now();
     try {
-      const sc = await link.request('GetCurrentProgramScene'), name = sc.responseData.currentProgramSceneName || sc.responseData.sceneName;
-      const r = await link.request('GetSourceScreenshot', { sourceName: name, imageFormat: 'jpg', imageWidth: 960, imageCompressionQuality: 70 });
-      pv.style.background = `center/cover no-repeat url(${r.responseData.imageData})`;
-    } catch (e) {}
-    lookShotT = setTimeout(lookShot, 2500); // the camera picture refreshes gently while the editor is open
+      const name = await lookCamera();
+      const r = await link.request('GetSourceScreenshot', { sourceName: name, imageFormat: 'jpg', imageWidth: 640, imageCompressionQuality: 62 });
+      const url = r.responseData.imageData, img = new Image();
+      await new Promise(ok => { img.onload = ok; img.onerror = ok; img.src = url; });
+      if ((cfg.lookBg || 'cam') === 'cam') pv.style.background = `center/cover no-repeat url(${url})`;
+    } catch (e) { lookCam.at = 0; }
+    lookBusy = false;
+    // about 8 pictures a second, slower if the computer is busy, and paused while the window is hidden
+    const took = performance.now() - t0, wait = document.hidden ? 1500 : Math.max(120, took * 1.5);
+    lookShotT = setTimeout(lookShot, wait);
   } else pv.style.background = cfg.lookBg === 'black' ? '#000' : '';
 }
 function drawLookBg() { document.querySelectorAll('#lookBg button').forEach(b => b.classList.toggle('on', b.dataset.v === (cfg.lookBg || 'cam'))); lookShot(); }
 $('#lookBg').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.lookBg = b.dataset.v; saveCfg(); drawLookBg(); };
-$('#lookTry').onclick = () => { const d = SAMPLE[lookFor](); if (d) { clearOthers(lookFor); send({ type: 'show', layer: lookFor, data: d, style }); } };
-$('#lookHide').onclick = () => send({ type: 'hide', layer: lookFor });
-$('#lookDone').onclick = () => { vreq('close_look_editor').catch(() => {}); setTimeout(() => window.close(), 300); };
+$('#lookTry').onclick = () => { const d = SAMPLE[lookFor](); if (d) { clearOthers(lookFor); ['verse', 'name', 'sermon', 'social', 'lyrics'].forEach(l => { if (l !== lookFor) send({ type: 'hide', layer: l }); }); send({ type: 'show', layer: lookFor, data: d, style }); lookTried = lookFor; } };
+$('#lookHide').onclick = () => { send({ type: 'hide', layer: lookFor }); lookTried = ''; };
+$('#lookDone').onclick = () => { if (lookTried) send({ type: 'hide', layer: lookTried }); vreq('close_look_editor').catch(() => {}); setTimeout(() => window.close(), 300); };
 if (LOOKMODE) {
   document.body.classList.add('lookmode');
   $('#lookDone').style.display = ''; $('#lookTools').style.display = '';

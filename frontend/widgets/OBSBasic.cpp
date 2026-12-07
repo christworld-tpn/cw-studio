@@ -51,6 +51,8 @@
 #include <utility/WhatsNewInfoThread.hpp>
 #endif
 #include <widgets/AudioMixer.hpp>
+#include <QFrame>
+#include <QLabel>
 #include <widgets/OBSProjector.hpp>
 
 #include <OBSStudioAPI.hpp>
@@ -2168,12 +2170,15 @@ void OBSBasic::CWArrangeLayout()
 		cwCameraStrip = new CWCameraStrip(left);
 		v->addWidget(cwCameraStrip, 0);
 
-		auto *inner = new QMainWindow(left);
-		inner->setObjectName("cwInnerDocks");
-		inner->setWindowFlags(Qt::Widget);
-		inner->setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowNestedDocks);
-		v->addWidget(inner, 1);
-		cwInnerDocks = inner;
+		// Audio Mixer (once), Transitions and Controls: fixed boxes under the cameras (not movable panels,
+		// so a saved window layout can never put a second copy anywhere else)
+		auto *row = new QWidget(left);
+		row->setObjectName("cwInnerDocks");
+		auto *rh = new QHBoxLayout(row);
+		rh->setContentsMargins(0, 0, 0, 0);
+		rh->setSpacing(6);
+		v->addWidget(row, 1);
+		cwInnerDocks = row;
 		h->addWidget(left, 67);
 
 #ifdef BROWSER_AVAILABLE
@@ -2189,32 +2194,47 @@ void OBSBasic::CWArrangeLayout()
 		ui->verticalLayout->setStretch(idx + 1, 1);
 	}
 
-	// Audio Mixer (once), Transitions and Controls sit under the cameras, so CW Scripture reaches the bottom
+	// Audio Mixer (once), Transitions and Controls sit under the cameras, so CW Scripture reaches the bottom.
+	// Their insides move into fixed boxes; the old panels stay hidden and out of the Docks menu.
 	if (cwInnerDocks) {
-		QMainWindow *inner = static_cast<QMainWindow *>(cwInnerDocks.data());
+		QWidget *row = cwInnerDocks.data();
+		QBoxLayout *rl = qobject_cast<QBoxLayout *>(row->layout());
 		QList<QDockWidget *> docks = {ui->mixerDock, ui->transitionsDock};
 		if (controlsDock)
 			docks.append(controlsDock);
-		bool moved = false;
-		for (QDockWidget *d : docks)
-			if (d->parentWidget() != inner)
-				moved = true;
-		if (moved) {
-			QDockWidget *prev = nullptr;
-			for (QDockWidget *d : docks) {
-				bool wasVisible = !d->isHidden();
-				if (d->parentWidget() != inner) {
-					removeDockWidget(d);
-					d->setFloating(false);
+		const int stretch[] = {56, 20, 24};
+		for (int i = 0; i < docks.size(); i++) {
+			QDockWidget *d = docks[i];
+			QString boxName = QStringLiteral("cwBox_") + d->objectName();
+			if (!row->findChild<QFrame *>(boxName, Qt::FindDirectChildrenOnly)) {
+				QWidget *content = d->widget();
+				if (!content)
+					continue;
+				auto *box = new QFrame(row);
+				box->setObjectName(boxName);
+				box->setFrameShape(QFrame::StyledPanel);
+				auto *bv = new QVBoxLayout(box);
+				bv->setContentsMargins(4, 2, 4, 4);
+				bv->setSpacing(2);
+				auto *title = new QLabel(d->windowTitle(), box);
+				title->setStyleSheet("font-weight:bold;padding:2px 2px;");
+				bv->addWidget(title, 0);
+				d->setWidget(new QWidget(d));
+				content->setParent(box);
+				bv->addWidget(content, 1);
+				content->show();
+				if (d == ui->mixerDock) {
+					box->setContextMenuPolicy(Qt::CustomContextMenu);
+					if (AudioMixer *am = qobject_cast<AudioMixer *>(content))
+						connect(box, &QWidget::customContextMenuRequested, am,
+							&AudioMixer::showMixerContextMenu);
 				}
-				if (!prev)
-					inner->addDockWidget(Qt::TopDockWidgetArea, d);
-				else
-					inner->splitDockWidget(prev, d, Qt::Horizontal);
-				d->setVisible(wasVisible);
-				prev = d;
+				if (rl)
+					rl->addWidget(box, stretch[i]);
 			}
-			inner->resizeDocks({ui->mixerDock}, {560}, Qt::Horizontal);
+			d->setFloating(false);
+			d->hide();
+			d->toggleViewAction()->setVisible(false);
 		}
 	}
 

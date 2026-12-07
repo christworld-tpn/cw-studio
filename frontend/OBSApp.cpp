@@ -129,6 +129,7 @@ UncleanLaunchAction handleUncleanShutdown(bool enableCrashUpload)
 	crashWarning.setWindowTitle(QTStr("CrashHandling.Dialog.Title"));
 	crashWarning.setText(QTStr("CrashHandling.Labels.Text"));
 
+	enableCrashUpload = false; /* CW Studio: crash reports stay on this computer (never sent to the OBS project) */
 	if (enableCrashUpload) {
 		crashWarning.setInformativeText(QTStr("CrashHandling.Labels.PrivacyNotice"));
 

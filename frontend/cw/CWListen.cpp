@@ -54,11 +54,39 @@ bool LoadEngine(std::string &err)
 		err = "The listening engine is missing. Please reinstall CW Studio.";
 		return false;
 	}
-	HMODULE h = LoadLibraryExA(dll.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+	/* Windows needs back-slashes and the engine's own folder in the search path, otherwise the helper files
+	   next to libvosk.dll (libgcc, libstdc++, winpthread) are not found and loading fails. */
+	std::wstring wdll;
+	{
+		int n = MultiByteToWideChar(CP_UTF8, 0, dll.c_str(), -1, nullptr, 0);
+		wdll.resize(n > 0 ? n - 1 : 0);
+		if (n > 0)
+			MultiByteToWideChar(CP_UTF8, 0, dll.c_str(), -1, wdll.data(), n);
+		std::replace(wdll.begin(), wdll.end(), L'/', L'\\');
+	}
+	std::wstring wdir = wdll.substr(0, wdll.find_last_of(L'\\'));
+	HMODULE h = LoadLibraryExW(wdll.c_str(), nullptr,
+				   LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+	DWORD e1 = h ? 0 : GetLastError();
 	if (!h) {
-		err = "The listening engine could not start on this computer.";
+		/* older way, for unusual Windows setups */
+		SetDllDirectoryW(wdir.c_str());
+		h = LoadLibraryExW(wdll.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+		SetDllDirectoryW(nullptr);
+	}
+	if (!h) {
+		DWORD e2 = GetLastError();
+		blog(LOG_WARNING, "[CW Studio] Listening engine failed to load from '%s' (errors %lu, %lu)", dll.c_str(),
+		     (unsigned long)e1, (unsigned long)e2);
+		if (e2 == ERROR_MOD_NOT_FOUND || e1 == ERROR_MOD_NOT_FOUND)
+			err = "Some listening engine files are missing. Please reinstall CW Studio.";
+		else if (e2 == ERROR_BAD_EXE_FORMAT || e1 == ERROR_BAD_EXE_FORMAT)
+			err = "The listening engine files are damaged. Please reinstall CW Studio.";
+		else
+			err = "The listening engine could not start on this computer (code " + std::to_string(e2) + ").";
 		return false;
 	}
+	blog(LOG_INFO, "[CW Studio] Listening engine loaded");
 	auto get = [&](const char *name) { return (void *)GetProcAddress(h, name); };
 	V.model_new = (VoskModel * (*)(const char *)) get("vosk_model_new");
 	V.model_free = (void (*)(VoskModel *))get("vosk_model_free");
@@ -230,9 +258,27 @@ void Work()
 				}
 				std::string dir = conf.substr(0, conf.find_last_of("/\\")); // .../model/conf
 				dir = dir.substr(0, dir.find_last_of("/\\"));                 // .../model
+#ifdef _WIN32
+				std::replace(dir.begin(), dir.end(), '/', '\\');
+				{
+					int n = MultiByteToWideChar(CP_UTF8, 0, dir.c_str(), -1, nullptr, 0);
+					std::wstring w(n > 0 ? n : 1, L'\0');
+					MultiByteToWideChar(CP_UTF8, 0, dir.c_str(), -1, w.data(), n);
+					wchar_t shortp[MAX_PATH * 2];
+					DWORD sn = GetShortPathNameW(w.c_str(), shortp, MAX_PATH * 2);
+					if (sn > 0 && sn < MAX_PATH * 2) {
+						char a[MAX_PATH * 2];
+						int an = WideCharToMultiByte(CP_ACP, 0, shortp, -1, a, sizeof(a), nullptr, nullptr);
+						if (an > 0)
+							dir = a;
+					}
+				}
+#endif
+				blog(LOG_INFO, "[CW Studio] Opening listening words from '%s'", dir.c_str());
 				L.model = V.model_new(dir.c_str());
 				if (!L.model) {
-					EmitState("error", "The listening engine could not open its words.");
+					blog(LOG_WARNING, "[CW Studio] Listening words could not be opened");
+					EmitState("error", "The listening engine could not open its words. Please reinstall CW Studio.");
 					continue;
 				}
 			}

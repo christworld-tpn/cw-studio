@@ -58,6 +58,9 @@
   .tpl-em.photo img{width:100%;height:100%;object-fit:contain;object-position:bottom}
   .tpl-em.inbar{align-self:center}
   .tpl-em.inbar.photo{align-self:center}
+  .tpl-em.word{border-radius:0;overflow:visible}
+  .tpl-word{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Trajan Pro','Cinzel',Georgia,'Times New Roman',serif;font-weight:700;line-height:1.02;letter-spacing:.05em;white-space:nowrap;text-align:center}
+  .tpl-word svg{display:block;width:92%;margin-top:.12em;overflow:visible}
   .tpl-em.inbar.photo img{object-position:center}
   .tpl-bar{position:relative;z-index:2;overflow:hidden;clip-path:polygon(0 0,100% 0,97.6% 100%,0 100%);display:flex;align-items:center}
   .tpl-fx{position:absolute;inset:0;pointer-events:none}
@@ -191,6 +194,19 @@
     else el.style.bottom = (st.offsetY != null ? st.offsetY : 8) / 100 * H + 'px';
   }
 
+  /* a service name written like a logo (e.g. SACRED / SERVICE with a small curve under it) */
+  function splitName(n) {
+    const w = String(n || '').trim().toUpperCase().split(/\s+/).filter(Boolean); if (w.length < 2) return [w[0] || ''];
+    let best = 1, bd = 1e9;
+    for (let i = 1; i < w.length; i++) { const d = Math.abs(w.slice(0, i).join(' ').length - w.slice(i).join(' ').length); if (d < bd) { bd = d; best = i; } }
+    return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
+  }
+  function wordmark(name, col, h, swoosh) {
+    const L = splitName(name), fs = h * (L.length > 1 ? .3 : .4) * Math.min(1, 9 / Math.max(6, ...L.map(x => x.length)) * 1.25);
+    return `<div class="tpl-word" style="color:${col};font-size:${fs}px">${L.map(x => `<span>${esc(x)}</span>`).join('')}` +
+      `<svg viewBox="0 0 100 10" preserveAspectRatio="none" style="height:${fs * .32}px"><path d="M3 8 Q45 -1 97 5" fill="none" stroke="${swoosh || col}" stroke-width="1.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>`;
+  }
+
   /* data: {kind:'name'|'title'|'verse'|'lyrics', small, ref, sub, text, names:[{small,name}], watermark}
      st: {template:<palette>, position, offsetY, width, logo, photo, picShape, picPlace:'out'|'in', showPic, motion (0-3), textSize, maxLines} */
   function render(root, data, st) {
@@ -208,7 +224,8 @@
     place(el, root, st, k);
 
     // the picture: a badge outside the bar, or sitting inside the bar like the plain style
-    const em = doc.createElement('div'); em.className = 'tpl-em' + (photo ? ' photo' : '') + (inBar ? ' inbar' : '');
+    const word = !noPic && st.badge === 'service' && st.service;
+    const em = doc.createElement('div'); em.className = 'tpl-em' + (photo && !word ? ' photo' : '') + (inBar ? ' inbar' : '') + (word ? ' word' : '');
     const img = (photo && st.photo) || st.logo || 'tpn-logo.png';
     em.innerHTML = `<img src="${esc(img)}" alt="">`;
     const rect = shape === 'rect', base = inBar ? (verse ? 84 : 62) * k * ps : emSize;
@@ -219,7 +236,14 @@
       background: photo ? 'none' : `radial-gradient(circle at 40% 35%, ${p.b}, ${p.a} 75%)`, border: noPic ? '0' : `${(inBar ? 2.5 : 3.5) * k}px solid ${p.ring}`,
       borderRadius: rect ? 12 * k + 'px' : '',
       boxShadow: inBar ? `0 0 ${10 * k}px ${p.glow}44` : `0 0 ${18 * k}px ${p.glow}66, inset 0 0 ${16 * k}px #0008` });
-    if (rect) { const im = em.querySelector('img'); im.style.width = st.logo ? '100%' : '84%'; im.style.height = st.logo ? '100%' : '84%'; im.style.objectFit = st.logo ? 'cover' : 'contain'; }
+    if (word) {
+      const hh = inBar ? (verse ? 84 : 66) * k * ps : emSize * .86;
+      em.innerHTML = wordmark(st.service, inBar ? p.ring : p.text, hh, p.line);
+      Object.assign(em.style, { width: 'auto', height: hh + 'px', borderRadius: inBar ? '0' : 14 * k + 'px', padding: inBar ? `0 ${20 * k}px 0 ${4 * k}px` : `0 ${20 * k}px`,
+        marginRight: inBar ? 24 * k + 'px' : -14 * k + 'px', background: inBar ? 'none' : `linear-gradient(160deg, ${p.b}, ${p.a})`,
+        border: inBar ? '0' : `${3 * k}px solid ${p.ring}`, borderRight: inBar ? `${2.5 * k}px solid ${p.line}` : `${3 * k}px solid ${p.ring}`,
+        boxShadow: inBar ? 'none' : `0 0 ${16 * k}px ${p.glow}55` });
+    } else if (rect) { const im = em.querySelector('img'); im.style.width = st.logo ? '100%' : '84%'; im.style.height = st.logo ? '100%' : '84%'; im.style.objectFit = st.logo ? 'cover' : 'contain'; }
 
     const bar = doc.createElement('div'); bar.className = 'tpl-bar';
     const padL = (noPic || photo || inBar ? 34 : 52) * k;
@@ -227,12 +251,12 @@
       background: `linear-gradient(100deg, ${p.a}f2 0%, ${p.b}ee 55%, ${p.a}f2 100%)`, minHeight: (verse ? 110 : inBar ? 86 : 80) * k + 'px',
       boxShadow: `inset 0 ${1.5 * k}px 0 #ffffff22` });
     const noBg = st.socBg === 'none';
-    const word = data.watermark || (verse ? (data.ref || '').split(' ')[0] : (data.ref || data.names && data.names[0] && data.names[0].name || ''));
-    bar.innerHTML = `<div class="tpl-water" style="font:900 ${150 * k}px 'Arial Black',Arial;color:${p.text}">${esc(word).toUpperCase()}</div>
+    const wmText = data.watermark || (verse ? (data.ref || '').split(' ')[0] : (data.ref || data.names && data.names[0] && data.names[0].name || ''));
+    bar.innerHTML = `<div class="tpl-water" style="font:900 ${150 * k}px 'Arial Black',Arial;color:${p.text}">${esc(wmText).toUpperCase()}</div>
       ${noBg ? '' : fxLayer(st, p, k)}
       <div class="tpl-body"></div>`;
     if (noBg) { bar.style.background = 'none'; bar.style.boxShadow = 'none'; bar.querySelector('.tpl-water').remove(); }
-    picFx(em, em.querySelector('img'), st, k, 0);
+    picFx(em, em.querySelector('img') || em.querySelector('.tpl-word'), st, k, 0);
     if (inBar) { em.style.zIndex = 2; bar.insertBefore(em, bar.querySelector('.tpl-body')); } else el.appendChild(em);
     el.appendChild(bar);
     const outW = inBar ? 0 : emW;
@@ -240,7 +264,7 @@
     Object.assign(line.style, { background: `linear-gradient(90deg, ${p.line}, ${p.line} 85%, ${p.line}00)`, height: 3.5 * k + 'px', boxShadow: `0 0 ${10 * k}px ${p.line}` });
     if (!noBg) el.appendChild(line);
     el.__side = st.side || 'left';
-    requestAnimationFrame(() => { line.style.left = (outW * .45) + 'px'; line.style.width = (el.clientWidth - outW * .45 - 6 * k) + 'px'; });
+    requestAnimationFrame(() => { const ow = inBar ? 0 : word ? em.offsetWidth : outW; line.style.left = (ow * .45) + 'px'; line.style.width = (el.clientWidth - ow * .45 - 6 * k) + 'px'; });
 
     const shadow = darkText(p) ? 'none' : noBg ? `0 ${2 * k}px ${4 * k}px #000, 0 0 ${14 * k}px #000d` : `0 ${2 * k}px ${8 * k}px #0007`;
     const body = bar.querySelector('.tpl-body'), small = (s, size) => `<div class="tpl-small" style="font-size:${size * k}px;color:${p.small};margin-bottom:${5 * k}px">${esc(s)}</div>`;
@@ -364,8 +388,9 @@
      In the title, *words* are shown in the gold colour; a number at the end glows. */
   function titleHTML(t, p, k, glow) {
     const parts = String(t || '').split(/(\*[^*]+\*)/g).map(x => /^\*[^*]+\*$/.test(x) ? `<span style="color:${p.line}">${esc(x.slice(1, -1))}</span>` : esc(x)).join('');
-    if (glow === false) return parts;
-    return parts.replace(/(\s)(\d+)\s*$/, `$1<span style="color:${p.line};text-shadow:0 0 ${18 * k}px ${p.glow}, 0 0 ${36 * k}px ${p.glow}aa">$2</span>`);
+    // the number at the end keeps its gold colour; the glow around it is optional
+    const glowCss = glow === false ? '' : `;text-shadow:0 0 ${18 * k}px ${p.glow}, 0 0 ${36 * k}px ${p.glow}aa`;
+    return parts.replace(/(\s)(\d+)\s*$/, `$1<span style="color:${p.line}${glowCss}">$2</span>`);
   }
   function renderSermon(root, data, st) {
     const doc = root.ownerDocument; ensureCSS(doc);
@@ -447,5 +472,82 @@
     if (!el.__side) el.__side = full ? 'left' : (st.side || 'left');
     if (!full) sideOf(el, W);
   }
-  g.CWTPN = { picFx, sideOf, render, renderSocial, renderSermon, PALETTES, PLATFORMS };
+
+  /* ---------------- lyrics: their own music backgrounds ---------------- */
+  const LYR_CSS = `
+  .tly{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;opacity:0;transition:opacity .5s ease,transform .5s ease}
+  .tly.in{opacity:1}
+  .tly.out{opacity:0}
+  .tly-bg{position:absolute;inset:0;overflow:hidden}
+  .tly-body{position:relative;z-index:2}
+  .tly-t{font-weight:600;line-height:1.28;white-space:pre-wrap;overflow-wrap:anywhere}
+  .tly-h{font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.9}
+  .tly-beam{position:absolute;top:-60%;width:28%;height:220%;transform-origin:50% 0;filter:blur(6px);animation:lyBeam 7s ease-in-out infinite alternate}
+  .tly-dot{position:absolute;border-radius:50%;animation:lyDrift linear infinite}
+  .tly-bok{position:absolute;border-radius:50%;filter:blur(2px);animation:lyBok ease-in-out infinite alternate}
+  .tly-wave{position:absolute;left:-50%;width:200%;animation:lyWave linear infinite}
+  .tly-eq{position:absolute;bottom:18%;display:flex;align-items:flex-end;gap:4px;height:64%}
+  .tly-eq i{display:block;width:6px;border-radius:3px;animation:lyEq ease-in-out infinite alternate}
+  @keyframes lyBeam{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+  @keyframes lyDrift{from{transform:translate(0,0)}to{transform:translate(var(--dx),-120px);opacity:0}}
+  @keyframes lyBok{from{transform:translate(0,0) scale(1)}to{transform:translate(var(--dx),var(--dy)) scale(1.25)}}
+  @keyframes lyWave{from{transform:translateX(0)}to{transform:translateX(25%)}}
+  @keyframes lyEq{from{height:18%}to{height:100%}}`;
+  function ensureLyrCSS(doc) { if (doc.getElementById('tly-css')) return; const s = doc.createElement('style'); s.id = 'tly-css'; s.textContent = LYR_CSS; doc.head.appendChild(s); }
+  const LYR_BGS = { stage: 'Stage lights', waves: 'Sound waves', bokeh: 'Soft lights', equalizer: 'Music bars', glow: 'Worship glow', glass: 'Frosted glass', none: 'No background' };
+  function renderLyrics(root, data, st) {
+    const doc = root.ownerDocument; ensureLyrCSS(doc);
+    const p = PALETTES[st.palette] || PALETTES.navy, W = root.clientWidth || 1920, H = root.clientHeight || 1080, k = W / 1920;
+    let el = root.querySelector('.tly');
+    if (!data) { if (el && !el.classList.contains('out')) { el.classList.remove('in'); el.classList.add('out'); const e2 = el; setTimeout(() => e2.remove(), 520); } return; }
+    if (el) el.remove();
+    el = doc.createElement('div'); el.className = 'tly'; root.appendChild(el);
+    const kind = st.lyrBg || 'stage', m = [0, .6, 1, 1.5][st.motion == null ? 2 : st.motion] || 1;
+    const w = (st.width || 84) / 100 * W, side = st.side || 'center';
+    Object.assign(el.style, { width: w + 'px', padding: `${26 * k}px ${60 * k}px ${30 * k}px` });
+    if (side === 'left') Object.assign(el.style, { left: 4 / 100 * W + 'px', transform: 'none' });
+    else if (side === 'right') Object.assign(el.style, { left: (W * .96 - w) + 'px', transform: 'none' });
+    if (st.position === 'top') el.style.top = (st.offsetY || 6) / 100 * H + 'px';
+    else if (st.position === 'center') { el.style.top = '50%'; el.style.transform = (side === 'center' ? 'translateX(-50%) ' : '') + 'translateY(-50%)'; }
+    else el.style.bottom = (st.offsetY != null ? st.offsetY : 6) / 100 * H + 'px';
+    const R = (() => { let x = 7; return () => (x = (x * 9301 + 49297) % 233280) / 233280; })();
+    let bg = '', box = '';
+    const fadeSides = `linear-gradient(90deg, ${p.a}00 0%, ${p.a}e6 14%, ${p.b}d9 50%, ${p.a}e6 86%, ${p.a}00 100%)`;
+    if (kind === 'stage') {
+      box = `background:${fadeSides}`;
+      for (let i = 0; i < 4; i++) bg += `<i class="tly-beam" style="left:${8 + i * 24}%;background:linear-gradient(${p.glow}55, ${p.glow}00 70%);animation-duration:${(6 + i * 1.7) / m}s;animation-delay:${-i * 1.3}s"></i>`;
+      for (let i = 0; i < 14; i++) { const sz = (2 + R() * 4) * k; bg += `<i class="tly-dot" style="left:${R() * 100}%;top:${60 + R() * 40}%;width:${sz}px;height:${sz}px;background:${p.glow};box-shadow:0 0 ${sz * 3}px ${p.glow};--dx:${(R() - .5) * 60 * k}px;animation-duration:${(4 + R() * 5) / m}s;animation-delay:${-R() * 6}s"></i>`; }
+      bg += `<i style="position:absolute;left:10%;right:10%;bottom:0;height:${3 * k}px;background:linear-gradient(90deg,${p.line}00,${p.line},${p.line}00)"></i>`;
+    } else if (kind === 'waves') {
+      box = `background:${fadeSides}`;
+      [[p.line, .9, 0, 9], [p.glow, .6, 6, 13], [p.ring, .45, 12, 17]].forEach(([c, o, y, d], i) => {
+        bg += `<svg class="tly-wave" viewBox="0 0 400 40" preserveAspectRatio="none" style="bottom:${(y - 16) * k}px;height:${30 * k}px;opacity:${o};animation-duration:${d / m}s"><path d="M0 20 Q25 ${4 + i * 3} 50 20 T100 20 T150 20 T200 20 T250 20 T300 20 T350 20 T400 20" fill="none" stroke="${c}" stroke-width="2"/></svg>`;
+        bg += `<svg class="tly-wave" viewBox="0 0 400 40" preserveAspectRatio="none" style="top:${(i * 6 - 14) * k}px;height:${24 * k}px;opacity:${o * .6};animation-duration:${(d + 4) / m}s;animation-direction:reverse"><path d="M0 20 Q25 ${36 - i * 3} 50 20 T100 20 T150 20 T200 20 T250 20 T300 20 T350 20 T400 20" fill="none" stroke="${c}" stroke-width="2"/></svg>`;
+      });
+    } else if (kind === 'bokeh') {
+      box = `background:linear-gradient(90deg, ${p.a}00, ${p.a}c8 15%, ${p.a}c8 85%, ${p.a}00);border-radius:${18 * k}px`;
+      for (let i = 0; i < 12; i++) { const sz = (30 + R() * 70) * k, c = [p.glow, p.line, p.ring, p.b][i % 4]; bg += `<i class="tly-bok" style="left:${R() * 95}%;top:${R() * 80 - 10}%;width:${sz}px;height:${sz}px;background:radial-gradient(circle,${c}66,${c}00 70%);--dx:${(R() - .5) * 80 * k}px;--dy:${(R() - .5) * 30 * k}px;animation-duration:${(5 + R() * 5) / m}s;animation-delay:${-R() * 5}s"></i>`; }
+    } else if (kind === 'equalizer') {
+      box = `background:${fadeSides}`;
+      [['left', 6], ['right', 6]].forEach(([sd]) => { let bars = ''; for (let i = 0; i < 7; i++) bars += `<i style="background:linear-gradient(${p.line},${p.glow});width:${6 * k}px;animation-duration:${(.45 + R() * .6) / m}s;animation-delay:${-R()}s"></i>`; bg += `<div class="tly-eq" style="${sd}:${4}%;gap:${4 * k}px">${bars}</div>`; });
+    } else if (kind === 'glow') {
+      box = `background:radial-gradient(ellipse at 50% 55%, ${p.a}d9 0%, ${p.a}8c 45%, ${p.a}00 72%)`;
+      bg += `<i style="position:absolute;left:30%;right:30%;top:40%;bottom:10%;border-radius:50%;background:radial-gradient(${p.glow}33,${p.glow}00 70%);animation:lyBok ${6 / m}s ease-in-out infinite alternate;--dx:0px;--dy:-6px"></i>`;
+    } else if (kind === 'glass') {
+      box = `background:linear-gradient(180deg, #ffffff1f, #ffffff0a), ${p.a}99;border-radius:${22 * k}px;border-top:${2 * k}px solid ${p.line};border-bottom:${2 * k}px solid ${p.line};backdrop-filter:blur(${10 * k}px);box-shadow:0 ${10 * k}px ${40 * k}px #0006`;
+    }
+    const dark = lum(p.text) < .5 && kind !== 'none';
+    const shadow = kind === 'none' ? `0 ${2 * k}px ${4 * k}px #000, 0 0 ${16 * k}px #000e` : kind === 'glow' ? `0 0 ${18 * k}px ${p.glow}88, 0 ${2 * k}px ${6 * k}px #000a` : dark ? 'none' : `0 ${2 * k}px ${8 * k}px #0008`;
+    const tc = kind === 'none' ? '#ffffff' : p.text, al = st.align === 'left' ? 'left' : 'center';
+    el.innerHTML = `<div class="tly-bg" style="${box}">${bg}</div><div class="tly-body" style="text-align:${al}">` +
+      (data.ref ? `<div class="tly-h" style="font-size:${20 * k}px;color:${kind === 'none' ? '#fff' : p.small};margin-bottom:${8 * k}px;text-shadow:${shadow}">♪ ${esc(data.ref)}</div>` : '') +
+      `<div class="tly-t" style="color:${tc};text-shadow:${shadow};font-family:${st.font || "'Segoe UI', Arial, sans-serif"}"></div></div>`;
+    const tx = el.querySelector('.tly-t'); tx.textContent = data.text || '';
+    let size = (st.textSize || 44) * k * 1.1; tx.style.fontSize = size + 'px';
+    const maxL = st.maxLines || 3; let guard = 50;
+    while (tx.scrollHeight > size * 1.28 * maxL + 2 && size > 22 * k && guard--) { size -= 1.5 * k; tx.style.fontSize = size + 'px'; }
+    requestAnimationFrame(() => el.classList.add('in'));
+  }
+
+  g.CWTPN = { renderLyrics, LYR_BGS, wordmark, splitName, picFx, sideOf, render, renderSocial, renderSermon, PALETTES, PLATFORMS };
 })(window);
