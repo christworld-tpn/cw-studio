@@ -26,7 +26,13 @@ FetchContent_Declare(
   GIT_SHALLOW TRUE
   EXCLUDE_FROM_ALL
 )
+# the speech engine is plain (non-wide-text) Windows code: build it without UNICODE
+get_directory_property(_cw_defs COMPILE_DEFINITIONS)
+set(_cw_defs_engine ${_cw_defs})
+list(REMOVE_ITEM _cw_defs_engine UNICODE _UNICODE)
+set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${_cw_defs_engine}")
 FetchContent_MakeAvailable(whisper)
+set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${_cw_defs}")
 
 set(BUILD_SHARED_LIBS ${_cw_bsl})
 set(CMAKE_COMPILE_WARNING_AS_ERROR ${_cw_wae})
