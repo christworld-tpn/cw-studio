@@ -33,13 +33,20 @@ jobs:
           git remote add upstream https://github.com/obsproject/obs-studio.git
           git fetch upstream --tags --no-recurse-submodules -q
 
-      # The offline speech engine's voice model (whisper.cpp base.en, MIT licence), bundled so listening works with no internet
-      - name: Get the offline speech model
+      # The light offline listening engine (Vosk, Apache 2.0) and its small English word model (Apache 2.0)
+      - name: Get the offline listening engine
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path frontend/data/cw-whisper | Out-Null
-          Invoke-WebRequest -Uri "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin" -OutFile frontend/data/cw-whisper/ggml-base.en-q5_1.bin
-          (Get-Item frontend/data/cw-whisper/ggml-base.en-q5_1.bin).Length
+          $dir = "frontend/data/cw-vosk"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/alphacep/vosk-api/releases/download/v0.3.45/vosk-win64-0.3.45.zip" -OutFile vosk.zip
+          Expand-Archive vosk.zip -DestinationPath vosk-tmp -Force
+          Get-ChildItem vosk-tmp -Recurse -Filter *.dll | ForEach-Object { Copy-Item $_.FullName $dir }
+          Invoke-WebRequest -Uri "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip" -OutFile model.zip
+          Expand-Archive model.zip -DestinationPath model-tmp -Force
+          Move-Item (Get-ChildItem model-tmp -Directory | Select-Object -First 1).FullName "$dir/model"
+          Get-ChildItem $dir -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
+          if (!(Test-Path "$dir/libvosk.dll") -or !(Test-Path "$dir/model/conf/model.conf")) { throw "listening engine files missing" }
 
       - name: Build CW Studio
         uses: ./.github/actions/build-obs

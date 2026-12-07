@@ -15,6 +15,9 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ******************************************************************************/
 
+#include <cw/CWListen.hpp>
+#include <QDialog>
+#include <QVBoxLayout>
 #include "OBSBasic.hpp"
 
 #ifdef BROWSER_AVAILABLE
@@ -83,6 +86,42 @@ void OBSBasic::AddCWScriptureDockOnce()
 	// CW Scripture is no longer a separate panel: it sits in the main window (see CWArrangeLayout)
 }
 
+// CW Studio: the big Look editor window (opened from CW Scripture's Look tab; closes with Done)
+static QPointer<QDialog> cwLookDialog;
+static void CWOpenLookEditor()
+{
+	if (cwLookDialog) {
+		cwLookDialog->raise();
+		cwLookDialog->activateWindow();
+		return;
+	}
+	if (!cef)
+		return;
+	QString url = CWScriptureDockUrl();
+	if (url.isEmpty())
+		return;
+	url += url.contains('?') ? "&mode=look" : "?mode=look";
+	QWidget *main = OBSBasic::Get();
+	QDialog *dlg = new QDialog(main);
+	dlg->setAttribute(Qt::WA_DeleteOnClose);
+	dlg->setWindowTitle(QStringLiteral("Look editor \u2014 CW Scripture"));
+	auto *lay = new QVBoxLayout(dlg);
+	lay->setContentsMargins(0, 0, 0, 0);
+	QCefWidget *browser = cef->create_widget(dlg, QT_TO_UTF8(url), nullptr);
+	if (browser)
+		lay->addWidget(browser);
+	QRect r = main->geometry();
+	dlg->resize(r.width() * 86 / 100, r.height() * 86 / 100);
+	dlg->move(r.center() - QPoint(dlg->width() / 2, dlg->height() / 2));
+	cwLookDialog = dlg;
+	dlg->show();
+}
+static void CWCloseLookEditor()
+{
+	if (cwLookDialog)
+		cwLookDialog->close();
+}
+
 // CW Studio: the CW Scripture panel, placed in the main window under LIVE
 QWidget *CWCreateScripturePanel(QWidget *parent)
 {
@@ -94,6 +133,8 @@ QWidget *CWCreateScripturePanel(QWidget *parent)
 	QCefWidget *browser = cef->create_widget(parent, QT_TO_UTF8(url), nullptr);
 	if (browser && obs_browser_qcef_version() >= 1)
 		browser->allowAllPopups(true);
+	CWOpenLookEditorFn = CWOpenLookEditor;
+	CWCloseLookEditorFn = CWCloseLookEditor;
 	return browser;
 }
 

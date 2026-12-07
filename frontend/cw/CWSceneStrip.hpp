@@ -31,6 +31,7 @@ public:
 	QString name;
 	OBSQTDisplay *display = nullptr;
 	QLabel *label = nullptr;
+	QString prefix; // e.g. SCENE · for scenes shown in the camera row
 
 	void SetTitle(const QString &title);
 	void SetState(bool live, bool ready);
@@ -54,13 +55,19 @@ private:
 void CWLayoutTiles(QWidget *area, const std::vector<QWidget *> &items, int maxW, int minW, int labelH, int gap,
 		   bool fitHeight, int &outHeight);
 
-/* ---------------- scenes ---------------- */
+class CWCameraStrip;
+
+/* ---------------- scenes: one column of same-size pictures ---------------- */
 class CWSceneStrip : public QFrame {
 	Q_OBJECT
 
 public:
 	explicit CWSceneStrip(QWidget *parent = nullptr);
 	~CWSceneStrip();
+	void SetCameraStrip(CWCameraStrip *c) { cameras = c; }
+	static void SceneClicked(obs_source_t *scene);
+	static void SceneDoubleClicked(obs_source_t *scene);
+	static void SceneMenu(QWidget *parent, obs_source_t *scene);
 
 public slots:
 	void Rebuild();
@@ -69,10 +76,14 @@ public slots:
 protected:
 	void resizeEvent(QResizeEvent *event) override;
 
+
 private:
 	QWidget *area = nullptr;
-	QPushButton *addButton = nullptr;
+	QPushButton *addButton = nullptr, *upButton = nullptr, *downButton = nullptr;
+	QLabel *moreLabel = nullptr;
 	std::vector<CWTile *> tiles;
+	QPointer<CWCameraStrip> cameras;
+	int offset = 0;
 
 	void Relayout();
 	void OnClicked(CWTile *tile);
@@ -93,6 +104,10 @@ public:
 	~CWCameraStrip();
 
 	static bool IsCameraKind(obs_source_t *source);
+	static const int SLOTS = 5;
+	int FreeSlots() const;
+	void SetExtraScenes(const std::vector<obs_source_t *> &scenes);
+	void SetSceneStrip(CWSceneStrip *s) { scenesRef = s; }
 
 public slots:
 	void Refresh();
@@ -106,7 +121,12 @@ private:
 	QPushButton *selfSettings = nullptr;
 	QWidget *area = nullptr;
 	QLabel *empty = nullptr;
-	std::vector<CWTile *> tiles;
+	QPushButton *prevButton = nullptr, *nextButton = nullptr;
+	std::vector<CWTile *> tiles;      // cameras from every scene
+	std::vector<CWTile *> sceneTiles; // extra scenes using free spaces
+	int page = 0;
+	int cameraCount = 0;
+	QPointer<CWSceneStrip> scenesRef;
 	QTimer refreshTimer, selfTimer;
 	OBSWeakSource liveCamera; // the camera on air (set whenever a scene goes live)
 

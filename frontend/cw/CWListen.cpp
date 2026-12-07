@@ -5,8 +5,14 @@
 #include <util/platform.h>
 #include <util/util.hpp>
 #include <obs-websocket-api.h>
-#include <whisper.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 #include <utility/platform.hpp>
+
+#include <QCoreApplication>
+#include <QMetaObject>
 
 #include <algorithm>
 #include <atomic>
@@ -21,13 +27,66 @@ namespace {
 
 const int SR = 16000;
 
-// Bible book names help the speech engine spell them correctly
-const char *PROMPT = "Turn your Bibles to Genesis, Exodus, Leviticus, Numbers, Deuteronomy, Joshua, Judges, Ruth, "
-		     "Samuel, Kings, Chronicles, Ezra, Nehemiah, Esther, Job, Psalms, Proverbs, Ecclesiastes, Song of "
-		     "Solomon, Isaiah, Jeremiah, Lamentations, Ezekiel, Daniel, Hosea, Joel, Amos, Obadiah, Jonah, Micah, "
-		     "Nahum, Habakkuk, Zephaniah, Haggai, Zechariah, Malachi, Matthew, Mark, Luke, John, Acts, Romans, "
-		     "Corinthians, Galatians, Ephesians, Philippians, Colossians, Thessalonians, Timothy, Titus, Philemon, "
-		     "Hebrews, James, Peter, Jude, Revelation. Chapter 3 verse 16.";
+/* The instant speech engine (Vosk, Apache 2.0). It is loaded from CW Studio's own folder when listening starts,
+   so nothing is used until then. It writes words while they are being spoken and runs well on small laptops. */
+struct VoskModel;
+struct VoskRecognizer;
+struct VoskApi {
+	VoskModel *(*model_new)(const char *) = nullptr;
+	void (*model_free)(VoskModel *) = nullptr;
+	VoskRecognizer *(*rec_new)(VoskModel *, float) = nullptr;
+	void (*rec_free)(VoskRecognizer *) = nullptr;
+	int (*accept_s)(VoskRecognizer *, const short *, int) = nullptr;
+	const char *(*result)(VoskRecognizer *) = nullptr;
+	const char *(*partial)(VoskRecognizer *) = nullptr;
+	void (*set_log_level)(int) = nullptr;
+	bool ok = false;
+};
+VoskApi V;
+
+bool LoadEngine(std::string &err)
+{
+	if (V.ok)
+		return true;
+#ifdef _WIN32
+	std::string dll;
+	if (!GetDataFilePath("cw-vosk/libvosk.dll", dll)) {
+		err = "The listening engine is missing. Please reinstall CW Studio.";
+		return false;
+	}
+	HMODULE h = LoadLibraryExA(dll.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+	if (!h) {
+		err = "The listening engine could not start on this computer.";
+		return false;
+	}
+	auto get = [&](const char *name) { return (void *)GetProcAddress(h, name); };
+	V.model_new = (VoskModel * (*)(const char *)) get("vosk_model_new");
+	V.model_free = (void (*)(VoskModel *))get("vosk_model_free");
+	V.rec_new = (VoskRecognizer * (*)(VoskModel *, float)) get("vosk_recognizer_new");
+	V.rec_free = (void (*)(VoskRecognizer *))get("vosk_recognizer_free");
+	V.accept_s = (int (*)(VoskRecognizer *, const short *, int))get("vosk_recognizer_accept_waveform_s");
+	V.result = (const char *(*)(VoskRecognizer *))get("vosk_recognizer_result");
+	V.partial = (const char *(*)(VoskRecognizer *))get("vosk_recognizer_partial_result");
+	V.set_log_level = (void (*)(int))get("vosk_set_log_level");
+	V.ok = V.model_new && V.model_free && V.rec_new && V.rec_free && V.accept_s && V.result && V.partial;
+	if (!V.ok)
+		err = "The listening engine is damaged. Please reinstall CW Studio.";
+	else if (V.set_log_level)
+		V.set_log_level(-1);
+	return V.ok;
+#else
+	err = "Offline listening is available on Windows.";
+	return false;
+#endif
+}
+
+std::string JsonText(const char *json, const char *key)
+{
+	if (!json)
+		return std::string();
+	OBSDataAutoRelease d = obs_data_create_from_json(json);
+	return d ? std::string(obs_data_get_string(d, key)) : std::string();
+}
 
 struct Listener {
 	obs_websocket_vendor vendor = nullptr;
@@ -40,7 +99,8 @@ struct Listener {
 	std::thread worker;
 	std::atomic<bool> quit{false};
 	std::atomic<bool> capturing{false};
-	whisper_context *ctx = nullptr; // only touched by the worker
+	VoskModel *model = nullptr;     // only touched by the worker
+	VoskRecognizer *rec = nullptr;
 	// resampler state (audio thread only)
 	double step = 3.0, acc = 0.0, sum = 0.0;
 	int count = 0;
@@ -93,57 +153,6 @@ void AudioCallback(void *, obs_source_t *, const struct audio_data *audio, bool)
 		L.pending.erase(L.pending.begin(), L.pending.end() - SR * 30);
 }
 
-std::string Clean(std::string t)
-{
-	// drop things like [BLANK_AUDIO] and (music)
-	std::string out;
-	int depth = 0;
-	for (char c : t) {
-		if (c == '[' || c == '(')
-			depth++;
-		else if ((c == ']' || c == ')') && depth > 0)
-			depth--;
-		else if (!depth)
-			out += c;
-	}
-	size_t s = out.find_first_not_of(" \t\n"), e = out.find_last_not_of(" \t\n");
-	return s == std::string::npos ? std::string() : out.substr(s, e - s + 1);
-}
-
-std::string Transcribe(std::vector<float> chunk, double &ms)
-{
-	if (!L.ctx)
-		return std::string();
-	if (chunk.size() < (size_t)SR + SR / 10)
-		chunk.resize((size_t)SR + SR / 10, 0.0f);
-	whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
-	unsigned hw = std::max(1u, std::thread::hardware_concurrency());
-	p.n_threads = (int)std::clamp(hw / 2 + 1, 2u, 6u);
-	p.language = "en";
-	p.translate = false;
-	p.no_context = true;
-	p.no_timestamps = true;
-	p.print_progress = false;
-	p.print_realtime = false;
-	p.print_timestamps = false;
-	p.print_special = false;
-	p.suppress_blank = true;
-	p.temperature_inc = 0.0f;
-	p.initial_prompt = PROMPT;
-	// only work on the length of speech actually heard (much faster than the full 30 seconds)
-	double secs = (double)chunk.size() / SR;
-	p.audio_ctx = std::min(1500, (int)(secs * 50.0) + 128);
-	auto t0 = std::chrono::steady_clock::now();
-	std::string text;
-	if (whisper_full(L.ctx, p, chunk.data(), (int)chunk.size()) == 0) {
-		int n = whisper_full_n_segments(L.ctx);
-		for (int i = 0; i < n; i++)
-			text += whisper_full_get_segment_text(L.ctx, i);
-	}
-	ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-	return Clean(text);
-}
-
 void SendText(const std::string &t, bool final)
 {
 	if (t.empty())
@@ -155,19 +164,17 @@ void SendText(const std::string &t, bool final)
 }
 
 /* The one worker thread: it does all attaching, listening and writing down. The panel's requests only
-   change what is wanted, so nothing waits on anything else (this is what stopped the crash on Stop). */
+   change what is wanted, so nothing waits on anything else. */
 void Work()
 {
 	uint64_t haveGen = 0;
 	OBSWeakSource attached;
 	bool listening = false;
-
-	const size_t FRAME = SR / 10; // 100 ms
-	std::vector<float> buf, chunk;
-	float floor = 0.01f;
-	size_t speech = 0, silence = 0, sinceLevel = 0;
-	double lastMs = 9999.0;
-	auto lastPartial = std::chrono::steady_clock::now();
+	std::vector<float> buf;
+	std::vector<short> pcm;
+	std::string lastPartial;
+	auto lastPartialSent = std::chrono::steady_clock::now();
+	size_t sinceLevel = 0;
 
 	auto detach = [&]() {
 		L.capturing = false;
@@ -177,14 +184,17 @@ void Work()
 		attached = nullptr;
 		listening = false;
 		buf.clear();
-		chunk.clear();
-		speech = silence = 0;
+		lastPartial.clear();
+		if (L.rec) {
+			V.rec_free(L.rec);
+			L.rec = nullptr;
+		}
 		std::lock_guard<std::mutex> lock(L.m);
 		L.pending.clear();
 	};
 
 	while (!L.quit) {
-		std::this_thread::sleep_for(std::chrono::milliseconds(60));
+		std::this_thread::sleep_for(std::chrono::milliseconds(40));
 
 		bool want;
 		std::string src;
@@ -197,10 +207,8 @@ void Work()
 		}
 		if (gen != haveGen) {
 			haveGen = gen;
-			bool wasListening = listening;
 			detach();
 			if (!want) {
-				(void)wasListening;
 				EmitState("stopped");
 				continue;
 			}
@@ -208,20 +216,30 @@ void Work()
 				std::lock_guard<std::mutex> lock(L.m);
 				L.sourceName = src;
 			}
-			if (!L.ctx) {
-				EmitState("loading", "Opening the speech engine…");
-				std::string path;
-				if (!GetDataFilePath("cw-whisper/ggml-base.en-q5_1.bin", path)) {
-					EmitState("error", "The speech engine file is missing. Please reinstall CW Studio.");
+			std::string err;
+			if (!LoadEngine(err)) {
+				EmitState("error", err.c_str());
+				continue;
+			}
+			if (!L.model) {
+				EmitState("loading", "Opening the listening engine…");
+				std::string conf;
+				if (!GetDataFilePath("cw-vosk/model/conf/model.conf", conf)) {
+					EmitState("error", "The listening engine's words are missing. Please reinstall CW Studio.");
 					continue;
 				}
-				whisper_context_params cp = whisper_context_default_params();
-				cp.use_gpu = false;
-				L.ctx = whisper_init_from_file_with_params(path.c_str(), cp);
-				if (!L.ctx) {
-					EmitState("error", "The speech engine could not start.");
+				std::string dir = conf.substr(0, conf.find_last_of("/\\")); // .../model/conf
+				dir = dir.substr(0, dir.find_last_of("/\\"));                 // .../model
+				L.model = V.model_new(dir.c_str());
+				if (!L.model) {
+					EmitState("error", "The listening engine could not open its words.");
 					continue;
 				}
+			}
+			L.rec = V.rec_new(L.model, (float)SR);
+			if (!L.rec) {
+				EmitState("error", "The listening engine could not start.");
+				continue;
 			}
 			OBSSourceAutoRelease s = obs_get_source_by_name(src.c_str());
 			if (!s) {
@@ -237,11 +255,10 @@ void Work()
 			L.capturing = true;
 			obs_source_add_audio_capture_callback(s, AudioCallback, nullptr);
 			listening = true;
-			lastPartial = std::chrono::steady_clock::now();
 			EmitState("listening");
 			continue;
 		}
-		if (!listening)
+		if (!listening || !L.rec)
 			continue;
 
 		{
@@ -249,64 +266,48 @@ void Work()
 			buf.insert(buf.end(), L.pending.begin(), L.pending.end());
 			L.pending.clear();
 		}
-		bool cut = false;
-		size_t used = 0;
-		while (buf.size() - used >= FRAME) {
-			const float *f = buf.data() + used;
-			double e = 0.0;
-			for (size_t i = 0; i < FRAME; i++)
-				e += (double)f[i] * f[i];
-			float rms = (float)std::sqrt(e / FRAME);
-			floor = rms < floor ? rms : floor + (rms - floor) * 0.002f;
-			bool talk = rms > std::max(0.006f, floor * 2.5f);
-			if (talk || !chunk.empty())
-				chunk.insert(chunk.end(), f, f + FRAME);
-			if (talk) {
-				speech += FRAME;
-				silence = 0;
-			} else {
-				silence += FRAME;
-			}
-			if (speech == 0 && chunk.size() > (size_t)SR)
-				chunk.clear();
-			used += FRAME;
-			if (++sinceLevel >= 2) {
-				sinceLevel = 0;
-				OBSDataAutoRelease d = obs_data_create();
-				obs_data_set_double(d, "level", std::min(1.0, (double)rms * 6.0));
-				Emit("level", d);
-			}
-			// a short pause after speaking, or 6 seconds of talk: write it down
-			if ((speech >= (size_t)SR * 4 / 10 && silence >= (size_t)SR * 45 / 100) ||
-			    chunk.size() >= (size_t)SR * 6) {
-				cut = true;
-				break;
-			}
-		}
-		buf.erase(buf.begin(), buf.begin() + (long long)used);
+		if (buf.empty())
+			continue;
 
-		if (cut) {
-			std::string t = Transcribe(chunk, lastMs);
+		// sound level for the panel's bar (about 5 times a second)
+		sinceLevel += buf.size();
+		if (sinceLevel >= (size_t)SR / 5) {
+			sinceLevel = 0;
+			double e = 0.0;
+			size_t n = std::min(buf.size(), (size_t)SR / 10);
+			for (size_t i = buf.size() - n; i < buf.size(); i++)
+				e += (double)buf[i] * buf[i];
+			OBSDataAutoRelease d = obs_data_create();
+			obs_data_set_double(d, "level", std::min(1.0, std::sqrt(e / (double)n) * 6.0));
+			Emit("level", d);
+		}
+
+		pcm.resize(buf.size());
+		for (size_t i = 0; i < buf.size(); i++) {
+			float v = std::max(-1.0f, std::min(1.0f, buf[i]));
+			pcm[i] = (short)(v * 32767.0f);
+		}
+		buf.clear();
+
+		if (V.accept_s(L.rec, pcm.data(), (int)pcm.size())) {
+			// a pause: the sentence is complete
+			std::string t = JsonText(V.result(L.rec), "text");
 			SendText(t, true);
-			// keep the last half second, so a word cut in two is heard whole next time
-			if (chunk.size() > (size_t)SR / 2 && silence < (size_t)SR / 4)
-				chunk.erase(chunk.begin(), chunk.end() - SR / 2);
-			else
-				chunk.clear();
-			speech = silence = 0;
-			lastPartial = std::chrono::steady_clock::now();
-		} else if (chunk.size() >= (size_t)SR * 3 / 2 && lastMs < 1200.0 &&
-			   std::chrono::steady_clock::now() - lastPartial > std::chrono::milliseconds(1300)) {
-			// on a fast computer, show words while the preacher is still speaking
-			std::string t = Transcribe(chunk, lastMs);
-			SendText(t, false);
-			lastPartial = std::chrono::steady_clock::now();
+			lastPartial.clear();
+		} else {
+			std::string p = JsonText(V.partial(L.rec), "partial");
+			auto now = std::chrono::steady_clock::now();
+			if (!p.empty() && p != lastPartial && now - lastPartialSent > std::chrono::milliseconds(150)) {
+				lastPartial = p;
+				lastPartialSent = now;
+				SendText(p, false);
+			}
 		}
 	}
 	detach();
-	if (L.ctx) {
-		whisper_free(L.ctx);
-		L.ctx = nullptr;
+	if (L.model) {
+		V.model_free(L.model);
+		L.model = nullptr;
 	}
 }
 
@@ -360,19 +361,34 @@ void ReqStop(obs_data_t *, obs_data_t *res, void *)
 	obs_data_set_bool(res, "ok", true);
 }
 
+void ReqOpenLook(obs_data_t *, obs_data_t *res, void *)
+{
+	if (CWOpenLookEditorFn)
+		QMetaObject::invokeMethod(qApp, []() { CWOpenLookEditorFn(); }, Qt::QueuedConnection);
+	obs_data_set_bool(res, "ok", CWOpenLookEditorFn != nullptr);
+}
+
+void ReqCloseLook(obs_data_t *, obs_data_t *res, void *)
+{
+	if (CWCloseLookEditorFn)
+		QMetaObject::invokeMethod(qApp, []() { CWCloseLookEditorFn(); }, Qt::QueuedConnection);
+	obs_data_set_bool(res, "ok", true);
+}
+
 void FrontendEvent(enum obs_frontend_event e, void *)
 {
 	if (e == OBS_FRONTEND_EVENT_EXIT)
 		CWListenShutdown();
 }
 
-void QuietLog(enum ggml_log_level, const char *, void *) {}
 
 } // namespace
 
+void (*CWOpenLookEditorFn)() = nullptr;
+void (*CWCloseLookEditorFn)() = nullptr;
+
 void CWListenInit()
 {
-	whisper_log_set(QuietLog, nullptr);
 	L.vendor = obs_websocket_register_vendor("cwstudio");
 	if (!L.vendor) {
 		blog(LOG_WARNING, "[CW Studio] Offline listening: the built-in link is not available");
@@ -381,6 +397,8 @@ void CWListenInit()
 	obs_websocket_vendor_register_request(L.vendor, "listen_sources", ReqSources, nullptr);
 	obs_websocket_vendor_register_request(L.vendor, "listen_start", ReqStart, nullptr);
 	obs_websocket_vendor_register_request(L.vendor, "listen_stop", ReqStop, nullptr);
+	obs_websocket_vendor_register_request(L.vendor, "open_look_editor", ReqOpenLook, nullptr);
+	obs_websocket_vendor_register_request(L.vendor, "close_look_editor", ReqCloseLook, nullptr);
 	obs_frontend_add_event_callback(FrontendEvent, nullptr);
 	L.quit = false;
 	L.worker = std::thread(Work);

@@ -128,7 +128,7 @@ void CWTile::UpdateLabel()
 	QString tag = live ? "<span style='color:#ff6b6f'>&#9679; LIVE</span>&nbsp; "
 			   : ready ? "<span style='color:#5bd17a'>READY</span>&nbsp; "
 				   : "";
-	label->setText(tag + title.toHtmlEscaped());
+	label->setText(tag + prefix + title.toHtmlEscaped());
 	label->setToolTip(name);
 }
 
@@ -202,14 +202,25 @@ void CWLayoutTiles(QWidget *area, const std::vector<QWidget *> &items, int maxW,
 
 /* ======================= scenes ======================= */
 
+static const char *BTN_CSS = "QPushButton{font-size:12px;color:#c8c8cc;border:1px solid #5d4448;border-radius:5px;background:#3a1d23;"
+			     "padding:0 6px;}QPushButton:hover{border-color:#c87a4a;color:#fff;}QPushButton:disabled{color:#666;}";
+
 CWSceneStrip::CWSceneStrip(QWidget *parent) : QFrame(parent)
 {
 	setObjectName("cwSceneStrip");
 	setStyleSheet("QFrame#cwSceneStrip{background:transparent;border:0;}");
 	area = new QWidget(this);
-	addButton = new QPushButton(QStringLiteral("+ Add a scene"), area);
-	addButton->setStyleSheet("QPushButton{font-size:13px;color:#8a8f99;border:2px dashed #3a3d45;border-radius:6px;"
+	addButton = new QPushButton(QStringLiteral("+ Add a scene"), this);
+	addButton->setStyleSheet("QPushButton{font-size:13px;color:#8a8f99;border:2px dashed #5d4448;border-radius:6px;"
 				 "background:transparent;}QPushButton:hover{color:#e0a27a;border-color:#c87a4a;}");
+	upButton = new QPushButton(QString::fromUtf8("\xE2\x96\xB2"), this);
+	downButton = new QPushButton(QString::fromUtf8("\xE2\x96\xBC"), this);
+	moreLabel = new QLabel(this);
+	moreLabel->setStyleSheet("QLabel{color:#f0c2a0;font-size:12px;background:transparent;}");
+	for (QPushButton *b : {upButton, downButton})
+		b->setStyleSheet(BTN_CSS);
+	connect(upButton, &QPushButton::clicked, this, [this]() { offset = std::max(0, offset - 1); Relayout(); });
+	connect(downButton, &QPushButton::clicked, this, [this]() { offset++; Relayout(); });
 	connect(addButton, &QPushButton::clicked, this, []() {
 		QObject *main = static_cast<QObject *>(obs_frontend_get_main_window());
 		QMetaObject::invokeMethod(main, "on_actionAddScene_triggered");
@@ -275,7 +286,6 @@ void CWSceneStrip::Rebuild()
 			connect(tile, &CWTile::Clicked, this, &CWSceneStrip::OnClicked);
 			connect(tile, &CWTile::DoubleClicked, this, &CWSceneStrip::OnDoubleClicked);
 			connect(tile, &CWTile::MenuRequested, this, &CWSceneStrip::OnMenu);
-			tile->show();
 			tiles.push_back(tile);
 		}
 	}
@@ -296,6 +306,8 @@ void CWSceneStrip::UpdateStates()
 		bool ready = studio && s && s.Get() == preview.Get() && !live;
 		t->SetState(live, ready);
 	}
+	if (cameras)
+		cameras->Refresh();
 }
 
 void CWSceneStrip::resizeEvent(QResizeEvent *event)
@@ -304,47 +316,109 @@ void CWSceneStrip::resizeEvent(QResizeEvent *event)
 	Relayout();
 }
 
+// one column of same-size pictures; scenes that do not fit use free spaces in the camera row, then the column scrolls
 void CWSceneStrip::Relayout()
 {
-	area->setGeometry(4, 4, std::max(60, width() - 8), std::max(60, height() - 8));
-	std::vector<QWidget *> items(tiles.begin(), tiles.end());
-	items.push_back(addButton);
-	int h = 0;
-	CWLayoutTiles(area, items, 320, 110, 24, 7, true, h);
-	// the add button is a slim bar
-	QRect g = addButton->geometry();
-	addButton->setGeometry(g.x(), g.y(), g.width(), std::min(g.height(), 34));
+	const int m = 4, gap = 6, labelH = 26, addH = 30, navH = 22;
+	int W = std::max(80, width() - 2 * m);
+	int tileH = W * 9 / 16 + labelH;
+	int n = (int)tiles.size();
+	int avail = height() - 2 * m - addH - gap;
+	int capacity = std::max(1, (avail + gap) / (tileH + gap));
+	bool needNav = n > capacity;
+
+	// scenes after the first column-full go to free camera spaces (the last ones first in line)
+	std::vector<CWTile *> column(tiles.begin(), tiles.end());
+	std::vector<obs_source_t *> extra;
+	if (cameras && n > capacity) {
+		int free = cameras->FreeSlots();
+		int give = std::min(free, n - capacity);
+		for (int i = n - give; i < n; i++) {
+			OBSSourceAutoRelease s = obs_weak_source_get_source(tiles[(size_t)i]->weak);
+			if (s)
+				extra.push_back(s.Get());
+		}
+		column.resize((size_t)(n - give));
+		needNav = (int)column.size() > capacity;
+	}
+	if (cameras)
+		cameras->SetExtraScenes(extra);
+
+	if (needNav) {
+		avail -= navH + gap;
+		capacity = std::max(1, (avail + gap) / (tileH + gap));
+	}
+	int maxOffset = std::max(0, (int)column.size() - capacity);
+	offset = std::clamp(offset, 0, maxOffset);
+
+	int top = m;
+	upButton->setVisible(needNav);
+	downButton->setVisible(needNav);
+	moreLabel->setVisible(needNav);
+	if (needNav) {
+		upButton->setGeometry(m, top, 34, navH);
+		downButton->setGeometry(m + 38, top, 34, navH);
+		int hidden = (int)column.size() - capacity;
+		moreLabel->setText(QString::number(hidden) + (hidden == 1 ? " more scene" : " more scenes"));
+		moreLabel->setGeometry(m + 80, top, W - 80, navH);
+		upButton->setEnabled(offset > 0);
+		downButton->setEnabled(offset < maxOffset);
+		top += navH + gap;
+	}
+	area->setGeometry(m, top, W, height() - top);
+	for (CWTile *t : tiles)
+		t->hide();
+	int y = 0;
+	for (int i = offset; i < (int)column.size() && i < offset + capacity; i++) {
+		column[(size_t)i]->setGeometry(0, y, W, tileH);
+		column[(size_t)i]->show();
+		y += tileH + gap;
+	}
+	addButton->setGeometry(m, top + y, W, addH);
 }
 
-void CWSceneStrip::OnClicked(CWTile *tile)
+void CWSceneStrip::SceneClicked(obs_source_t *s)
 {
-	OBSSourceAutoRelease s = obs_weak_source_get_source(tile->weak);
-	if (!s)
-		return;
 	if (obs_frontend_preview_program_mode_active())
 		obs_frontend_set_current_preview_scene(s);
 	else
 		obs_frontend_set_current_scene(s);
 }
 
+void CWSceneStrip::SceneDoubleClicked(obs_source_t *s)
+{
+	obs_frontend_set_current_scene(s);
+}
+
+void CWSceneStrip::OnClicked(CWTile *tile)
+{
+	OBSSourceAutoRelease s = obs_weak_source_get_source(tile->weak);
+	if (s)
+		SceneClicked(s);
+}
+
 void CWSceneStrip::OnDoubleClicked(CWTile *tile)
 {
 	OBSSourceAutoRelease s = obs_weak_source_get_source(tile->weak);
 	if (s)
-		obs_frontend_set_current_scene(s);
+		SceneDoubleClicked(s);
 }
 
 void CWSceneStrip::OnMenu(CWTile *tile)
 {
 	OBSSourceAutoRelease s = obs_weak_source_get_source(tile->weak);
-	if (!s)
-		return;
+	if (s)
+		SceneMenu(this, s);
+}
+
+void CWSceneStrip::SceneMenu(QWidget *parent, obs_source_t *s)
+{
 	QObject *main = static_cast<QObject *>(obs_frontend_get_main_window());
 	bool studio = obs_frontend_preview_program_mode_active();
 	if (studio)
 		obs_frontend_set_current_preview_scene(s);
 
-	QMenu menu(this);
+	QMenu menu(parent);
 	QAction *ready = menu.addAction(QStringLiteral("Get ready (Preview)"));
 	ready->setEnabled(studio);
 	QAction *live = menu.addAction(QStringLiteral("Go live now"));
@@ -367,13 +441,13 @@ void CWSceneStrip::OnMenu(CWTile *tile)
 	} else if (chosen == rename) {
 		bool ok = false;
 		QString cur = QString::fromUtf8(obs_source_get_name(s));
-		QString nn = QInputDialog::getText(this, QStringLiteral("Rename scene"), QStringLiteral("New name:"),
+		QString nn = QInputDialog::getText(parent, QStringLiteral("Rename scene"), QStringLiteral("New name:"),
 						   QLineEdit::Normal, cur, &ok)
 				     .trimmed();
 		if (ok && !nn.isEmpty() && nn != cur) {
 			OBSSourceAutoRelease existing = obs_get_source_by_name(nn.toUtf8().constData());
 			if (existing)
-				QMessageBox::warning(this, QStringLiteral("Rename scene"),
+				QMessageBox::warning(parent, QStringLiteral("Rename scene"),
 						     QStringLiteral("There is already something with that name."));
 			else
 				obs_source_set_name(s, nn.toUtf8().constData());
@@ -453,6 +527,12 @@ CWCameraStrip::CWCameraStrip(QWidget *parent) : QFrame(parent)
 	empty->setWordWrap(true);
 	empty->setStyleSheet("QLabel{color:#9a9ea8;background:transparent;}");
 
+	prevButton = new QPushButton(QString::fromUtf8("\xE2\x97\x80"), this);
+	nextButton = new QPushButton(QString::fromUtf8("\xE2\x96\xB6"), this);
+	for (QPushButton *b : {prevButton, nextButton, selfSettings})
+		b->setStyleSheet(BTN_CSS);
+	connect(prevButton, &QPushButton::clicked, this, [this]() { page = std::max(0, page - 1); Relayout(); });
+	connect(nextButton, &QPushButton::clicked, this, [this]() { page++; Relayout(); });
 	connect(selfButton, &QPushButton::clicked, this, [this]() { SetSelf(!selfOn); });
 	connect(selfSettings, &QPushButton::clicked, this, [this]() { SelfSettings(); });
 	SetSelf(false);
@@ -479,6 +559,50 @@ void CWCameraStrip::Clear()
 	for (CWTile *t : tiles)
 		delete t;
 	tiles.clear();
+	for (CWTile *t : sceneTiles)
+		delete t;
+	sceneTiles.clear();
+}
+
+int CWCameraStrip::FreeSlots() const
+{
+	return std::max(0, SLOTS - cameraCount);
+}
+
+void CWCameraStrip::SetExtraScenes(const std::vector<obs_source_t *> &scenes)
+{
+	bool same = scenes.size() == sceneTiles.size();
+	for (size_t i = 0; same && i < scenes.size(); i++) {
+		OBSSourceAutoRelease s = obs_weak_source_get_source(sceneTiles[i]->weak);
+		same = s.Get() == scenes[i];
+	}
+	if (same)
+		return;
+	for (CWTile *t : sceneTiles)
+		delete t;
+	sceneTiles.clear();
+	for (obs_source_t *sc : scenes) {
+		auto *tile = new CWTile(sc, QString(), area);
+		tile->prefix = QStringLiteral("<span style='color:#f0c2a0'>SCENE</span> &middot; ");
+		tile->SetTitle(QString::fromUtf8(obs_source_get_name(sc)));
+		connect(tile, &CWTile::Clicked, this, [](CWTile *x) {
+			OBSSourceAutoRelease s = obs_weak_source_get_source(x->weak);
+			if (s)
+				CWSceneStrip::SceneClicked(s);
+		});
+		connect(tile, &CWTile::DoubleClicked, this, [](CWTile *x) {
+			OBSSourceAutoRelease s = obs_weak_source_get_source(x->weak);
+			if (s)
+				CWSceneStrip::SceneDoubleClicked(s);
+		});
+		connect(tile, &CWTile::MenuRequested, this, [this](CWTile *x) {
+			OBSSourceAutoRelease s = obs_weak_source_get_source(x->weak);
+			if (s)
+				CWSceneStrip::SceneMenu(this, s);
+		});
+		sceneTiles.push_back(tile);
+	}
+	Relayout();
 }
 
 void CWCameraStrip::FrontendEvent(enum obs_frontend_event event, void *data)
@@ -557,14 +681,44 @@ void CWCameraStrip::RecordLive()
 	}
 }
 
+// every camera in every scene, each once
+static std::vector<obs_source_t *> AllCameras()
+{
+	std::vector<obs_source_t *> out;
+	struct obs_frontend_source_list scenes = {};
+	obs_frontend_get_scenes(&scenes);
+	for (size_t i = 0; i < scenes.sources.num; i++)
+		for (const CamItem &c : CameraItems(scenes.sources.array[i]))
+			if (std::find(out.begin(), out.end(), c.source) == out.end())
+				out.push_back(c.source);
+	obs_frontend_source_list_free(&scenes);
+	return out;
+}
+
+static OBSSource SceneWithCamera(obs_source_t *camera)
+{
+	OBSSource found;
+	struct obs_frontend_source_list scenes = {};
+	obs_frontend_get_scenes(&scenes);
+	for (size_t i = 0; i < scenes.sources.num && !found; i++)
+		for (const CamItem &c : CameraItems(scenes.sources.array[i]))
+			if (c.source == camera) {
+				found = scenes.sources.array[i];
+				break;
+			}
+	obs_frontend_source_list_free(&scenes);
+	return found;
+}
+
 void CWCameraStrip::Refresh()
 {
 	OBSSource scene = ActiveScene();
-	std::vector<CamItem> cams = scene ? CameraItems(scene) : std::vector<CamItem>();
-	title->setText(scene ? QString::fromUtf8("CAMERAS in \xE2\x80\x9C%1\xE2\x80\x9D \xE2\x80\x94 click: ready \xC2\xB7 "
-						 "double-click: live")
-				       .arg(QString::fromUtf8(obs_source_get_name(scene)))
-			     : QStringLiteral("CAMERAS"));
+	std::vector<obs_source_t *> all = AllCameras();
+	std::vector<CamItem> active = scene ? CameraItems(scene) : std::vector<CamItem>();
+	std::vector<CamItem> cams;
+	for (obs_source_t *src : all)
+		cams.push_back({nullptr, src});
+	title->setText(QString::fromUtf8("CAMERAS (all scenes) \xE2\x80\x94 click: ready \xC2\xB7 double-click: live"));
 
 	bool same = cams.size() == tiles.size();
 	for (size_t i = 0; same && i < cams.size(); i++) {
@@ -584,7 +738,10 @@ void CWCameraStrip::Refresh()
 		Relayout();
 		SyncMeters();
 	}
-	empty->setVisible(tiles.empty());
+	if (cameraCount != (int)tiles.size() && scenesRef)
+		QMetaObject::invokeMethod(scenesRef, "Rebuild", Qt::QueuedConnection);
+	cameraCount = (int)tiles.size();
+	empty->setVisible(tiles.empty() && sceneTiles.empty());
 
 	if (!liveCamera)
 		RecordLive();
@@ -592,8 +749,19 @@ void CWCameraStrip::Refresh()
 	bool studio = obs_frontend_preview_program_mode_active();
 	for (size_t i = 0; i < tiles.size() && i < cams.size(); i++) {
 		bool isLive = live && cams[i].source == live.Get();
-		bool ready = studio && obs_sceneitem_visible(cams[i].item) && !isLive;
-		tiles[i]->SetState(isLive, ready);
+		bool inActive = false;
+		for (const CamItem &c : active)
+			if (c.source == cams[i].source && obs_sceneitem_visible(c.item))
+				inActive = true;
+		tiles[i]->SetState(isLive, studio && inActive && !isLive);
+	}
+	OBSSourceAutoRelease program = obs_frontend_get_current_scene();
+	OBSSourceAutoRelease preview = studio ? obs_frontend_get_current_preview_scene() : nullptr;
+	QString programName = program ? QString::fromUtf8(obs_source_get_name(program)) : QString();
+	for (CWTile *t : sceneTiles) {
+		OBSSourceAutoRelease s = obs_weak_source_get_source(t->weak);
+		bool isLive = s && t->name == programName;
+		t->SetState(isLive, studio && s && s.Get() == preview.Get() && !isLive);
 	}
 }
 
@@ -603,26 +771,71 @@ void CWCameraStrip::resizeEvent(QResizeEvent *event)
 	Relayout();
 }
 
+// always 5 same-size spaces: cameras first, then any extra scenes; more cameras page with the arrows
 void CWCameraStrip::Relayout()
 {
-	const int m = 8, headH = 26;
+	const int m = 8, headH = 26, gap = 8, labelH = 26;
 	int W = std::max(100, width() - 2 * m);
-	title->setGeometry(m, 4, std::max(60, W - 330), headH - 4);
+	bool paging = (int)tiles.size() > SLOTS;
+	int navW = paging ? 70 : 0;
+	title->setGeometry(m, 4, std::max(60, W - 340 - navW), headH - 4);
+	if (paging) {
+		prevButton->setGeometry(m + W - 330 - navW, 3, 32, headH - 6);
+		nextButton->setGeometry(m + W - 330 - navW + 36, 3, 32, headH - 6);
+	}
+	prevButton->setVisible(paging);
+	nextButton->setVisible(paging);
 	selfSettings->setGeometry(m + W - 150, 3, 150, headH - 4);
 	selfButton->setGeometry(m + W - 150 - 6 - 160, 3, 160, headH - 4);
-	area->setGeometry(m, headH + 4, W, std::max(60, height() - headH - 4 - m));
+
+	int tileW = (W - gap * (SLOTS - 1)) / SLOTS;
+	int tileH = tileW * 9 / 16 + labelH;
+	area->setGeometry(m, headH + 4, W, tileH);
 	empty->setGeometry(0, 0, area->width(), 40);
-	std::vector<QWidget *> items(tiles.begin(), tiles.end());
-	int h = 0;
-	CWLayoutTiles(area, items, 260, 120, 22, 8, true, h);
+	int fixedH = headH + 4 + tileH + m;
+	if (minimumHeight() != fixedH || maximumHeight() != fixedH)
+		setFixedHeight(fixedH);
+
+	int pages = paging ? ((int)tiles.size() + SLOTS - 1) / SLOTS : 1;
+	page = std::clamp(page, 0, pages - 1);
+	prevButton->setEnabled(page > 0);
+	nextButton->setEnabled(page < pages - 1);
+	std::vector<CWTile *> show;
+	for (int i = page * SLOTS; i < (int)tiles.size() && (int)show.size() < SLOTS; i++)
+		show.push_back(tiles[(size_t)i]);
+	for (CWTile *t : sceneTiles)
+		if ((int)show.size() < SLOTS)
+			show.push_back(t);
+	for (CWTile *t : tiles)
+		t->hide();
+	for (CWTile *t : sceneTiles)
+		t->hide();
+	for (size_t i = 0; i < show.size(); i++) {
+		show[i]->setGeometry((int)i * (tileW + gap), 0, tileW, tileH);
+		show[i]->show();
+	}
 }
 
 void CWCameraStrip::ShowCamera(obs_source_t *camera, bool goLive)
 {
 	OBSSource scene = ActiveScene();
-	if (!scene || !camera)
+	if (!camera)
 		return;
 	bool studio = obs_frontend_preview_program_mode_active();
+	bool here = false;
+	if (scene)
+		for (const CamItem &c : CameraItems(scene))
+			here = here || c.source == camera;
+	if (!here) {
+		// the camera is in another scene: get that scene ready (or live) with this camera
+		scene = SceneWithCamera(camera);
+		if (!scene)
+			return;
+		if (studio)
+			obs_frontend_set_current_preview_scene(scene);
+		else
+			obs_frontend_set_current_scene(scene);
+	}
 	for (const CamItem &c : CameraItems(scene))
 		obs_sceneitem_set_visible(c.item, c.source == camera);
 	if (studio && goLive)
