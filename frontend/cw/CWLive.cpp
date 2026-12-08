@@ -42,6 +42,7 @@
 #include <curl/curl.h>
 #include <QCoreApplication>
 #include <functional>
+#include <memory>
 #include <string>
 #include <thread>
 
@@ -75,11 +76,11 @@ int Port()
 
 struct Live {
 	QObject *root = nullptr;
-	QProcess *ff = nullptr, *cf = nullptr;
+	QProcess *ff = nullptr, *cf = nullptr, *cp = nullptr;
 	QTcpServer *web = nullptr;
 	QNetworkAccessManager *net = nullptr;
 	QTimer *beat = nullptr;
-	QString dir, url, picture, lastErr;
+	QString dir, url, picture, lastErr, enc, encName;
 	bool receiving = false, quitting = false, told = false, workerOk = false;
 	qint64 lastTold = 0;
 } L;
@@ -189,11 +190,50 @@ void ClearPieces()
 	for (const char *s : {"orig", "480", "360"})
 		QDir().mkpath(L.dir + "/" + s);
 }
+void StartCopies();
+QString Exe()
+{
+	const QString e = FindTool("ffmpeg.exe");
+	return e.isEmpty() ? FindTool("ffmpeg") : e;
+}
+/* the list phones read first: the original, plus the smaller copies once they exist */
+void WriteMaster()
+{
+	if (!L.receiving)
+		return;
+	int w = 1920, h = 1080;
+	const QStringList wh = L.picture.split('x');
+	if (wh.size() == 2 && wh[0].toInt() > 0) {
+		w = wh[0].toInt();
+		h = wh[1].toInt();
+	}
+	const int bw = h >= 2160 ? 16000000 : h >= 1440 ? 9000000 : h >= 1080 ? 5000000 : h >= 720 ? 3000000 : 1500000;
+	const bool copies = QFile::exists(L.dir + "/480/index.m3u8") && QFile::exists(L.dir + "/360/index.m3u8");
+	QString m = "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-INDEPENDENT-SEGMENTS\n";
+	m += QString("#EXT-X-STREAM-INF:BANDWIDTH=%1,RESOLUTION=%2x%3\norig/index.m3u8\n").arg(bw).arg(w).arg(h);
+	if (copies)
+		m += "#EXT-X-STREAM-INF:BANDWIDTH=1300000,RESOLUTION=854x480\n480/index.m3u8\n"
+		     "#EXT-X-STREAM-INF:BANDWIDTH=750000,RESOLUTION=640x360\n360/index.m3u8\n";
+	const QByteArray now = m.toUtf8();
+	QFile old(L.dir + "/master.m3u8");
+	if (old.open(QIODevice::ReadOnly) && old.readAll() == now)
+		return;
+	old.close();
+	QFile f(L.dir + "/master.tmp");
+	if (f.open(QIODevice::WriteOnly)) {
+		f.write(now);
+		f.close();
+		QFile::remove(L.dir + "/master.m3u8");
+		QFile::rename(L.dir + "/master.tmp", L.dir + "/master.m3u8");
+	}
+}
+
+/* ---------- part 1, the receiver: passes the original straight through, never slowed down by the copies ---------- */
 void StartReceiver()
 {
 	if (L.quitting || L.ff)
 		return;
-	const QString exe = FindTool("ffmpeg.exe").isEmpty() ? FindTool("ffmpeg") : FindTool("ffmpeg.exe");
+	const QString exe = Exe();
 	if (exe.isEmpty()) {
 		L.lastErr = "The live receiver (ffmpeg) is missing from CW Studio's folder.";
 		return;
@@ -202,18 +242,13 @@ void StartReceiver()
 	const QString host = Role() == "serve" ? "0.0.0.0" : "127.0.0.1";
 	const QString in = QString("rtmp://%1:%2/live/cw").arg(host).arg(Port());
 	QStringList a{"-hide_banner", "-nostats", "-loglevel", "info", "-listen", "1", "-i", in,
-		      // the original stays exactly as CW Studio sends it; two smaller copies are made for weak data
-		      "-filter_complex", "[0:v]split=2[a][b];[a]scale=-2:480[v1];[b]scale=-2:360[v2]",
-		      "-map", "0:v:0", "-map", "[v1]", "-map", "[v2]", "-map", "0:a:0", "-map", "0:a:0", "-map", "0:a:0",
-		      "-c:v:0", "copy",
-		      "-c:v:1", "libx264", "-preset", "veryfast", "-b:v:1", "1100k", "-maxrate:v:1", "1200k", "-bufsize:v:1", "2200k",
-		      "-c:v:2", "libx264", "-preset", "veryfast", "-b:v:2", "600k", "-maxrate:v:2", "650k", "-bufsize:v:2", "1200k",
-		      "-force_key_frames:v:1", "expr:gte(t,n_forced*2)", "-force_key_frames:v:2", "expr:gte(t,n_forced*2)",
-		      "-c:a", "copy",
-		      "-f", "hls", "-hls_time", "4", "-hls_list_size", "8",
-		      "-hls_flags", "delete_segments+independent_segments+temp_file", "-master_pl_name", "master.m3u8",
-		      "-var_stream_map", "v:0,a:0,name:orig v:1,a:1,name:480 v:2,a:2,name:360",
-		      "-hls_segment_filename", L.dir + "/%v/s%05d.ts", L.dir + "/%v/index.m3u8"};
+		      // the original, exactly as CW Studio sends it
+		      "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy", "-f", "hls", "-hls_time", "4", "-hls_list_size", "8",
+		      "-hls_flags", "delete_segments+independent_segments+temp_file",
+		      "-hls_segment_filename", L.dir + "/orig/s%05d.ts", L.dir + "/orig/index.m3u8",
+		      // a copy handed to part 2 over the computer's own network: if part 2 is slow it simply misses
+		      // some of it, and the original is not held back
+		      "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy", "-f", "mpegts", "udp://127.0.0.1:19100?pkt_size=1316"};
 	L.ff = new QProcess(L.root);
 	HideWindow(L.ff);
 	L.ff->setProcessChannelMode(QProcess::MergedChannels);
@@ -221,17 +256,20 @@ void StartReceiver()
 		if (!L.ff)
 			return;
 		const QString out = QString::fromUtf8(L.ff->readAll());
-		if (out.contains("Input #0")) {
-			L.receiving = true;
-			blog(LOG_INFO, "[CW Studio] Live: receiving the stream");
-		}
-		// the size of the picture CW Studio sends (the first video line of the input, not the copies)
+		const bool started = out.contains("Input #0") && !L.receiving;
+		// the size of the picture CW Studio sends (the first video line of the input)
 		const int in = out.indexOf("Input #0"), outAt = out.indexOf("Output #0");
 		if (in >= 0) {
 			static const QRegularExpression pic("Video: [^\\n]*?(\\d{3,5}x\\d{3,5})");
 			auto m = pic.match(out.mid(in, outAt > in ? outAt - in : -1));
 			if (m.hasMatch())
 				L.picture = m.captured(1);
+		}
+		if (started) {
+			L.receiving = true;
+			blog(LOG_INFO, "[CW Studio] Live: receiving the stream (%s)", L.picture.toUtf8().constData());
+			WriteMaster();
+			QTimer::singleShot(800, L.root, []() { StartCopies(); });
 		}
 		QTimer::singleShot(6000, L.root, []() { Tell(); });
 	});
@@ -241,6 +279,12 @@ void StartReceiver()
 		L.picture.clear();
 		L.ff->deleteLater();
 		L.ff = nullptr;
+		if (L.cp) {
+			L.cp->disconnect();
+			L.cp->kill();
+			L.cp->deleteLater();
+			L.cp = nullptr;
+		}
 		if (was) {
 			blog(LOG_INFO, "[CW Studio] Live: the stream stopped");
 			Tell(true);
@@ -249,6 +293,96 @@ void StartReceiver()
 			QTimer::singleShot(1000, L.root, []() { StartReceiver(); }); // ready for the next service
 	});
 	L.ff->start(exe, a);
+}
+
+/* ---------- part 2, the smaller copies (480p, 360p) for weak phone data ----------
+   Made by the computer's graphics chip when it has one (much lighter), otherwise by the processor
+   with the fastest setting. */
+void FindEncoder()
+{
+	const QString exe = Exe();
+	if (exe.isEmpty())
+		return;
+	struct Try {
+		const char *enc, *name;
+	};
+	static const Try tries[] = {{"h264_nvenc", "the NVIDIA graphics chip"},
+				    {"h264_qsv", "the Intel graphics chip"},
+				    {"h264_amf", "the AMD graphics chip"}};
+	auto *p = new QProcess(L.root);
+	HideWindow(p);
+	auto i = std::make_shared<int>(0);
+	auto next = std::make_shared<std::function<void()>>();
+	*next = [p, i, next, exe]() {
+		if (*i >= 3) {
+			L.enc = "libx264";
+			L.encName = "the processor";
+			p->deleteLater();
+			blog(LOG_INFO, "[CW Studio] Live: smaller copies made by the processor");
+			return;
+		}
+		p->start(exe, {"-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=854x480:r=30", "-frames:v",
+			       "20", "-c:v", tries[*i].enc, "-f", "null", "-"});
+	};
+	QObject::connect(p, &QProcess::finished, L.root, [p, i, next](int code, QProcess::ExitStatus st) {
+		if (code == 0 && st == QProcess::NormalExit) {
+			L.enc = tries[*i].enc;
+			L.encName = tries[*i].name;
+			p->deleteLater();
+			blog(LOG_INFO, "[CW Studio] Live: smaller copies made by %s", L.encName.toUtf8().constData());
+			return;
+		}
+		++*i;
+		(*next)();
+	});
+	(*next)();
+}
+void StartCopies()
+{
+	if (L.quitting || L.cp || !L.receiving)
+		return;
+	const QString exe = Exe(), enc = L.enc.isEmpty() ? "libx264" : L.enc;
+	QStringList a{"-hide_banner", "-nostats", "-loglevel", "error", "-fflags", "+genpts+discardcorrupt",
+		      "-i", "udp://127.0.0.1:19100?fifo_size=5000000&overrun_nonfatal=1&timeout=10000000",
+		      "-filter_complex", "[0:v]split=2[a][b];[a]scale=-2:480[v1];[b]scale=-2:360[v2]",
+		      "-map", "[v1]", "-map", "[v2]", "-map", "0:a:0?", "-map", "0:a:0?", "-c:v", enc};
+	if (enc == "libx264")
+		a << "-preset" << "ultrafast" << "-tune" << "zerolatency";
+	else if (enc == "h264_nvenc")
+		a << "-preset" << "p1";
+	else if (enc == "h264_amf")
+		a << "-quality" << "speed";
+	else if (enc == "h264_qsv")
+		a << "-preset" << "veryfast";
+	a << "-b:v:0" << "1100k" << "-maxrate:v:0" << "1200k" << "-bufsize:v:0" << "2200k"
+	  << "-b:v:1" << "600k" << "-maxrate:v:1" << "650k" << "-bufsize:v:1" << "1200k"
+	  << "-g" << "60" << "-pix_fmt" << "yuv420p" << "-c:a" << "copy"
+	  << "-f" << "hls" << "-hls_time" << "4" << "-hls_list_size" << "8"
+	  << "-hls_flags" << "delete_segments+independent_segments+temp_file"
+	  << "-var_stream_map" << "v:0,a:0,name:480 v:1,a:1,name:360"
+	  << "-hls_segment_filename" << L.dir + "/%v/s%05d.ts" << L.dir + "/%v/index.m3u8";
+	L.cp = new QProcess(L.root);
+	HideWindow(L.cp);
+	L.cp->setProcessChannelMode(QProcess::MergedChannels);
+	QObject::connect(L.cp, &QProcess::readyRead, L.root, []() {
+		if (L.cp)
+			L.cp->readAll();
+	});
+	QObject::connect(L.cp, &QProcess::finished, L.root, [](int, QProcess::ExitStatus) {
+		L.cp->deleteLater();
+		L.cp = nullptr;
+		// the graphics chip failed during the service: carry on with the processor
+		if (L.receiving && !L.quitting) {
+			if (L.enc != "libx264") {
+				blog(LOG_WARNING, "[CW Studio] Live: %s stopped making copies, the processor takes over",
+				     L.encName.toUtf8().constData());
+				L.enc = "libx264";
+				L.encName = "the processor";
+			}
+			QTimer::singleShot(2000, L.root, []() { StartCopies(); });
+		}
+	});
+	L.cp->start(exe, a);
 }
 
 /* ---------- a tiny web server: hands the video pieces to the tunnel ---------- */
@@ -270,7 +404,7 @@ void Serve(QTcpSocket *s, const QByteArray &req)
 	if (method != "GET" && method != "HEAD")
 		return reply(404, "text/plain", "no", "no-store");
 	if (path == "/status") {
-		QJsonObject o{{"receiving", L.receiving}, {"online", Online()}, {"picture", L.picture}, {"worker", L.workerOk}, {"problem", L.lastErr}, {"tunnel", !L.url.isEmpty()}};
+		QJsonObject o{{"receiving", L.receiving}, {"online", Online()}, {"picture", L.picture}, {"worker", L.workerOk}, {"problem", L.lastErr}, {"tunnel", !L.url.isEmpty()}, {"copies", L.cp != nullptr}, {"copiesBy", L.encName}};
 		return reply(200, "application/json", QJsonDocument(o).toJson(QJsonDocument::Compact), "no-store");
 	}
 	static const QRegularExpression ok("^/(master\\.m3u8|(orig|480|360)/(index\\.m3u8|s\\d{5}\\.ts))$");
@@ -355,14 +489,14 @@ void StartTunnel()
 void StopAll()
 {
 	L.quitting = true;
-	for (QProcess *p : {L.ff, L.cf})
+	for (QProcess *p : {L.ff, L.cf, L.cp})
 		if (p) {
 			p->disconnect();
 			p->kill();
 			p->waitForFinished(2000);
 			p->deleteLater();
 		}
-	L.ff = L.cf = nullptr;
+	L.ff = L.cf = L.cp = nullptr;
 	if (L.web) {
 		L.web->close();
 		L.web->deleteLater();
@@ -431,6 +565,9 @@ QString StatusText()
 	t << (L.receiving ? "🔴 Receiving the stream" + (L.picture.isEmpty() ? QString() : " (" + L.picture + ")")
 			  : (L.ff ? "Ready. Press Start Streaming to go live." : "Starting the receiver…"));
 	t << (L.url.isEmpty() ? "Tunnel: connecting…" : "Tunnel: " + L.url);
+	if (L.receiving)
+		t << (L.cp ? "Smaller copies (480p, 360p) made by " + (L.encName.isEmpty() ? QString("the processor") : L.encName) + "."
+			   : "Starting the smaller copies…");
 	if (Get("Worker").isEmpty() || Get("Key").isEmpty())
 		t << "⚠️ Add the CW Studios worker address and live key so the app knows when you are live.";
 	else
@@ -536,6 +673,10 @@ void CWLiveInit()
 	L.beat = new QTimer(L.root);
 	QObject::connect(L.beat, &QTimer::timeout, L.root, []() { Tell(); });
 	L.beat->start(20000);
+	auto *mw = new QTimer(L.root);
+	QObject::connect(mw, &QTimer::timeout, L.root, []() { WriteMaster(); });
+	mw->start(2000);
+	FindEncoder();
 	QAction *act = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction("CW Studios Live…"));
 	QObject::connect(act, &QAction::triggered, L.root, []() { OpenDialog(); });
 	obs_frontend_add_event_callback(FrontendEvent, nullptr);

@@ -110,14 +110,16 @@ st0 = web('/status'); note('"tunnel":true' in st0, 'live: the free Cloudflare tu
 note('not the same' in st0, 'live: secure connection to the CW Studios worker works (it answered: wrong test key)', st0)
 ss = req('GetStreamServiceSettings')[1]; note('127.0.0.1' in json.dumps(ss), 'live: Start Streaming points at CW Studio\'s own receiver', ss)
 note(not web('/status').startswith('ERR'), 'live: the small web server answers', web('/status'))
-check('live: start streaming', 'StartStream'); time.sleep(30)
+check('live: start streaming', 'StartStream'); time.sleep(40)
 check('live: streaming is running', 'GetStreamStatus', want=lambda d: d.get('outputActive'))
 st = web('/status'); note('"receiving":true' in st, 'live: the receiver gets the stream', st)
+note('"copies":true' in st, 'live: smaller copies are made (separately from the original)', st)
 m = web('/master.m3u8'); note(m.count('EXT-X-STREAM-INF') == 3, 'live: original + 480p + 360p offered', m[:400])
 for q in ('orig', '480', '360'):
     pl = web('/' + q + '/index.m3u8'); seg = [x for x in pl.splitlines() if x.endswith('.ts')]
     note(len(seg) > 0 and not web('/' + q + '/' + seg[-1]).startswith('ERR'), 'live: %s pieces are served' % q, pl[-200:])
 note(web('/../secret.txt').startswith('ERR'), 'live: only the video pieces can be fetched')
+ss2 = req('GetStreamStatus')[1]; note(ss2.get('outputSkippedFrames', 0) <= max(30, ss2.get('outputTotalFrames', 1) * 0.02), 'live: the stream is not held back (dropped frames %s of %s)' % (ss2.get('outputSkippedFrames'), ss2.get('outputTotalFrames')), ss2)
 check('live: stop streaming', 'StopStream'); time.sleep(6)
 st = web('/status'); note('"receiving":false' in st, 'live: shows the stream ended', st)
 check('still running after live', 'GetVersion')
