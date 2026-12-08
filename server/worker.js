@@ -190,11 +190,12 @@ async function pt(env, path, opts = {}) {
    copies, so the church computer uploads each piece about once, however many people watch. */
 const liveDoc = env => `projects/${project(env)}/databases/(default)/documents/tv_private/livein`;
 let liveState = null;
+const isCut = p => !!(p && (p.cut === true || p.cut === 'true'));
 async function cwLive(env) {
-  if (liveState && liveState.read > Date.now() - 8000) return liveState;
-  const d = await getDoc(env, 'tv_private/livein');
-  const at = d && d.at ? Date.parse(d.at) : 0;
-  liveState = { read: Date.now(), url: (d && d.url) || '', on: !!(d && Number(d.on) === 1 && at > Date.now() - 70000 && d.url), picture: (d && d.picture) || '' };
+  if (liveState && liveState.read > Date.now() - 2000) return liveState; // the media team's "cut" works within about 2 seconds
+  const [d, p] = await Promise.all([getDoc(env, 'tv_private/livein'), getDoc(env, 'tv_settings/live')]);
+  const at = d && d.at ? Date.parse(d.at) : 0, cut = isCut(p);
+  liveState = { read: Date.now(), url: (d && d.url) || '', cut, on: !cut && !!(d && Number(d.on) === 1 && at > Date.now() - 70000 && d.url), picture: (d && d.picture) || '' };
   return liveState;
 }
 const sameKey = (a, b) => { a = String(a || ''); b = String(b || ''); if (!a || a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
@@ -205,7 +206,15 @@ async function liveIn(req, env) {
   const url = String(b.url || '').replace(/\/+$/, '');
   if (url && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(url)) return json({ ok: false, error: 'bad address' }, 400);
   const on = b.on && url ? 1 : 0;
+  const before = await getDoc(env, 'tv_private/livein'), was = before ? Number(before.on) === 1 : false;
   await patch(env, liveDoc(env), { url, on, at: new Date(), picture: String(b.picture || '').slice(0, 20) });
+  if (on !== (was ? 1 : 0)) { // phones listen to this record, so they start and stop at once
+    const pub = `projects/${project(env)}/databases/(default)/documents/tv_settings/live`;
+    const p = await getDoc(env, 'tv_settings/live');
+    await patch(env, pub, { on, onAt: new Date() });
+    // a new service after a cut: live is allowed again by itself
+    if (on && isCut(p)) await fetch('https://firestore.googleapis.com/v1/' + pub + '?updateMask.fieldPaths=cut', { method: 'PATCH', headers: { authorization: 'Bearer ' + await accessToken(env), 'content-type': 'application/json' }, body: JSON.stringify({ fields: { cut: { booleanValue: false } } }) });
+  }
   liveState = null; return json({ ok: true, on: !!on });
 }
 async function hmacHex(env, msg) {
@@ -218,7 +227,7 @@ async function liveHls(req, env, ctx, url) {
   const m = url.pathname.match(/^\/tv\/hls\/([0-9]+\.[0-9a-f]{32})\/(master\.m3u8|(?:orig|480|360)\/(?:index\.m3u8|s\d{5}\.ts))$/);
   const H = { 'access-control-allow-origin': '*' };
   if (!m || !env.CW_LIVE_KEY || !(await hlsOk(env, m[1]))) return new Response('not allowed', { status: 403, headers: H });
-  const st = await cwLive(env); if (!st.url) return new Response('not live', { status: 404, headers: H });
+  const st = await cwLive(env); if (!st.url || st.cut) return new Response(st.cut ? 'cut' : 'not live', { status: st.cut ? 410 : 404, headers: { ...H, 'cache-control': 'no-store' } });
   const piece = m[2], list = piece.endsWith('.m3u8');
   const key = new Request('https://cw-live.cache/' + encodeURIComponent(st.url) + '/' + piece), cache = caches.default;
   let r = await cache.match(key);
