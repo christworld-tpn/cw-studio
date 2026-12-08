@@ -1,0 +1,166 @@
+{
+ "name": "CW Check",
+ "current_scene": "Pulpit",
+ "current_program_scene": "Wide",
+ "scene_order": [
+  {
+   "name": "Pulpit"
+  },
+  {
+   "name": "Wide"
+  },
+  {
+   "name": "Altar"
+  }
+ ],
+ "sources": [
+  {
+   "id": "ffmpeg_source",
+   "versioned_id": "ffmpeg_source",
+   "name": "PULPIT CAM",
+   "settings": {
+    "is_local_file": true,
+    "local_file": "__FILE__",
+    "looping": true,
+    "restart_on_activate": false
+   },
+   "enabled": true,
+   "muted": false,
+   "volume": 1.0
+  },
+  {
+   "id": "ffmpeg_source",
+   "versioned_id": "ffmpeg_source",
+   "name": "CONGREGATION CAM",
+   "settings": {
+    "is_local_file": true,
+    "local_file": "__FILE__",
+    "looping": true,
+    "restart_on_activate": false
+   },
+   "enabled": true,
+   "muted": false,
+   "volume": 1.0
+  },
+  {
+   "id": "scene",
+   "versioned_id": "scene",
+   "name": "Pulpit",
+   "settings": {
+    "id_counter": 1,
+    "items": [
+     {
+      "name": "PULPIT CAM",
+      "visible": true,
+      "locked": false,
+      "id": 1,
+      "pos": {
+       "x": 0,
+       "y": 0
+      },
+      "rot": 0.0,
+      "scale": {
+       "x": 1,
+       "y": 1
+      },
+      "align": 5,
+      "bounds_type": 2,
+      "bounds_align": 0,
+      "bounds": {
+       "x": 1920.0,
+       "y": 1080.0
+      },
+      "crop_left": 0,
+      "crop_top": 0,
+      "crop_right": 0,
+      "crop_bottom": 0
+     }
+    ],
+    "custom_size": false
+   },
+   "enabled": true
+  },
+  {
+   "id": "scene",
+   "versioned_id": "scene",
+   "name": "Wide",
+   "settings": {
+    "id_counter": 1,
+    "items": [
+     {
+      "name": "CONGREGATION CAM",
+      "visible": true,
+      "locked": false,
+      "id": 1,
+      "pos": {
+       "x": 0,
+       "y": 0
+      },
+      "rot": 0.0,
+      "scale": {
+       "x": 1,
+       "y": 1
+      },
+      "align": 5,
+      "bounds_type": 2,
+      "bounds_align": 0,
+      "bounds": {
+       "x": 1920.0,
+       "y": 1080.0
+      },
+      "crop_left": 0,
+      "crop_top": 0,
+      "crop_right": 0,
+      "crop_bottom": 0
+     }
+    ],
+    "custom_size": false
+   },
+   "enabled": true
+  },
+  {
+   "id": "scene",
+   "versioned_id": "scene",
+   "name": "Altar",
+   "settings": {
+    "id_counter": 1,
+    "items": [
+     {
+      "name": "PULPIT CAM",
+      "visible": true,
+      "locked": false,
+      "id": 1,
+      "pos": {
+       "x": 0,
+       "y": 0
+      },
+      "rot": 0.0,
+      "scale": {
+       "x": 1,
+       "y": 1
+      },
+      "align": 5,
+      "bounds_type": 2,
+      "bounds_align": 0,
+      "bounds": {
+       "x": 1920.0,
+       "y": 1080.0
+      },
+      "crop_left": 0,
+      "crop_top": 0,
+      "crop_right": 0,
+      "crop_bottom": 0
+     }
+    ],
+    "custom_size": false
+   },
+   "enabled": true
+  }
+ ],
+ "groups": [],
+ "transitions": [],
+ "current_transition": "Fade",
+ "transition_duration": 300,
+ "quick_transitions": [],
+ "modules": {}
+}

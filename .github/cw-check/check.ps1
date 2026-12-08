@@ -5,7 +5,13 @@ $check = Join-Path $env:GITHUB_WORKSPACE "check-out"
 New-Item -ItemType Directory -Force -Path $check | Out-Null
 $cfg = Join-Path $src "config\cw-studio"
 New-Item -ItemType Directory -Force -Path $cfg | Out-Null
-Set-Content -Path (Join-Path $cfg "user.ini") -Value "[General]`r`nFirstRun=true`r`n"
+Set-Content -Path (Join-Path $cfg "user.ini") -Value "[General]`r`nFirstRun=true`r`n[Basic]`r`nSceneCollection=CW Check`r`nSceneCollectionFile=cw_check`r`nProfile=CW Check`r`nProfileDir=cw_check`r`n"
+# a test scene collection: two "cameras" (a looping test video with sound) in three scenes
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$scenes = Join-Path $cfg "basic\scenes"
+New-Item -ItemType Directory -Force -Path $scenes | Out-Null
+$video = (Join-Path $here "test.mp4").Replace("\", "/")
+[IO.File]::WriteAllText((Join-Path $scenes "cw_check.json"), ([IO.File]::ReadAllText((Join-Path $here "collection.json")).Replace("__FILE__", $video)), (New-Object System.Text.UTF8Encoding $false))
 Add-Type -ReferencedAssemblies System.Drawing,System.Windows.Forms -Language CSharp -TypeDefinition @"
 using System; using System.Runtime.InteropServices; using System.Drawing; using System.Windows.Forms;
 public static class CWShot {
@@ -19,7 +25,7 @@ public static class CWShot {
   public static void Shot(string path) { var b = Screen.PrimaryScreen.Bounds; using (var bmp = new Bitmap(b.Width, b.Height)) { using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(b.Location, Point.Empty, b.Size); bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png); } }
 }
 "@
-Write-Host "Screen size change: $([CWShot]::Res(1600, 900))"
+Write-Host "Screen size change: $([CWShot]::Res(1920, 1080))"
 $exe = Join-Path $src "bin\64bit\obs64.exe"
 $p = Start-Process -FilePath $exe -ArgumentList "--portable","--multi","--disable-updater","--disable-shutdown-check" -WorkingDirectory (Split-Path $exe) -PassThru
 Start-Sleep -Seconds 30
