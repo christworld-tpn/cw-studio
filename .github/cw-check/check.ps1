@@ -5,7 +5,7 @@ $check = Join-Path $env:GITHUB_WORKSPACE "check-out"
 New-Item -ItemType Directory -Force -Path $check | Out-Null
 $cfg = Join-Path $src "config\cw-studio"
 New-Item -ItemType Directory -Force -Path $cfg | Out-Null
-Set-Content -Path (Join-Path $cfg "user.ini") -Value "[General]`r`nFirstRun=true`r`n[Basic]`r`nSceneCollection=CW Check`r`nSceneCollectionFile=cw_check`r`nProfile=CW Check`r`nProfileDir=cw_check`r`n"
+Set-Content -Path (Join-Path $cfg "user.ini") -Value "[General]`r`nFirstRun=true`r`n[Basic]`r`nSceneCollection=CW Check`r`nSceneCollectionFile=cw_check`r`nProfile=CW Check`r`nProfileDir=cw_check`r`n[CWLive]`r`nWorker=https://tpn-reminders.thepriestnation-inc.workers.dev`r`nKey=cw-check-wrong-key`r`n"
 # a test scene collection: two "cameras" (a looping test video with sound) in three scenes
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $scenes = Join-Path $cfg "basic\scenes"

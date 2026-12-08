@@ -270,7 +270,7 @@ void Serve(QTcpSocket *s, const QByteArray &req)
 	if (method != "GET" && method != "HEAD")
 		return reply(404, "text/plain", "no", "no-store");
 	if (path == "/status") {
-		QJsonObject o{{"receiving", L.receiving}, {"online", Online()}, {"picture", L.picture}};
+		QJsonObject o{{"receiving", L.receiving}, {"online", Online()}, {"picture", L.picture}, {"worker", L.workerOk}, {"problem", L.lastErr}, {"tunnel", !L.url.isEmpty()}};
 		return reply(200, "application/json", QJsonDocument(o).toJson(QJsonDocument::Compact), "no-store");
 	}
 	static const QRegularExpression ok("^/(master\\.m3u8|(orig|480|360)/(index\\.m3u8|s\\d{5}\\.ts))$");

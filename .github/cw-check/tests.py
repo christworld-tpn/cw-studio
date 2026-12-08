@@ -4,6 +4,12 @@ import base64, hashlib, json, os, sys, time, uuid
 import websocket
 
 OUT = sys.argv[1]
+sys.stderr = sys.stdout  # show full errors in the log
+import traceback
+def _hook(t, v, tb):
+    results.append('FAIL  test script stopped: ' + ''.join(traceback.format_exception(t, v, tb))[-1500:]); print(results[-1], flush=True)
+    open(os.path.join(OUT, 'results.txt'), 'w').write('\n'.join(results))
+sys.excepthook = _hook
 PW = 'cwcheck1234'
 results = []
 def note(ok, name, detail=''):
@@ -100,6 +106,8 @@ import urllib.request
 def web(path):
     try: return urllib.request.urlopen('http://127.0.0.1:18990' + path, timeout=5).read().decode('utf-8', 'replace')
     except Exception as e: return 'ERR ' + str(e)
+st0 = web('/status'); note('"tunnel":true' in st0, 'live: the free Cloudflare tunnel connected', st0)
+note('not the same' in st0, 'live: secure connection to the CW Studios worker works (it answered: wrong test key)', st0)
 ss = req('GetStreamServiceSettings')[1]; note('127.0.0.1' in json.dumps(ss), 'live: Start Streaming points at CW Studio\'s own receiver', ss)
 note(not web('/status').startswith('ERR'), 'live: the small web server answers', web('/status'))
 check('live: start streaming', 'StartStream'); time.sleep(30)
