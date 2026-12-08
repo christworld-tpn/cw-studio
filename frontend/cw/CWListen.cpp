@@ -35,6 +35,7 @@ struct VoskApi {
 	VoskModel *(*model_new)(const char *) = nullptr;
 	void (*model_free)(VoskModel *) = nullptr;
 	VoskRecognizer *(*rec_new)(VoskModel *, float) = nullptr;
+	VoskRecognizer *(*rec_new_grm)(VoskModel *, float, const char *) = nullptr;
 	void (*rec_free)(VoskRecognizer *) = nullptr;
 	int (*accept_s)(VoskRecognizer *, const short *, int) = nullptr;
 	const char *(*result)(VoskRecognizer *) = nullptr;
@@ -98,6 +99,7 @@ bool LoadEngine(std::string &err)
 	V.model_free = (void (*)(VoskModel *))get("vosk_model_free");
 	V.rec_new = (VoskRecognizer * (*)(VoskModel *, float)) get("vosk_recognizer_new");
 	V.rec_free = (void (*)(VoskRecognizer *))get("vosk_recognizer_free");
+	V.rec_new_grm = (VoskRecognizer * (*)(VoskModel *, float, const char *)) get("vosk_recognizer_new_grm");
 	V.accept_s = (int (*)(VoskRecognizer *, const short *, int))get("vosk_recognizer_accept_waveform_s");
 	V.result = (const char *(*)(VoskRecognizer *))get("vosk_recognizer_result");
 	V.partial = (const char *(*)(VoskRecognizer *))get("vosk_recognizer_partial_result");
@@ -187,13 +189,40 @@ void AudioCallback(void *, obs_source_t *, const struct audio_data *audio, bool)
 		L.pending.erase(L.pending.begin(), L.pending.end() - SR * 30);
 }
 
-void SendText(const std::string &t, bool final)
+/* A second listener that only knows Bible book names, numbers, "chapter" and "verse". It cannot mishear
+   "verse five" as "as five", so references come through clearly. (Quotes still use the first listener.) */
+VoskRecognizer *refRec = nullptr;
+std::string RefGrammar()
+{
+	static const char *words[] = {
+		"genesis", "exodus", "leviticus", "numbers", "deuteronomy", "joshua", "judges", "ruth", "samuel", "kings",
+		"chronicles", "ezra", "nehemiah", "esther", "job", "psalm", "psalms", "proverbs", "ecclesiastes", "song",
+		"songs", "of", "solomon", "isaiah", "jeremiah", "lamentations", "ezekiel", "daniel", "hosea", "joel", "amos",
+		"obadiah", "jonah", "micah", "nahum", "habakkuk", "zephaniah", "haggai", "zechariah", "malachi", "matthew",
+		"mark", "luke", "john", "acts", "romans", "corinthians", "galatians", "ephesians", "philippians",
+		"colossians", "thessalonians", "timothy", "titus", "philemon", "hebrews", "james", "peter", "jude",
+		"revelation", "revelations", "first", "second", "third", "one", "two", "three", "four", "five", "six",
+		"seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+		"seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
+		"ninety", "hundred", "and", "chapter", "chapters", "verse", "verses", "to", "through", "book", "the"};
+	std::string g = "[";
+	for (const char *w : words) {
+		g += "\"";
+		g += w;
+		g += "\", ";
+	}
+	g += "\"[unk]\"]";
+	return g;
+}
+
+void SendText(const std::string &t, bool final, bool ref = false)
 {
 	if (t.empty())
 		return;
 	OBSDataAutoRelease d = obs_data_create();
 	obs_data_set_string(d, "text", t.c_str());
 	obs_data_set_bool(d, "final", final);
+	obs_data_set_bool(d, "ref", ref);
 	Emit("transcript", d);
 }
 
@@ -222,6 +251,10 @@ void Work()
 		if (L.rec) {
 			V.rec_free(L.rec);
 			L.rec = nullptr;
+		}
+		if (refRec) {
+			V.rec_free(refRec);
+			refRec = nullptr;
 		}
 		std::lock_guard<std::mutex> lock(L.m);
 		L.pending.clear();
@@ -297,6 +330,10 @@ void Work()
 				EmitState("error", "The listening engine could not start.");
 				continue;
 			}
+			if (V.rec_new_grm && !refRec) {
+				refRec = V.rec_new_grm(L.model, (float)SR, RefGrammar().c_str());
+				blog(LOG_INFO, "[CW Studio] Reference listener %s", refRec ? "ready" : "not available");
+			}
 			OBSSourceAutoRelease s = obs_get_source_by_name(src.c_str());
 			if (!s) {
 				EmitState("error", "That microphone was not found.");
@@ -345,6 +382,23 @@ void Work()
 		}
 		buf.clear();
 
+		if (refRec) {
+			static std::string lastRefPartial;
+			if (V.accept_s(refRec, pcm.data(), (int)pcm.size())) {
+				std::string t = JsonText(V.result(refRec), "text");
+				if (!t.empty() && t != "[unk]") {
+					blog(LOG_INFO, "[CW Studio] Heard reference words: %s", t.c_str());
+					SendText(t, true, true);
+				}
+				lastRefPartial.clear();
+			} else {
+				std::string p = JsonText(V.partial(refRec), "partial");
+				if (!p.empty() && p != lastRefPartial) {
+					lastRefPartial = p;
+					SendText(p, false, true);
+				}
+			}
+		}
 		if (V.accept_s(L.rec, pcm.data(), (int)pcm.size())) {
 			// a pause: the sentence is complete
 			std::string t = JsonText(V.result(L.rec), "text");

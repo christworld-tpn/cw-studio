@@ -2224,6 +2224,9 @@ void OBSBasic::CWArrangeLayout()
 			QFrame *box = makeBox("cwBox_mixer", ui->mixerDock->windowTitle());
 			auto *mixer = new AudioMixer(box);
 			box->layout()->addWidget(mixer);
+			// show the standing meters straight away (without this the empty page shows until a click)
+			mixer->setMixerLayoutVertical(
+				config_get_bool(App()->GetUserConfig(), "BasicWindow", "VerticalVolumeControl"));
 			box->setContextMenuPolicy(Qt::CustomContextMenu);
 			connect(box, &QWidget::customContextMenuRequested, mixer, &AudioMixer::showMixerContextMenu);
 			if (rl)

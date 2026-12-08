@@ -50,7 +50,7 @@
       if (m.style) style = m.style;
       now[layer] = m.data; draw();
       clearTimeout(hideT[layer]);
-      const s = layer === 'verse' ? +(style.autoHide || 0) : +(m.secs || 0);
+      const s = +(m.secs || 0) || (layer === 'verse' ? +(style.autoHide || 0) : 0);
       if (s > 0) hideT[layer] = setTimeout(() => { now[layer] = null; draw(); }, s * 1000);
     }
     else if (m.type === 'hide') { now[layer] = null; clearTimeout(hideT[layer]); draw(); }

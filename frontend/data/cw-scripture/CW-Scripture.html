@@ -410,6 +410,8 @@
     <label class="chk"><input type="checkbox" id="follow"> When "verse 17" is said on its own, use the same chapter</label>
     <label class="chk"><input type="checkbox" id="quotes"> Catch scriptures that are read or quoted, even without saying where they are</label>
     <label class="chk"><input type="checkbox" id="one"> Only one lower third on screen at a time (showing one hides the others)</label>
+    <label>Every lower third hides by itself after (seconds, 0 = stays until you hide it)</label><input type="number" id="hideAll" min="0" max="600" style="width:110px">
+    <div class="hint">One setting for scripture, names, sermon titles and social media (lyrics follow the song). Names and titles set to appear "By itself every … min" use their own "for … sec".</div>
   </div>
   <div class="card" id="linkCard">
     <h2>Link</h2>
@@ -463,7 +465,7 @@ async function syncStore() {
 function adopt(k, v) {
   if (k === 'cwStyle') { style = Object.assign({}, CW.DEFAULT_STYLE, v); syncLook(); drawPreview(); sendStyle(); }
   else if (k === 'cwCfg') { const keep = { port: cfg.port, pass: cfg.pass }; Object.assign(cfg, v, inStudio ? keep : {}); drawMode(); drawCount(); if (!VERSIONS[cfg.version]) cfg.version = 'KJV'; $('#version').value = cfg.version; showVer();
-    $('#one').checked = cfg.one !== false; lookFor = cfg.lookFor || 'verse'; syncLook();
+    $('#one').checked = cfg.one !== false; if ($('#hideAll')) $('#hideAll').value = +cfg.hideAll || 0; lookFor = cfg.lookFor || 'verse'; syncLook();
     const r = cfg.lastRef; if (r) setRef(r.book, r.chapter, r.verse, r.count || cfg.count).then(drawCount);
     const tb = document.querySelector('#tabs button[data-t="' + (cfg.tab || 'scripture') + '"]'); if (tb && !LOOKMODE) tb.click();
     if (cfg.songId && songs.length) { const sg = songs.find(x => x.id === cfg.songId); if (sg) openSong(sg); } }
@@ -520,7 +522,22 @@ link.onEvent = m => {
 };
 if (bc) bc.onmessage = e => { if (e.data && e.data.type === 'hello') resend(); };
 function resend() { send({ type: 'style', style }); ['verse', 'name', 'social', 'lyrics', 'sermon'].forEach(l => { if (onAir[l]) send({ type: 'show', layer: l, data: onAir[l], style }); }); }
-function send(m) { link.send(m); if (bc) bc.postMessage(m); try { localStorage.setItem('cwMsg', JSON.stringify(Object.assign({ t: Date.now() + Math.random() }, m))); } catch (e) {} }
+const layerHideT = {};
+function layerGone(l) {
+  if (l === 'verse') { onAir.verse = null; drawPreview(); }
+  else if (l === 'name') { clearTimeout(nameHideT); nameGone(); }
+  else if (l === 'social') { clearTimeout(socHideT); socGone(); }
+  else if (l === 'sermon') { clearTimeout(smHideT); smGone(); }
+}
+function send(m) {
+  // one setting: every lower third (not lyrics) hides by itself after the set time, and the panel knows it went
+  if (m && m.type === 'show' && !LOOKMODE && m.layer !== 'lyrics') {
+    const secs = +m.secs || +cfg.hideAll || (m.layer === 'verse' ? +style.autoHide || 0 : 0);
+    clearTimeout(layerHideT[m.layer]);
+    if (secs > 0) { m = Object.assign({}, m, { secs }); const l = m.layer, d = m.data; layerHideT[l] = setTimeout(() => { if (onAir[l] === d || (l === 'name' && onAir.name)) layerGone(l); }, secs * 1000 + 300); }
+  }
+  if (m && m.type === 'hide') clearTimeout(layerHideT[m.layer]);
+  link.send(m); if (bc) bc.postMessage(m); try { localStorage.setItem('cwMsg', JSON.stringify(Object.assign({ t: Date.now() + Math.random() }, m))); } catch (e) {} }
 let styleT = 0; function sendStyle() { clearTimeout(styleT); styleT = setTimeout(() => send({ type: 'style', style, from: LOOKMODE ? 'editor' : 'panel' }), 120); }
 
 /* ---------------- what is loaded / on screen ---------------- */
@@ -1008,7 +1025,7 @@ function findQuote(text) {
    "dennis is five" for "Genesis five". These are put right before looking for scriptures. */
 const NUMW = new Set('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred first second third fourth fifth sixth seventh eighth ninth tenth'.split(' '));
 const isNum = w => !!w && (/^\d+$/.test(w) || NUMW.has(w));
-const VERSELIKE = new Set("reverse reverses versus verses verse's birth burst worse purse nurse there's theres theirs there their weighs ways as verge vers versa".split(' '));
+const VERSELIKE = new Set("reverse reverses versus verses verse's birth burst worse purse nurse there's theres theirs there their weighs ways as verge vers versa vez diverse says say".split(' '));
 const SKEL = w => w.toLowerCase().replace(/[^a-z]/g, '').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/g(?=[eiy])/g, 'j').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/x/g, 'ks')
   .replace(/^[aeiouy]+/, m => 'a').replace(/(?!^)[aeiouyhw]/g, '').replace(/(.)\1+/g, '$1');
 const BOOK_SKEL = []; CW.BOOKS.forEach((b, i) => { if (!/^\d/.test(b)) BOOK_SKEL.push([SKEL(b), b]); });
@@ -1038,6 +1055,16 @@ function fixHeard(t) {
     else if (VERSELIKE.has(w[i]) && isNum(w[i + 1]) && w[i - 1] === 'chapter') w[i] = 'verse';
   }
   return w.join(' ');
+}
+// words from the reference-only listener (it only knows book names, numbers, "chapter" and "verse")
+let refQuickT = 0;
+function heardRefWords(t, final) {
+  t = fixHeard(String(t || '').replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim()); if (!t) return;
+  const refs = CW.findRefs(t, ctx, { follow: cfg.follow }).filter(r => r.strong || !r.verse);
+  clearTimeout(refQuickT);
+  if (final) { refs.forEach(heardRef); return; }
+  const last = refs[refs.length - 1];
+  if (last && last.strong && last.verse) refQuickT = setTimeout(() => heardRef(last), 500);
 }
 function heardFinal(t) {
   clearTimeout(quickT);
@@ -1081,7 +1108,7 @@ async function loadMics() {
 link.onObsEvent = (type, d) => {
   if (type !== 'VendorEvent' || !d || d.vendorName !== VENDOR) return;
   const ev = d.eventType, x = d.eventData || {};
-  if (ev === 'transcript') { if (x.final) heardFinal(x.text); else heardInterim(x.text); }
+  if (ev === 'transcript') { if (x.ref) heardRefWords(x.text, x.final); else if (x.final) heardFinal(x.text); else heardInterim(x.text); }
   else if (ev === 'level') $('#lvlBar').style.width = Math.round((x.level || 0) * 100) + '%';
   else if (ev === 'listen_state') {
     if (x.state === 'loading') micMsg(x.message || 'Starting…', 'info');
@@ -1516,6 +1543,7 @@ $('#lang').value = cfg.lang; $('#lang').onchange = () => { cfg.lang = $('#lang')
 $('#repeat').value = cfg.repeat; $('#repeat').onchange = () => { cfg.repeat = Math.max(5, +$('#repeat').value || 45); saveCfg(); };
 $('#quotes').checked = cfg.quotes !== false; $('#quotes').onchange = () => { cfg.quotes = $('#quotes').checked; saveCfg(); if (cfg.quotes) quoteIndex(); };
 $('#one').checked = cfg.one !== false; $('#one').onchange = () => { cfg.one = $('#one').checked; saveCfg(); };
+$('#hideAll').value = +cfg.hideAll || 0; $('#hideAll').oninput = () => { cfg.hideAll = Math.max(0, Math.min(600, +$('#hideAll').value || 0)); saveCfg(); };
 $('#follow').checked = cfg.follow; $('#follow').onchange = () => { cfg.follow = $('#follow').checked; saveCfg(); };
 $('#linkCard').style.display = inStudio ? 'none' : '';
 $('#port').value = cfg.port; $('#pass').value = cfg.pass;

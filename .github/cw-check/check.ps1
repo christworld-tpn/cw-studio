@@ -11,6 +11,10 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $scenes = Join-Path $cfg "basic\scenes"
 New-Item -ItemType Directory -Force -Path $scenes | Out-Null
 $video = (Join-Path $here "test.mp4").Replace("\", "/")
+# the built-in link, with a known password for the tests
+$wsdir = Join-Path $cfg "plugin_config\obs-websocket"
+New-Item -ItemType Directory -Force -Path $wsdir | Out-Null
+[IO.File]::WriteAllText((Join-Path $wsdir "config.json"), '{"alerts_enabled":false,"auth_required":true,"first_load":false,"server_enabled":true,"server_password":"cwcheck1234","server_port":4466}', (New-Object System.Text.UTF8Encoding $false))
 [IO.File]::WriteAllText((Join-Path $scenes "cw_check.json"), ([IO.File]::ReadAllText((Join-Path $here "collection.json")).Replace("__FILE__", $video)), (New-Object System.Text.UTF8Encoding $false))
 Add-Type -ReferencedAssemblies System.Drawing,System.Windows.Forms -Language CSharp -TypeDefinition @"
 using System; using System.Runtime.InteropServices; using System.Drawing; using System.Windows.Forms;
@@ -33,8 +37,15 @@ $p.Refresh()
 if ($p.MainWindowHandle -ne [IntPtr]::Zero) { [CWShot]::ShowWindow($p.MainWindowHandle, 3) | Out-Null; [CWShot]::SetForegroundWindow($p.MainWindowHandle) | Out-Null }
 Start-Sleep -Seconds 12
 [CWShot]::Shot((Join-Path $check "cw-studio-1.png"))
-Start-Sleep -Seconds 15
+# the tests of everything a service uses
+python -m pip install --quiet websocket-client 2>&1 | Out-Null
+python (Join-Path $here "tests.py") $check 2>&1 | ForEach-Object { Write-Host $_ }
+Start-Sleep -Seconds 3
+$p.Refresh()
+if ($p.HasExited) { Write-Host "CW Studio closed during the tests (exit $($p.ExitCode))"; Add-Content (Join-Path $check "results.txt") "FAIL  CW Studio closed during the tests" }
 [CWShot]::Shot((Join-Path $check "cw-studio-2.png"))
+$crashes = Join-Path $src "config\cw-studio\crashes"
+if (Test-Path $crashes) { Copy-Item "$crashes\*" $check -ErrorAction SilentlyContinue }
 if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
 Start-Sleep -Seconds 2
 Copy-Item -Path (Join-Path $src "config\cw-studio\logs\*") -Destination $check -ErrorAction SilentlyContinue

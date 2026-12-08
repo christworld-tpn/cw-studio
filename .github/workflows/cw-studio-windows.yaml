@@ -91,27 +91,6 @@ jobs:
           Pop-Location
           if ($code -ne 0) { throw "Installer build failed" }
 
-      # Opens the finished CW Studio on this Windows machine and takes pictures of the window,
-      # so the layout can be checked before anyone installs it. (A failure here never stops the build.)
-      # Opens the finished CW Studio on this Windows machine and takes pictures of the window,
-      # so the layout can be checked before anyone installs it. (A failure here never stops the build.)
-      - name: Look at CW Studio on Windows
-        continue-on-error: true
-        timeout-minutes: 6
-        shell: powershell
-        run: |
-          & "$env:GITHUB_WORKSPACE\.github\cw-check\check.ps1" -stage (Join-Path $env:GITHUB_WORKSPACE "stage")
-
-      - name: Upload the pictures of CW Studio
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: CW-Studio-Check
-          path: ${{ github.workspace }}/check-out
-          retention-days: 7
-          if-no-files-found: ignore
-
       - name: Upload the installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
