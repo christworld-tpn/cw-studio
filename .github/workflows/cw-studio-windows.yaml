@@ -55,6 +55,20 @@ jobs:
           Get-ChildItem $dir -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
           if (!(Test-Path "$dir/libvosk.dll") -or !(Test-Path "$dir/model/conf/model.conf")) { throw "listening engine files missing" }
 
+      # Live to CW Studios: the receiver (FFmpeg, GPL, like OBS itself) and the free Cloudflare tunnel (cloudflared, Apache 2.0)
+      - name: Get the live receiver and tunnel
+        shell: pwsh
+        run: |
+          $dir = "frontend/data/cw-live"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" -OutFile ff.zip
+          Expand-Archive ff.zip -DestinationPath ff-tmp -Force
+          Copy-Item (Get-ChildItem ff-tmp -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName "$dir/ffmpeg.exe"
+          Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile "$dir/cloudflared.exe"
+          Get-ChildItem $dir | Select-Object Name, Length | Format-Table -AutoSize
+          & "$dir/ffmpeg.exe" -hide_banner -version | Select-Object -First 1
+          if (!(Test-Path "$dir/ffmpeg.exe") -or !(Test-Path "$dir/cloudflared.exe")) { throw "live tools missing" }
+
       - name: Build CW Studio
         uses: ./.github/actions/build-obs
         with:

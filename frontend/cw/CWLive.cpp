@@ -1,0 +1,501 @@
+#include "CWLive.hpp"
+
+#include <obs.hpp>
+#include <obs-frontend-api.h>
+#include <util/config-file.h>
+#include <util/platform.h>
+#include <utility/platform.hpp>
+
+#include <QAction>
+#include <QComboBox>
+#include <QDateTime>
+#include <QDesktopServices>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFormLayout>
+#include <QHostAddress>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QNetworkAccessManager>
+#include <QNetworkInterface>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPointer>
+#include <QProcess>
+#include <QRegularExpression>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QTimer>
+#include <QUrl>
+#include <QVBoxLayout>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+
+#include <string>
+
+namespace {
+
+const char *SEC = "CWLive";
+const quint16 WEB_PORT = 18990; // the tiny web server that hands out the video pieces (this computer only)
+
+/* settings (kept with CW Studio's own settings) */
+config_t *Cfg() { return obs_frontend_get_user_config(); }
+QString Get(const char *name, const char *def = "")
+{
+	const char *v = Cfg() ? config_get_string(Cfg(), SEC, name) : nullptr;
+	return QString::fromUtf8(v && *v ? v : def);
+}
+void Set(const char *name, const QString &v)
+{
+	if (!Cfg())
+		return;
+	config_set_string(Cfg(), SEC, name, v.toUtf8().constData());
+	config_save_safe(Cfg(), "tmp", nullptr);
+}
+// here = this computer runs the service and the live server; serve = live server for another computer;
+// send = this computer sends its stream to the live server on another computer; off = not used
+QString Role() { return Get("Role", "here"); }
+int Port()
+{
+	int p = Get("Port", "1935").toInt();
+	return p > 0 && p < 65536 ? p : 1935;
+}
+
+struct Live {
+	QObject *root = nullptr;
+	QProcess *ff = nullptr, *cf = nullptr;
+	QTcpServer *web = nullptr;
+	QNetworkAccessManager *net = nullptr;
+	QTimer *beat = nullptr;
+	QString dir, url, picture, lastErr;
+	bool receiving = false, quitting = false, told = false;
+	qint64 lastTold = 0;
+} L;
+
+QString FindTool(const char *name)
+{
+	std::string p;
+	if (GetDataFilePath((std::string("cw-live/") + name).c_str(), p))
+		return QString::fromStdString(p);
+	return QString();
+}
+
+void HideWindow(QProcess *p)
+{
+#ifdef _WIN32
+	p->setCreateProcessArgumentsModifier(
+		[](QProcess::CreateProcessArguments *a) { a->flags |= CREATE_NO_WINDOW; });
+#else
+	(void)p;
+#endif
+}
+
+bool Online() { return L.receiving && QFile::exists(L.dir + "/master.m3u8"); }
+
+/* tell the CW Studios worker where the video is and whether the service is live */
+void Tell(bool force = false)
+{
+	const QString worker = Get("Worker").trimmed(), key = Get("Key").trimmed();
+	if (worker.isEmpty() || key.isEmpty() || !L.net)
+		return;
+	const bool on = Online() && !L.url.isEmpty();
+	const qint64 now = QDateTime::currentMSecsSinceEpoch();
+	if (!force && on == L.told && now - L.lastTold < 20000)
+		return;
+	L.told = on;
+	L.lastTold = now;
+	QNetworkRequest rq(QUrl(worker + "/tv/live-in"));
+	rq.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+	QJsonObject o{{"key", key}, {"url", L.url}, {"on", on}, {"picture", L.picture}};
+	QNetworkReply *r = L.net->post(rq, QJsonDocument(o).toJson(QJsonDocument::Compact));
+	QObject::connect(r, &QNetworkReply::finished, r, [r]() {
+		if (r->error() != QNetworkReply::NoError) {
+			L.lastErr = "Could not reach the CW Studios worker: " + r->errorString();
+			L.told = !L.told; // try again on the next beat
+		} else if (L.lastErr.startsWith("Could not reach")) {
+			L.lastErr.clear();
+		}
+		r->deleteLater();
+	});
+}
+
+/* ---------- the receiver: original picture as it is, plus 480p and 360p ---------- */
+void StartReceiver();
+void ClearPieces()
+{
+	QDir d(L.dir);
+	if (d.exists())
+		d.removeRecursively();
+	for (const char *s : {"orig", "480", "360"})
+		QDir().mkpath(L.dir + "/" + s);
+}
+void StartReceiver()
+{
+	if (L.quitting || L.ff)
+		return;
+	const QString exe = FindTool("ffmpeg.exe").isEmpty() ? FindTool("ffmpeg") : FindTool("ffmpeg.exe");
+	if (exe.isEmpty()) {
+		L.lastErr = "The live receiver (ffmpeg) is missing from CW Studio's folder.";
+		return;
+	}
+	ClearPieces();
+	const QString host = Role() == "serve" ? "0.0.0.0" : "127.0.0.1";
+	const QString in = QString("rtmp://%1:%2/live/cw").arg(host).arg(Port());
+	QStringList a{"-hide_banner", "-nostats", "-loglevel", "info", "-listen", "1", "-i", in,
+		      // the original stays exactly as CW Studio sends it; two smaller copies are made for weak data
+		      "-filter_complex", "[0:v]split=2[a][b];[a]scale=-2:480[v1];[b]scale=-2:360[v2]",
+		      "-map", "0:v:0", "-map", "[v1]", "-map", "[v2]", "-map", "0:a:0", "-map", "0:a:0", "-map", "0:a:0",
+		      "-c:v:0", "copy",
+		      "-c:v:1", "libx264", "-preset", "veryfast", "-b:v:1", "1100k", "-maxrate:v:1", "1200k", "-bufsize:v:1", "2200k",
+		      "-c:v:2", "libx264", "-preset", "veryfast", "-b:v:2", "600k", "-maxrate:v:2", "650k", "-bufsize:v:2", "1200k",
+		      "-force_key_frames:v:1", "expr:gte(t,n_forced*2)", "-force_key_frames:v:2", "expr:gte(t,n_forced*2)",
+		      "-c:a", "copy",
+		      "-f", "hls", "-hls_time", "4", "-hls_list_size", "8",
+		      "-hls_flags", "delete_segments+independent_segments+temp_file", "-master_pl_name", "master.m3u8",
+		      "-var_stream_map", "v:0,a:0,name:orig v:1,a:1,name:480 v:2,a:2,name:360",
+		      "-hls_segment_filename", L.dir + "/%v/s%05d.ts", L.dir + "/%v/index.m3u8"};
+	L.ff = new QProcess(L.root);
+	HideWindow(L.ff);
+	L.ff->setProcessChannelMode(QProcess::MergedChannels);
+	QObject::connect(L.ff, &QProcess::readyRead, L.root, []() {
+		if (!L.ff)
+			return;
+		const QString out = QString::fromUtf8(L.ff->readAll());
+		if (out.contains("Input #0")) {
+			L.receiving = true;
+			blog(LOG_INFO, "[CW Studio] Live: receiving the stream");
+		}
+		static const QRegularExpression pic("Video: [^\\n]*?(\\d{3,5}x\\d{3,5})");
+		auto m = pic.match(out);
+		if (m.hasMatch())
+			L.picture = m.captured(1);
+		QTimer::singleShot(6000, L.root, []() { Tell(); });
+	});
+	QObject::connect(L.ff, &QProcess::finished, L.root, [](int, QProcess::ExitStatus) {
+		const bool was = L.receiving;
+		L.receiving = false;
+		L.picture.clear();
+		L.ff->deleteLater();
+		L.ff = nullptr;
+		if (was) {
+			blog(LOG_INFO, "[CW Studio] Live: the stream stopped");
+			Tell(true);
+		}
+		if (!L.quitting)
+			QTimer::singleShot(1000, L.root, []() { StartReceiver(); }); // ready for the next service
+	});
+	L.ff->start(exe, a);
+}
+
+/* ---------- a tiny web server: hands the video pieces to the tunnel ---------- */
+void Serve(QTcpSocket *s, const QByteArray &req)
+{
+	const QList<QByteArray> line = req.left(req.indexOf("\r\n")).split(' ');
+	const QByteArray method = line.value(0);
+	QString path = QString::fromUtf8(line.value(1)).section('?', 0, 0);
+	auto reply = [s](int code, const QByteArray &type, const QByteArray &body, const QByteArray &cache) {
+		QByteArray h = "HTTP/1.1 " + QByteArray::number(code) + (code == 200 ? " OK" : " Not Found") + "\r\n";
+		h += "Content-Type: " + type + "\r\nContent-Length: " + QByteArray::number(body.size()) +
+		     "\r\nCache-Control: " + cache + "\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n";
+		s->write(h);
+		if (s->property("head").toBool() == false)
+			s->write(body);
+		s->disconnectFromHost();
+	};
+	s->setProperty("head", method == "HEAD");
+	if (method != "GET" && method != "HEAD")
+		return reply(404, "text/plain", "no", "no-store");
+	if (path == "/status") {
+		QJsonObject o{{"receiving", L.receiving}, {"online", Online()}, {"picture", L.picture}};
+		return reply(200, "application/json", QJsonDocument(o).toJson(QJsonDocument::Compact), "no-store");
+	}
+	static const QRegularExpression ok("^/(master\\.m3u8|(orig|480|360)/(index\\.m3u8|s\\d{5}\\.ts))$");
+	if (!ok.match(path).hasMatch())
+		return reply(404, "text/plain", "no", "no-store");
+	QFile f(L.dir + path);
+	if (!f.open(QIODevice::ReadOnly))
+		return reply(404, "text/plain", "not yet", "no-store");
+	const bool list = path.endsWith(".m3u8");
+	reply(200, list ? "application/vnd.apple.mpegurl" : "video/mp2t", f.readAll(),
+	      list ? "no-cache, max-age=1" : "public, max-age=120");
+}
+void StartWeb()
+{
+	if (L.web)
+		return;
+	L.web = new QTcpServer(L.root);
+	QObject::connect(L.web, &QTcpServer::newConnection, L.root, []() {
+		while (QTcpSocket *s = L.web->nextPendingConnection()) {
+			QObject::connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
+			QObject::connect(s, &QTcpSocket::readyRead, s, [s]() {
+				QByteArray b = s->property("buf").toByteArray() + s->readAll();
+				if (b.size() > 16384) {
+					s->abort();
+					return;
+				}
+				if (!b.contains("\r\n\r\n")) {
+					s->setProperty("buf", b);
+					return;
+				}
+				Serve(s, b);
+			});
+		}
+	});
+	if (!L.web->listen(QHostAddress::LocalHost, WEB_PORT))
+		L.lastErr = "The live web server could not start (port " + QString::number(WEB_PORT) + " is busy).";
+}
+
+/* ---------- the free Cloudflare tunnel, so phones can reach this computer safely ---------- */
+void StartTunnel()
+{
+	if (L.quitting || L.cf)
+		return;
+	const QString exe = FindTool("cloudflared.exe").isEmpty() ? FindTool("cloudflared") : FindTool("cloudflared.exe");
+	if (exe.isEmpty()) {
+		L.lastErr = "The tunnel (cloudflared) is missing from CW Studio's folder.";
+		return;
+	}
+	const QString token = Get("TunnelToken").trimmed(), own = Get("TunnelURL").trimmed();
+	QStringList a{"tunnel", "--no-autoupdate"};
+	if (!token.isEmpty())
+		a << "run" << "--token" << token; // the church's own tunnel (a fixed address)
+	else
+		a << "--url" << QString("http://127.0.0.1:%1").arg(WEB_PORT); // a free quick tunnel (new address each start)
+	L.url = token.isEmpty() ? QString() : own;
+	L.cf = new QProcess(L.root);
+	HideWindow(L.cf);
+	L.cf->setProcessChannelMode(QProcess::MergedChannels);
+	QObject::connect(L.cf, &QProcess::readyRead, L.root, []() {
+		if (!L.cf)
+			return;
+		const QString out = QString::fromUtf8(L.cf->readAll());
+		static const QRegularExpression quick("https://[a-z0-9-]+\\.trycloudflare\\.com");
+		auto m = quick.match(out);
+		if (m.hasMatch() && L.url != m.captured(0)) {
+			L.url = m.captured(0);
+			blog(LOG_INFO, "[CW Studio] Live: tunnel ready at %s", L.url.toUtf8().constData());
+			Tell(true);
+		}
+	});
+	QObject::connect(L.cf, &QProcess::finished, L.root, [](int, QProcess::ExitStatus) {
+		L.cf->deleteLater();
+		L.cf = nullptr;
+		L.url.clear();
+		Tell(true);
+		if (!L.quitting)
+			QTimer::singleShot(5000, L.root, []() { StartTunnel(); });
+	});
+	L.cf->start(exe, a);
+}
+
+void StopAll()
+{
+	L.quitting = true;
+	for (QProcess *p : {L.ff, L.cf})
+		if (p) {
+			p->disconnect();
+			p->kill();
+			p->waitForFinished(2000);
+			p->deleteLater();
+		}
+	L.ff = L.cf = nullptr;
+	if (L.web) {
+		L.web->close();
+		L.web->deleteLater();
+		L.web = nullptr;
+	}
+	L.receiving = false;
+	L.url.clear();
+}
+
+void StartForRole()
+{
+	StopAll();
+	L.quitting = false;
+	L.lastErr.clear();
+	const QString r = Role();
+	if (r == "here" || r == "serve") {
+		StartWeb();
+		StartReceiver();
+		StartTunnel();
+	}
+}
+
+/* point CW Studio's "Start Streaming" at the receiver (here, or on the other computer) */
+void PointStreaming()
+{
+	if (obs_frontend_streaming_active())
+		return;
+	const QString r = Role();
+	QString server;
+	if (r == "here")
+		server = QString("rtmp://127.0.0.1:%1/live").arg(Port());
+	else if (r == "send" && !Get("ServerIP").trimmed().isEmpty())
+		server = QString("rtmp://%1:%2/live").arg(Get("ServerIP").trimmed()).arg(Port());
+	if (server.isEmpty())
+		return;
+	OBSDataAutoRelease s = obs_data_create();
+	obs_data_set_string(s, "server", server.toUtf8().constData());
+	obs_data_set_string(s, "key", "cw");
+	obs_service_t *svc = obs_service_create("rtmp_custom", "default_service", s, nullptr);
+	if (!svc)
+		return;
+	obs_frontend_set_streaming_service(svc);
+	obs_frontend_save_streaming_service();
+	obs_service_release(svc);
+	blog(LOG_INFO, "[CW Studio] Live: Start Streaming now goes to %s", server.toUtf8().constData());
+}
+
+QString ThisComputerAddress()
+{
+	for (const QHostAddress &a : QNetworkInterface::allAddresses())
+		if (a.protocol() == QAbstractSocket::IPv4Protocol && !a.isLoopback() &&
+		    !a.toString().startsWith("169.254"))
+			return a.toString();
+	return "unknown";
+}
+
+QString StatusText()
+{
+	const QString r = Role();
+	if (r == "off")
+		return "Live to CW Studios is off.";
+	if (r == "send")
+		return "This computer sends its stream to the live server at " + Get("ServerIP", "(not set)") +
+		       ". Press Start Streaming as usual.";
+	QStringList t;
+	t << (L.receiving ? "🔴 Receiving the stream" + (L.picture.isEmpty() ? QString() : " (" + L.picture + ")")
+			  : (L.ff ? "Ready. Press Start Streaming to go live." : "Starting the receiver…"));
+	t << (L.url.isEmpty() ? "Tunnel: connecting…" : "Tunnel: " + L.url);
+	if (Get("Worker").isEmpty() || Get("Key").isEmpty())
+		t << "⚠️ Add the CW Studios worker address and live key so the app knows when you are live.";
+	else
+		t << (Online() && !L.url.isEmpty() ? "✅ The CW Studios app shows the service as live." : "The app will show it as live once the stream arrives.");
+	if (!L.lastErr.isEmpty())
+		t << "⚠️ " + L.lastErr;
+	return t.join("\n");
+}
+
+void OpenDialog()
+{
+	QWidget *main = static_cast<QWidget *>(obs_frontend_get_main_window());
+	QDialog d(main);
+	d.setWindowTitle("CW Studios Live");
+	d.setMinimumWidth(520);
+	auto *v = new QVBoxLayout(&d);
+	auto *intro = new QLabel("Send the service straight to the CW Studios app, in the quality CW Studio streams, "
+				 "plus smaller copies for weak phone data. No outside video service is needed.");
+	intro->setWordWrap(true);
+	v->addWidget(intro);
+	auto *f = new QFormLayout();
+	auto *role = new QComboBox();
+	role->addItem("This computer runs the service and the live server", "here");
+	role->addItem("This computer is the live server for another computer", "serve");
+	role->addItem("This computer sends its stream to the live server on another computer", "send");
+	role->addItem("Off", "off");
+	role->setCurrentIndex(qMax(0, role->findData(Role())));
+	f->addRow("This computer", role);
+	auto *ip = new QLineEdit(Get("ServerIP"));
+	ip->setPlaceholderText("the live server computer's address, e.g. 192.168.1.20");
+	f->addRow("Live server address", ip);
+	auto *mine = new QLabel("This computer's address: <b>" + ThisComputerAddress() + "</b> (type it on the other computer)");
+	f->addRow("", mine);
+	auto *worker = new QLineEdit(Get("Worker"));
+	worker->setPlaceholderText("https://…workers.dev");
+	f->addRow("CW Studios worker", worker);
+	auto *key = new QLineEdit(Get("Key"));
+	key->setEchoMode(QLineEdit::Password);
+	key->setPlaceholderText("the live key set in the worker");
+	f->addRow("Live key", key);
+	auto *tok = new QLineEdit(Get("TunnelToken"));
+	tok->setEchoMode(QLineEdit::Password);
+	tok->setPlaceholderText("optional: the church's own Cloudflare tunnel token");
+	f->addRow("Own tunnel (optional)", tok);
+	auto *own = new QLineEdit(Get("TunnelURL"));
+	own->setPlaceholderText("optional: that tunnel's address, e.g. https://live.example.org");
+	f->addRow("Own tunnel address", own);
+	v->addLayout(f);
+	auto *status = new QLabel(StatusText());
+	status->setWordWrap(true);
+	status->setTextInteractionFlags(Qt::TextSelectableByMouse);
+	status->setStyleSheet("padding:8px;border:1px solid #555;border-radius:6px");
+	v->addWidget(status);
+	auto *bb = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Close);
+	v->addWidget(bb);
+	auto showFields = [=]() {
+		const QString r = role->currentData().toString();
+		ip->setEnabled(r == "send");
+		mine->setVisible(r == "serve");
+		worker->setEnabled(r != "send" && r != "off");
+		key->setEnabled(r != "send" && r != "off");
+		tok->setEnabled(r != "send" && r != "off");
+		own->setEnabled(r != "send" && r != "off");
+	};
+	showFields();
+	QObject::connect(role, &QComboBox::currentIndexChanged, &d, showFields);
+	QTimer tick;
+	QObject::connect(&tick, &QTimer::timeout, &d, [=]() { status->setText(StatusText()); });
+	tick.start(1000);
+	QObject::connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+	QObject::connect(bb, &QDialogButtonBox::accepted, &d, [&]() {
+		Set("Role", role->currentData().toString());
+		Set("ServerIP", ip->text().trimmed());
+		Set("Worker", worker->text().trimmed().remove(QRegularExpression("/+$")));
+		Set("Key", key->text().trimmed());
+		Set("TunnelToken", tok->text().trimmed());
+		Set("TunnelURL", own->text().trimmed().remove(QRegularExpression("/+$")));
+		PointStreaming();
+		StartForRole();
+		status->setText(StatusText());
+	});
+	d.exec();
+}
+
+void FrontendEvent(enum obs_frontend_event e, void *)
+{
+	if (e == OBS_FRONTEND_EVENT_EXIT)
+		CWLiveShutdown();
+	else if (e == OBS_FRONTEND_EVENT_STREAMING_STOPPED)
+		QTimer::singleShot(1500, L.root, []() { Tell(true); });
+}
+
+} // namespace
+
+void CWLiveInit()
+{
+	L.root = new QObject();
+	L.net = new QNetworkAccessManager(L.root);
+	L.dir = QDir::tempPath() + "/cw-live";
+	L.beat = new QTimer(L.root);
+	QObject::connect(L.beat, &QTimer::timeout, L.root, []() { Tell(); });
+	L.beat->start(20000);
+	QAction *act = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction("CW Studios Live…"));
+	QObject::connect(act, &QAction::triggered, L.root, []() { OpenDialog(); });
+	obs_frontend_add_event_callback(FrontendEvent, nullptr);
+	// first time: Start Streaming goes to this computer's own live server
+	if (Get("Pointed").isEmpty()) {
+		PointStreaming();
+		Set("Pointed", "1");
+	}
+	StartForRole();
+	blog(LOG_INFO, "[CW Studio] Live to CW Studios: %s", Role().toUtf8().constData());
+}
+
+void CWLiveShutdown()
+{
+	if (!L.root)
+		return;
+	L.receiving = false;
+	Tell(true); // tell the app the service has ended
+	StopAll();
+	delete L.root;
+	L.root = nullptr;
+}
