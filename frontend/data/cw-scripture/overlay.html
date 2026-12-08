@@ -58,7 +58,8 @@
   }
   // the link to CW Studio (its built-in remote link)
   const link = CW.OBSLink({ port: q.get('port') || 4466, password: q.get('password') || '' });
-  link.onEvent = handle;
+  // answer every Show, so the panel knows it really reached the screen
+  link.onEvent = m => { handle(m); if (m && m.type === 'show') link.send({ type: 'ack', layer: m.layer }); };
   link.onState = (s, why) => {
     note.style.display = s === 'error' && performance.now() < 60000 ? 'block' : 'none';
     note.textContent = 'CW Scripture: ' + (why || 'cannot reach CW Studio');

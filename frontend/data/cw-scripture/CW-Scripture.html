@@ -124,6 +124,8 @@
   body.lookmode #lookPrev { background-size: cover; background-position: center; }
   #lookBigCard { text-align: center; padding: 26px 14px; }
   details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+.hideafter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}.hideafter label{margin:0;font-size:13px}.hideafter input{width:80px;margin:0}
+#ovWarn{position:fixed;left:10px;right:10px;bottom:10px;z-index:999;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.4;display:none;cursor:pointer;box-shadow:0 8px 24px #0009}#ovWarn.show{display:block}#ovWarn.bad{background:#5a1d22;color:#ffd9dc;border:1px solid #ff6b78}#ovWarn.ok{background:#1d4a32;color:#d6ffe6;border:1px solid #3ccf8e}
 </style>
 </head>
 <body>
@@ -168,6 +170,7 @@
       <button class="red big" id="hide" title="Esc">Hide</button>
       <button class="acc big" id="show" title="Enter">Show on screen</button>
     </div>
+    <div class="hideafter"><label for="hsVerse">Hide by itself after</label><input type="number" id="hsVerse" min="0" max="600"><span>seconds (0 = stays until you hide it)</span></div>
     <details><summary>Edit the words before showing</summary>
       <div class="grid2">
         <div><label>Title</label><input type="text" id="edRef"></div>
@@ -245,6 +248,7 @@
   <div class="card">
     <div class="prev2"><div id="smPrev"></div></div>
     <div class="row"><span class="no" id="smAir" style="color:var(--muted)">Not on screen</span><span class="grow"></span><button class="no red" id="smHide">Hide</button><button class="no acc" id="smShow">Show on screen</button></div>
+    <div class="hideafter"><label for="hsSermon">Hide by itself after</label><input type="number" id="hsSermon" min="0" max="600"><span>seconds (0 = stays until you hide it)</span></div>
   </div>
   <div class="card">
     <h2>Design</h2>
@@ -278,6 +282,7 @@
     <div class="chips" id="quick"></div>
     <div class="prev2" style="margin-top:10px"><div id="namePrev"></div></div>
     <div class="row"><span class="no" id="nameAir" style="color:var(--muted)">Nothing on screen</span><span class="grow"></span><button class="no red" id="nameHide">Hide</button><button class="no acc" id="nameShow">Show on screen</button></div>
+    <div class="hideafter"><label for="hsName">Hide by itself after</label><input type="number" id="hsName" min="0" max="600"><span>seconds (0 = stays until you hide it)</span></div>
     <div class="hint">Everything you type below is saved and stays after closing CW Studio. Names have their own layer and can show together with a scripture.</div>
   </div>
   <div id="autos"></div>
@@ -390,7 +395,6 @@
           <option value="'Segoe UI', Arial, sans-serif">Clean</option><option value="Georgia, 'Times New Roman', serif">Classic</option>
           <option value="'Palatino Linotype', Palatino, serif">Elegant</option><option value="'Trebuchet MS', Arial, sans-serif">Friendly</option><option value="Arial Black, Arial, sans-serif">Bold</option></select></div>
         <div><label>Most lines</label><input type="number" min="1" max="8" data-k="maxLines"></div>
-        <div><label>Hide scripture by itself after (sec, 0 = stay)</label><input type="number" min="0" max="600" data-k="autoHide"></div>
         <div><label>Box see-through (plain): <span data-out="bgOpacity"></span>%</label><input type="range" min="20" max="100" data-k="bgOpacity"></div>
       </div>
       <label class="chk"><input type="checkbox" data-k="showVersion"> Show Bible version (KJV, BSB…)</label>
@@ -410,8 +414,6 @@
     <label class="chk"><input type="checkbox" id="follow"> When "verse 17" is said on its own, use the same chapter</label>
     <label class="chk"><input type="checkbox" id="quotes"> Catch scriptures that are read or quoted, even without saying where they are</label>
     <label class="chk"><input type="checkbox" id="one"> Only one lower third on screen at a time (showing one hides the others)</label>
-    <label>Every lower third hides by itself after (seconds, 0 = stays until you hide it)</label><input type="number" id="hideAll" min="0" max="600" style="width:110px">
-    <div class="hint">One setting for scripture, names, sermon titles and social media (lyrics follow the song). Names and titles set to appear "By itself every … min" use their own "for … sec".</div>
   </div>
   <div class="card" id="linkCard">
     <h2>Link</h2>
@@ -465,7 +467,7 @@ async function syncStore() {
 function adopt(k, v) {
   if (k === 'cwStyle') { style = Object.assign({}, CW.DEFAULT_STYLE, v); syncLook(); drawPreview(); sendStyle(); }
   else if (k === 'cwCfg') { const keep = { port: cfg.port, pass: cfg.pass }; Object.assign(cfg, v, inStudio ? keep : {}); drawMode(); drawCount(); if (!VERSIONS[cfg.version]) cfg.version = 'KJV'; $('#version').value = cfg.version; showVer();
-    $('#one').checked = cfg.one !== false; if ($('#hideAll')) $('#hideAll').value = +cfg.hideAll || 0; lookFor = cfg.lookFor || 'verse'; syncLook();
+    $('#one').checked = cfg.one !== false; if ($('#hsName')) { $('#hsName').value = +cfg.hideName || 0; $('#hsSermon').value = +cfg.hideSermon || 0; } lookFor = cfg.lookFor || 'verse'; syncLook();
     const r = cfg.lastRef; if (r) setRef(r.book, r.chapter, r.verse, r.count || cfg.count).then(drawCount);
     const tb = document.querySelector('#tabs button[data-t="' + (cfg.tab || 'scripture') + '"]'); if (tb && !LOOKMODE) tb.click();
     if (cfg.songId && songs.length) { const sg = songs.find(x => x.id === cfg.songId); if (sg) openSong(sg); } }
@@ -513,9 +515,10 @@ link.onState = (s, why) => {
   $('#linkDot').className = 'dot ' + (s === 'ok' ? 'ok' : s === 'error' ? 'bad' : 'warn');
   $('#linkTxt').textContent = s === 'ok' ? 'Linked to CW Studio' : s === 'error' ? 'Link: ' + why : 'Linking…';
   $('#addOverlay').disabled = s !== 'ok';
-  if (s === 'ok') { sendStyle(); syncStore(); if (NATIVE && !LOOKMODE) loadMics(); }
+  if (s === 'ok') { sendStyle(); syncStore(); if (NATIVE && !LOOKMODE) loadMics(); if (!LOOKMODE && !repairedOnce) { repairedOnce = true; setTimeout(() => repairOverlays().then(r => { if (r.fixed) ovWarn('The on-screen layer pointed to an old place (another computer or an old install). Fixed it.', true); }).catch(() => {}), 1500); } }
 };
 link.onEvent = m => {
+  if (m.type === 'ack') { lastAck = Date.now(); return; }
   if (m.type === 'hello') resend();
   else if (m.type === 'style' && m.from === 'editor' && !LOOKMODE && m.style) { style = Object.assign({}, CW.DEFAULT_STYLE, m.style); try { localStorage.setItem('cwStyle', JSON.stringify(style)); } catch (e) {} syncLook(); drawPreview(); }
   else if (m.type === 'style' && m.from === 'panel' && LOOKMODE && m.style) { style = Object.assign({}, CW.DEFAULT_STYLE, m.style); syncLook(); drawLookPrev(); }
@@ -530,13 +533,15 @@ function layerGone(l) {
   else if (l === 'sermon') { clearTimeout(smHideT); smGone(); }
 }
 function send(m) {
-  // one setting: every lower third (not lyrics) hides by itself after the set time, and the panel knows it went
+  // each lower third (not lyrics) hides by itself after its own set time, and the panel knows it went
   if (m && m.type === 'show' && !LOOKMODE && m.layer !== 'lyrics') {
-    const secs = +m.secs || +cfg.hideAll || (m.layer === 'verse' ? +style.autoHide || 0 : 0);
+    const own = { verse: +style.autoHide, name: +cfg.hideName, sermon: +cfg.hideSermon, social: +social.secs }[m.layer] || 0;
+    const secs = +m.secs || own;
     clearTimeout(layerHideT[m.layer]);
     if (secs > 0) { m = Object.assign({}, m, { secs }); const l = m.layer, d = m.data; layerHideT[l] = setTimeout(() => { if (onAir[l] === d || (l === 'name' && onAir.name)) layerGone(l); }, secs * 1000 + 300); }
   }
   if (m && m.type === 'hide') clearTimeout(layerHideT[m.layer]);
+  if (m && m.type === 'show' && !LOOKMODE) watchShow();
   link.send(m); if (bc) bc.postMessage(m); try { localStorage.setItem('cwMsg', JSON.stringify(Object.assign({ t: Date.now() + Math.random() }, m))); } catch (e) {} }
 let styleT = 0; function sendStyle() { clearTimeout(styleT); styleT = setTimeout(() => send({ type: 'style', style, from: LOOKMODE ? 'editor' : 'panel' }), 120); }
 
@@ -609,7 +614,6 @@ const othersOn = keep => cfg.one !== false && ['verse', 'name', 'social', 'lyric
 function showNow() {
   const d = editorData(); if (!d.text && !d.ref) return;
   clearOthers('verse'); onAir.verse = d; send({ type: 'show', layer: 'verse', data: d, style }); drawPreview(); markFound();
-  clearTimeout(window.airT); if (+style.autoHide > 0) window.airT = setTimeout(() => { onAir.verse = null; drawPreview(); }, style.autoHide * 1000);
 }
 function hideNow() { onAir.verse = null; send({ type: 'hide', layer: 'verse' }); drawPreview(); markFound(); }
 $('#show').onclick = showNow; $('#hide').onclick = hideNow;
@@ -1238,6 +1242,7 @@ function setLook(k, v) {
   save('cwStyle', style); syncLook(); drawPreview(); drawLookPrev(); drawSocPrev(); drawLyrPrev(); drawSmPrev(); drawNamePrev(); sendStyle();
 }
 function syncLook() {
+  if ($('#hsVerse')) $('#hsVerse').value = +style.autoHide || 0;
   const ls = curLook();
   document.querySelectorAll('#lookFor button').forEach(b => b.classList.toggle('on', b.dataset.v === lookFor));
   const eff = k => k === 'side' && !ls.side ? (lookFor === 'lyrics' || (ls.template === 'plain' && lookFor !== 'social') ? 'center' : 'left') : k === 'lyrBg' && !ls.lyrBg ? (ls.socBg === 'none' ? 'none' : 'stage') : ls[k];
@@ -1536,6 +1541,56 @@ $('#addOverlay').onclick = async () => {
   } catch (e) { flash('Could not add it: ' + ((e && e.requestStatus && e.requestStatus.comment) || 'unknown problem') + '.', false); }
   b.disabled = !link.ok;
 };
+
+/* ---------------- make sure what is shown really reaches the screen ----------------
+   The on-screen layer answers every Show. If it does not: repair its address (it may point to another
+   computer or an old install), or say plainly what is wrong (not in the LIVE scene, or this computer
+   cannot draw browser layers). */
+let lastAck = 0, watchT = 0, repairedOnce = false;
+const OVNAME = 'CW Lower Thirds';
+function ourOverlay(url, name) { let u = ''; try { u = decodeURIComponent(url || ''); } catch (e) { u = url || ''; } return name === OVNAME || (/overlay\.html/.test(u) && /cw-scripture/i.test(u)); }
+async function repairOverlays() {
+  let fixed = 0; const found = [];
+  const ins = ((await link.request('GetInputList', { inputKind: 'browser_source' })).responseData || {}).inputs || [];
+  for (const i of ins) {
+    const st = ((await link.request('GetInputSettings', { inputName: i.inputName })).responseData || {}).inputSettings || {};
+    if (!ourOverlay(st.url, i.inputName)) continue; found.push(i.inputName);
+    if (st.url !== overlayUrl() || st.is_local_file) { await link.request('SetInputSettings', { inputName: i.inputName, inputSettings: { url: overlayUrl(), is_local_file: false } }); fixed++; }
+  }
+  return { fixed, found };
+}
+async function liveHas(names) {
+  const sc = (await link.request('GetCurrentProgramScene')).responseData || {}, scene = sc.currentProgramSceneName || sc.sceneName, seen = new Set();
+  const walk = async (n, depth, group) => {
+    if (depth > 3 || seen.has(n)) return false; seen.add(n);
+    let items = []; try { items = ((await link.request(group ? 'GetGroupSceneItemList' : 'GetSceneItemList', { sceneName: n })).responseData || {}).sceneItems || []; } catch (e) {}
+    for (const it of items) {
+      if (!it.sceneItemEnabled) continue;
+      if (names.includes(it.sourceName)) return true;
+      if (it.isGroup && await walk(it.sourceName, depth + 1, true)) return true;
+      if (it.sourceType === 'OBS_SOURCE_TYPE_SCENE' && await walk(it.sourceName, depth + 1, false)) return true;
+    }
+    return false;
+  };
+  return { scene, ok: await walk(scene, 0, false) };
+}
+function watchShow() {
+  if (!link.ok) return; const t0 = Date.now(); clearTimeout(watchT);
+  watchT = setTimeout(async () => {
+    try {
+      const answered = lastAck >= t0, r = await repairOverlays();
+      if (!answered && r.fixed) { ovWarn('The on-screen layer pointed to an old place. Fixed it and showing again…', true); setTimeout(resend, 3000); return; }
+      if (!r.found.length) { ovWarn('Nothing can appear yet: the CW Scripture layer is not in any scene. Put the LIVE scene in Preview and click “+ Add to this scene” (Scripture tab).', false); return; }
+      const lv = await liveHas(r.found);
+      if (!lv.ok) { ovWarn('The CW Scripture layer is not in the LIVE scene “' + lv.scene + '”. Put that scene in Preview and click “+ Add to this scene” (Scripture tab).', false); return; }
+      if (!answered) ovWarn('The CW Scripture layer is in “' + lv.scene + '” but did not answer. On this computer: Settings → Advanced → Sources → untick “Enable Browser Source Hardware Acceleration”, then restart CW Studio.', false);
+    } catch (e) {}
+  }, 3000);
+}
+function ovWarn(t, ok) {
+  let w = $('#ovWarn'); if (!w) { w = document.createElement('div'); w.id = 'ovWarn'; w.onclick = () => w.classList.remove('show'); document.body.appendChild(w); }
+  w.className = 'show ' + (ok ? 'ok' : 'bad'); w.textContent = t; clearTimeout(window.ovWarnT); window.ovWarnT = setTimeout(() => w.classList.remove('show'), ok ? 6000 : 15000);
+}
 function flash(t, ok) { const m = $('#searchMsg'); m.className = 'msg show ' + (ok ? 'ok' : 'bad'); m.textContent = t; clearTimeout(window.flashT); window.flashT = setTimeout(() => { m.className = 'msg'; }, 6000); }
 
 /* ---------------- settings ---------------- */
@@ -1543,7 +1598,12 @@ $('#lang').value = cfg.lang; $('#lang').onchange = () => { cfg.lang = $('#lang')
 $('#repeat').value = cfg.repeat; $('#repeat').onchange = () => { cfg.repeat = Math.max(5, +$('#repeat').value || 45); saveCfg(); };
 $('#quotes').checked = cfg.quotes !== false; $('#quotes').onchange = () => { cfg.quotes = $('#quotes').checked; saveCfg(); if (cfg.quotes) quoteIndex(); };
 $('#one').checked = cfg.one !== false; $('#one').onchange = () => { cfg.one = $('#one').checked; saveCfg(); };
-$('#hideAll').value = +cfg.hideAll || 0; $('#hideAll').oninput = () => { cfg.hideAll = Math.max(0, Math.min(600, +$('#hideAll').value || 0)); saveCfg(); };
+// each lower third has its own "Hide by itself after" under its Show button (Social media keeps its own box)
+if (cfg.hideAll > 0) { if (!(+style.autoHide > 0)) style.autoHide = cfg.hideAll; if (cfg.hideName == null) cfg.hideName = cfg.hideAll; if (cfg.hideSermon == null) cfg.hideSermon = cfg.hideAll; delete cfg.hideAll; saveCfg(); try { localStorage.setItem('cwStyle', JSON.stringify(style)); } catch (e) {} }
+const clampS = v => Math.max(0, Math.min(600, Math.round(+v || 0)));
+$('#hsVerse').value = +style.autoHide || 0; $('#hsVerse').oninput = () => { style.autoHide = clampS($('#hsVerse').value); try { localStorage.setItem('cwStyle', JSON.stringify(style)); } catch (e) {} sendStyle(); };
+$('#hsName').value = +cfg.hideName || 0; $('#hsName').oninput = () => { cfg.hideName = clampS($('#hsName').value); saveCfg(); };
+$('#hsSermon').value = +cfg.hideSermon || 0; $('#hsSermon').oninput = () => { cfg.hideSermon = clampS($('#hsSermon').value); saveCfg(); };
 $('#follow').checked = cfg.follow; $('#follow').onchange = () => { cfg.follow = $('#follow').checked; saveCfg(); };
 $('#linkCard').style.display = inStudio ? 'none' : '';
 $('#port').value = cfg.port; $('#pass').value = cfg.pass;
