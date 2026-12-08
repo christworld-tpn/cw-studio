@@ -348,6 +348,8 @@ void Work()
 		if (V.accept_s(L.rec, pcm.data(), (int)pcm.size())) {
 			// a pause: the sentence is complete
 			std::string t = JsonText(V.result(L.rec), "text");
+			if (!t.empty())
+				blog(LOG_INFO, "[CW Studio] Heard: %s", t.c_str());
 			SendText(t, true);
 			lastPartial.clear();
 		} else {

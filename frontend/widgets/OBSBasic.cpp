@@ -2172,8 +2172,19 @@ void OBSBasic::CWArrangeLayout()
 		cwCameraStrip = new CWCameraStrip(left);
 		v->addWidget(cwCameraStrip, 0);
 
-		v->addStretch(1);
 		cwCameraStrip->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+
+		// under the cameras: Audio Mixer (standing meters), Scene Transitions and Controls,
+		// so CW Scripture keeps the whole right side down to the bottom
+		auto *row = new QWidget(left);
+		row->setObjectName("cwInnerDocks");
+		// the row takes the space it is given and never pushes the cameras or the previews
+		row->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Ignored);
+		auto *rh = new QHBoxLayout(row);
+		rh->setContentsMargins(0, 0, 0, 0);
+		rh->setSpacing(6);
+		v->addWidget(row, 1);
+		cwInnerDocks = row;
 		h->addWidget(left, 67);
 
 #ifdef BROWSER_AVAILABLE
@@ -2189,36 +2200,65 @@ void OBSBasic::CWArrangeLayout()
 		ui->verticalLayout->setStretch(idx + 1, 1);
 	}
 
-	// Audio Mixer, Transitions and Controls are OBS's own panels, left exactly as OBS has them, along the bottom.
-	// (Once, for anyone coming from the test builds that moved them under the cameras.)
-	if (!config_get_bool(App()->GetUserConfig(), "CWStudio", "Layout6")) {
-		config_set_bool(App()->GetUserConfig(), "CWStudio", "Layout6", true);
-		QList<QDockWidget *> docks = {ui->mixerDock, ui->transitionsDock};
-		if (controlsDock)
-			docks.append(controlsDock);
-		QDockWidget *prev = nullptr;
-		for (QDockWidget *d : docks) {
-			d->toggleViewAction()->setVisible(true);
-			d->setFloating(false);
-			removeDockWidget(d);
-			if (!prev)
-				addDockWidget(Qt::BottomDockWidgetArea, d);
-			else
-				splitDockWidget(prev, d, Qt::Horizontal);
-			d->show();
-			prev = d;
+	// Boxes under the cameras. The Audio Mixer box gets its own new OBS mixer (the same OBS mixer, created
+	// fresh in its place); OBS's mixer panel is not moved or reused. Transitions and Controls move in once.
+	if (cwInnerDocks) {
+		QWidget *row = cwInnerDocks.data();
+		QBoxLayout *rl = qobject_cast<QBoxLayout *>(row->layout());
+		auto makeBox = [row](const QString &name, const QString &titleText) {
+			auto *box = new QFrame(row);
+			box->setObjectName(name);
+			box->setFrameShape(QFrame::StyledPanel);
+			auto *bv = new QVBoxLayout(box);
+			bv->setContentsMargins(4, 2, 4, 4);
+			bv->setSpacing(2);
+			auto *title = new QLabel(titleText, box);
+			title->setStyleSheet("font-weight:bold;padding:2px 2px;");
+			bv->addWidget(title, 0);
+			return box;
+		};
+		if (!row->findChild<QFrame *>("cwBox_mixer", Qt::FindDirectChildrenOnly)) {
+			// standing meters, as asked
+			if (!config_get_bool(App()->GetUserConfig(), "BasicWindow", "VerticalVolumeControl"))
+				config_set_bool(App()->GetUserConfig(), "BasicWindow", "VerticalVolumeControl", true);
+			QFrame *box = makeBox("cwBox_mixer", ui->mixerDock->windowTitle());
+			auto *mixer = new AudioMixer(box);
+			box->layout()->addWidget(mixer);
+			box->setContextMenuPolicy(Qt::CustomContextMenu);
+			connect(box, &QWidget::customContextMenuRequested, mixer, &AudioMixer::showMixerContextMenu);
+			if (rl)
+				rl->insertWidget(0, box, 56);
 		}
-		setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
-		QTimer::singleShot(450, this, [this]() {
-			QList<QDockWidget *> bottom = {ui->mixerDock, ui->transitionsDock};
-			if (controlsDock)
-				bottom.append(controlsDock);
-			int cx = width();
-			resizeDocks(bottom, {cx * 40 / 100, cx * 14 / 100, cx * 16 / 100}, Qt::Horizontal);
-			resizeDocks({ui->mixerDock}, {std::max(180, height() * 22 / 100)}, Qt::Vertical);
-		});
+		QList<QDockWidget *> moved = {ui->transitionsDock};
+		if (controlsDock)
+			moved.append(controlsDock);
+		const int stretch[] = {20, 24};
+		for (int i = 0; i < moved.size(); i++) {
+			QDockWidget *d = moved[i];
+			QString boxName = QStringLiteral("cwBox_") + d->objectName();
+			if (row->findChild<QFrame *>(boxName, Qt::FindDirectChildrenOnly))
+				continue;
+			QWidget *content = d->widget();
+			if (!content)
+				continue;
+			QFrame *box = makeBox(boxName, d->windowTitle());
+			d->setWidget(new QWidget(d));
+			content->setParent(box);
+			box->layout()->addWidget(content);
+			content->show();
+			if (rl)
+				rl->addWidget(box, stretch[i]);
+		}
+		// OBS's own three panels stay out of sight (their insides are shown in the boxes above)
+		QList<QDockWidget *> hide = {ui->mixerDock, ui->transitionsDock};
+		if (controlsDock)
+			hide.append(controlsDock);
+		for (QDockWidget *d : hide) {
+			d->setFloating(false);
+			d->hide();
+			d->toggleViewAction()->setVisible(false);
+		}
 	}
-	setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
 
 	// the scenes become one column of pictures in the Scenes box
 	if (!cwSceneStrip) {
