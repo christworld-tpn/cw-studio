@@ -33,13 +33,13 @@ ADS=$(oci iam availability-domain list -c $C --query 'data[].name' --raw-output 
 try=0
 while :; do
   try=$((try+1))
-  for AD in $ADS; do
+  for AD in $ADS; do for SZ in 4:24 2:12 1:6; do
     OUT=$(oci compute instance launch -c $C --availability-domain "$AD" --display-name $NAME --shape VM.Standard.A1.Flex \
-      --shape-config '{"ocpus":4,"memoryInGBs":24}' --image-id $IMG --subnet-id $SUB --assign-public-ip true \
+      --shape-config "{\"ocpus\":${SZ%:*},\"memoryInGBs\":${SZ#*:}}" --image-id $IMG --subnet-id $SUB --assign-public-ip true \
       --boot-volume-size-in-gbs 150 --ssh-authorized-keys-file ~/.ssh/cw_server.pub --wait-for-state RUNNING 2>&1)
-    if echo "$OUT" | grep -q '"lifecycle-state": "RUNNING"'; then echo "CREATED on try $try"; break 2; fi
-    echo "try $try ($AD): $(echo "$OUT" | grep -o '"message": "[^"]*"' | head -1) $(echo "$OUT" | grep -iE "error|capacity" | head -2)"
-  done
+    if echo "$OUT" | grep -q '"lifecycle-state": "RUNNING"'; then echo "CREATED on try $try with $SZ (CPUs:GB)"; break 3; fi
+    echo "$(date +%H:%M) try $try $SZ: $(echo "$OUT" | grep -o '"message": "[^"]*"' | head -1) $(echo "$OUT" | grep -iE "error|capacity" | head -2)"
+  done; done
   sleep 60
 done
 fi
