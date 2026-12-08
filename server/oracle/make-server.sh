@@ -23,7 +23,7 @@ if [ -z "$SUB" ] || [ "$SUB" = null ]; then
   SUB=$(oci network subnet create -c $C --vcn-id $VCN --cidr-block 10.0.0.0/24 --display-name cw-subnet --dns-label cwsub --wait-for-state AVAILABLE --query data.id --raw-output)
 fi
 echo "== key"
-[ -f ~/.ssh/cw_server ] || ssh-keygen -t ed25519 -N "" -f ~/.ssh/cw_server -q
+[ -f ~/.ssh/cw_server ] || ssh-keygen -t rsa -b 4096 -N "" -f ~/.ssh/cw_server -q
 echo "== image"
 IMG=$(oci compute image list -c $C --operating-system "Canonical Ubuntu" --operating-system-version "22.04" --shape VM.Standard.A1.Flex --sort-by TIMECREATED --sort-order DESC --query 'data[0].id' --raw-output)
 echo "image $IMG"
@@ -38,7 +38,7 @@ while :; do
       --shape-config '{"ocpus":4,"memoryInGBs":24}' --image-id $IMG --subnet-id $SUB --assign-public-ip true \
       --boot-volume-size-in-gbs 150 --ssh-authorized-keys-file ~/.ssh/cw_server.pub --wait-for-state RUNNING 2>&1)
     if echo "$OUT" | grep -q '"lifecycle-state": "RUNNING"'; then echo "CREATED on try $try"; break 2; fi
-    echo "try $try ($AD): $(echo "$OUT" | grep -o '"message": "[^"]*"' | head -1)"
+    echo "try $try ($AD): $(echo "$OUT" | grep -o '"message": "[^"]*"' | head -1) $(echo "$OUT" | grep -iE "error|capacity" | head -2)"
   done
   sleep 60
 done
