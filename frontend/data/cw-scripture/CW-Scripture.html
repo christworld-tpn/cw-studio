@@ -515,7 +515,7 @@ link.onState = (s, why) => {
   $('#linkDot').className = 'dot ' + (s === 'ok' ? 'ok' : s === 'error' ? 'bad' : 'warn');
   $('#linkTxt').textContent = s === 'ok' ? 'Linked to CW Studio' : s === 'error' ? 'Link: ' + why : 'Linking…';
   $('#addOverlay').disabled = s !== 'ok';
-  if (s === 'ok') { sendStyle(); syncStore(); if (NATIVE && !LOOKMODE) loadMics(); if (!LOOKMODE && !repairedOnce) { repairedOnce = true; setTimeout(() => repairOverlays().then(r => { if (r.fixed) ovWarn('The on-screen layer pointed to an old place (another computer or an old install). Fixed it.', true); }).catch(() => {}), 1500); } }
+  if (s === 'ok') { sendStyle(); syncStore(); if (NATIVE && !LOOKMODE) loadMics(); if (!LOOKMODE && !repairedOnce) { repairedOnce = true; setTimeout(() => repairOverlays().catch(() => {}), 1500); } }
 };
 link.onEvent = m => {
   if (m.type === 'ack') { lastAck = Date.now(); return; }
@@ -841,10 +841,11 @@ async function drawWords() {
     while ((m = rx.exec(t))) {
       const nums = m[2].match(/[GH]\d+/g), words = m[1];
       const lead = words.match(/^\s*/)[0], word = words.slice(lead.length);
-      html += esc(lead) + (word.trim() ? `<span class="w t" data-n="${nums.join(',')}" data-word="${esc(word.replace(/[,.;:!?]+$/, ''))}">${esc(word)}<sup>${nums.join(' ')}</sup></span>` : `<sup>${nums.join(' ')}</sup>`);
+      html += esc(lead) + (word.trim() ? `<span class="w t" data-n="${nums.join(',')}" data-word="${esc(word.replace(/<\/?em>/g, '').replace(/[,.;:!?]+$/, ''))}">${esc(word)}<sup>${nums.join(' ')}</sup></span>` : `<sup>${nums.join(' ')}</sup>`);
       last = rx.lastIndex;
     }
     html += esc(t.slice(last));
+    html = html.replace(/&lt;(\/?)em&gt;/g, '<$1i>'); // words the KJV translators added, in italics like a printed Bible
     return (cur.verses.length > 1 ? `<b style="color:var(--acc2)">${v.n}</b> ` : '') + html;
   }).join('<br>');
 }
@@ -1579,11 +1580,7 @@ function watchShow() {
   watchT = setTimeout(async () => {
     try {
       const answered = lastAck >= t0, r = await repairOverlays();
-      if (!answered && r.fixed) { ovWarn('The on-screen layer pointed to an old place. Fixed it and showing again…', true); setTimeout(resend, 3000); return; }
-      if (!r.found.length) { ovWarn('Nothing can appear yet: the CW Scripture layer is not in any scene. Put the LIVE scene in Preview and click “+ Add to this scene” (Scripture tab).', false); return; }
-      const lv = await liveHas(r.found);
-      if (!lv.ok) { ovWarn('The CW Scripture layer is not in the LIVE scene “' + lv.scene + '”. Put that scene in Preview and click “+ Add to this scene” (Scripture tab).', false); return; }
-      if (!answered) ovWarn('The CW Scripture layer is in “' + lv.scene + '” but did not answer. On this computer: Settings → Advanced → Sources → untick “Enable Browser Source Hardware Acceleration”, then restart CW Studio.', false);
+      if (!answered && r.fixed) setTimeout(resend, 3000); // the layer pointed to an old place: fixed quietly, shown again
     } catch (e) {}
   }, 3000);
 }
