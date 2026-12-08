@@ -4,6 +4,12 @@ import base64, hashlib, json, os, sys, time, uuid
 import websocket
 
 OUT = sys.argv[1]
+sys.stderr = sys.stdout  # show full errors in the log
+import traceback
+def _hook(t, v, tb):
+    results.append('FAIL  test script stopped: ' + ''.join(traceback.format_exception(t, v, tb))[-1500:]); print(results[-1], flush=True)
+    open(os.path.join(OUT, 'results.txt'), 'w').write('\n'.join(results))
+sys.excepthook = _hook
 PW = 'cwcheck1234'
 results = []
 def note(ok, name, detail=''):
