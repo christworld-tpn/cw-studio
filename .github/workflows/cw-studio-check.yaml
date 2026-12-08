@@ -1,0 +1,38 @@
+name: CW Studio check (pictures only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build run to check"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          sparse-checkout: .github/cw-check
+      - uses: actions/download-artifact@v4
+        with:
+          name: CW-Studio-Windows-x64-portable
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: dl
+      - name: Look at CW Studio on Windows
+        shell: powershell
+        run: |
+          $stage = Join-Path $env:GITHUB_WORKSPACE "stage"
+          Expand-Archive -Path (Join-Path $env:GITHUB_WORKSPACE "dl\CW-Studio-Windows-x64.zip") -DestinationPath $stage
+          & "$env:GITHUB_WORKSPACE\.github\cw-check\check.ps1" -stage $stage
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: CW-Studio-Check
+          path: ${{ github.workspace }}/check-out
+          if-no-files-found: ignore
