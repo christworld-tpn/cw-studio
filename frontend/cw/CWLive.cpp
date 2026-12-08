@@ -659,8 +659,14 @@ void FrontendEvent(enum obs_frontend_event e, void *)
 {
 	if (e == OBS_FRONTEND_EVENT_EXIT)
 		CWLiveShutdown();
-	else if (e == OBS_FRONTEND_EVENT_STREAMING_STOPPED)
-		QTimer::singleShot(1500, L.root, []() { Tell(true); });
+	else if (e == OBS_FRONTEND_EVENT_STREAMING_STOPPED) {
+		// this computer's own stream stopped: make sure the receiver ends it too
+		QTimer::singleShot(3000, L.root, []() {
+			if (Role() == "here" && L.ff && L.receiving)
+				L.ff->kill();
+		});
+		QTimer::singleShot(4000, L.root, []() { Tell(true); });
+	}
 }
 
 } // namespace
@@ -674,7 +680,18 @@ void CWLiveInit()
 	QObject::connect(L.beat, &QTimer::timeout, L.root, []() { Tell(); });
 	L.beat->start(20000);
 	auto *mw = new QTimer(L.root);
-	QObject::connect(mw, &QTimer::timeout, L.root, []() { WriteMaster(); });
+	QObject::connect(mw, &QTimer::timeout, L.root, []() {
+		WriteMaster();
+		// no new video for 20 seconds: the stream has ended (even if the receiver did not notice)
+		if (L.receiving && L.ff) {
+			const QFileInfo fi(L.dir + "/orig/index.m3u8");
+			const QDateTime last = fi.exists() ? fi.lastModified() : QDateTime();
+			if (last.isValid() && last.secsTo(QDateTime::currentDateTime()) > 20) {
+				blog(LOG_INFO, "[CW Studio] Live: no new video for 20 seconds, the stream has ended");
+				L.ff->kill();
+			}
+		}
+	});
 	mw->start(2000);
 	FindEncoder();
 	QAction *act = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction("CW Studios Live…"));
