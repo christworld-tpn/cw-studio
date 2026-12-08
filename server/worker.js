@@ -1,0 +1,374 @@
+// The PriestNation reminder server (Cloudflare Worker).
+// - Every 5 minutes: sends queued phone alerts and partner reminder emails from the "outbox".
+// - POST /push: instant alerts (expense requests, decisions, messages, calls; calls keep ringing until answered).
+// - POST /ice: connection details for in-app calls.
+// - POST /formsent: alerts the team when someone sends or updates an online form.
+// - POST /formlink: emails a person the private link to update the form they sent.
+// Secrets (Settings > Variables and Secrets): SERVICE_ACCOUNT (Firebase JSON key), MAILER_URL, MAILER_SECRET, FIREBASE_API_KEY.
+// Optional, for calls on strict networks: TURN_KEY_ID, TURN_KEY_TOKEN (Cloudflare Realtime TURN key).
+// CW Studios (the church TV): PT_URL (the PeerTube address, e.g. https://studio.example.org), PT_USER and PT_PASS (its admin account).
+// - POST /tv/play: checks the viewer may watch, then gives a short-lived private link to the video.
+// - POST /tv/live: which live services are on air now.
+// - POST /tv/pt: (media team) the videos on PeerTube, ready to publish.
+// - POST /tv/pin: (staff) set a new PIN for a viewer who forgot theirs.
+const OWNER = 'thepriestnation.inc@gmail.com';
+const KINDS = {
+  reminder: { title: 'TPN reminder', body: () => 'You have a reminder. Open the app to see it.', url: '#tasks' },
+  event:    { title: 'TPN reminder', body: () => 'A service or meeting starts soon. Open the app to see it.', url: '#services' },
+  expreq:   { title: 'TPN Treasury', body: () => 'A new expense request is waiting for a decision.', url: '#requests' },
+  expwait:  { title: '⏳ Expense request still waiting', body: n => `"${n || 'An expense request'}" is still waiting for your decision.`, url: '#requests' },
+  expdec:   { title: 'TPN', body: () => 'Treasury has decided on an expense request.', url: '#services' },
+  chat:     { title: 'TPN', body: n => `New message from ${n || 'a team member'}`, url: '#messages' },
+  call:     { title: '📞 Incoming call', body: n => `${n || 'Someone'} is calling you. Tap to answer.`, url: '#messages' },
+  missed:   { title: 'Missed call', body: n => `Missed call from ${n || 'a team member'}`, url: '#messages' },
+  test:     { title: 'TPN', body: () => 'Alerts are working on this device.', url: '#dashboard' },
+  form:     { title: '📝 New membership form', body: () => 'Someone has just filled in the membership form. Tap to check it.', url: '#members' },
+  formupd:  { title: '📝 Membership form updated', body: () => 'Someone has just updated their membership form. Tap to check the changes.', url: '#members' },
+  pform:    { title: '📝 New partnership form', body: () => 'Someone has just filled in the partnership form. Tap to check it.', url: '#partners' },
+  pformupd: { title: '📝 Partnership form updated', body: () => 'A partner has just updated their partnership form. Tap to check the changes.', url: '#partners' },
+  birthday: { title: '🎂 Birthday today', body: n => `Today is ${n || 'a member'}'s birthday. Remember to wish them well.`, url: '#dashboard' },
+  birthdaysoon: { title: '🎂 Birthday tomorrow', body: n => `${n || 'A member'}'s birthday is tomorrow.`, url: '#dashboard' },
+  money:    { title: '💰 Money received', body: n => `${n || 'A team member'} has recorded money received.`, url: '#money' },
+};
+// which on/off switch in "Alerts & sounds" each alert belongs to
+const GROUP = { chat: 'msg', call: 'call', missed: 'call', form: 'form', formupd: 'form', pform: 'form', pformupd: 'form', money: 'money', birthday: 'remind', birthdaysoon: 'remind', reminder: 'remind', event: 'remind', expreq: 'exp', expwait: 'exp', expdec: 'exp' };
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
+
+let tokenCache = null;
+function b64url(buf) { const b = typeof buf === 'string' ? new TextEncoder().encode(buf) : new Uint8Array(buf); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function accessToken(env) {
+  if (tokenCache && tokenCache.exp > Date.now() + 60000) return tokenCache.tok;
+  const sa = JSON.parse(env.SERVICE_ACCOUNT), now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64url(JSON.stringify({ iss: sa.client_email, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600,
+    scope: 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/identitytoolkit' }));
+  const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(head + '.' + claim));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + head + '.' + claim + '.' + b64url(sig) });
+  const j = await r.json(); if (!j.access_token) throw new Error('token: ' + JSON.stringify(j));
+  tokenCache = { tok: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 }; return j.access_token;
+}
+const project = env => JSON.parse(env.SERVICE_ACCOUNT).project_id;
+const docsBase = env => `https://firestore.googleapis.com/v1/projects/${project(env)}/databases/(default)/documents`;
+const val = v => v == null ? null : v.stringValue ?? v.timestampValue ?? v.booleanValue ?? (v.integerValue != null ? Number(v.integerValue) : v.doubleValue);
+const fields = d => Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, val(v)]));
+async function fs(env, path, opts = {}) { const tok = await accessToken(env); return fetch(docsBase(env) + path, { ...opts, headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json', ...(opts.headers || {}) } }); }
+async function query(env, col, filters, limit = 300) {
+  const where = filters.length === 1 ? { fieldFilter: filters[0] } : { compositeFilter: { op: 'AND', filters: filters.map(f => ({ fieldFilter: f })) } };
+  const r = await fs(env, ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }], where, limit } }) });
+  const rows = await r.json(); return (Array.isArray(rows) ? rows : []).filter(x => x.document).map(x => ({ name: x.document.name, id: x.document.name.split('/').pop(), ...fields(x.document) }));
+}
+const eq = (field, value) => ({ field: { fieldPath: field }, op: 'EQUAL', value: { stringValue: value } });
+async function exists(env, path) { const r = await fs(env, '/' + path); return r.status === 200; }
+async function del(env, name) { const tok = await accessToken(env); return fetch('https://firestore.googleapis.com/v1/' + name, { method: 'DELETE', headers: { authorization: 'Bearer ' + tok } }); }
+async function patch(env, name, obj) {
+  const tok = await accessToken(env), mask = Object.keys(obj).map(k => 'updateMask.fieldPaths=' + k).join('&');
+  const f = Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v instanceof Date ? { timestampValue: v.toISOString() } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v) }]));
+  return fetch('https://firestore.googleapis.com/v1/' + name + '?' + mask, { method: 'PATCH', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ fields: f }) });
+}
+async function tokensFor(env, app, to) { const filters = [eq('app', app)]; if (to && to !== 'all') filters.push(eq('email', to)); return query(env, 'pushTokens', filters, 200); }
+async function sendTo(env, toks, kind, name, skip) {
+  const k = KINDS[kind] || KINDS.test, tok = await accessToken(env); let sent = 0;
+  for (const t of toks) {
+    if (skip && t.email === skip) continue;
+    if (GROUP[kind] && String(t.mute || '').split(',').includes(GROUP[kind])) continue;
+    // a call and its "missed call" share one alert, so the missed note replaces the ringing one
+    const tag = (kind === 'call' || kind === 'missed') ? 'call' : kind + Date.now();
+    const r = await fetch(`https://fcm.googleapis.com/v1/projects/${project(env)}/messages:send`, { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' },
+      body: JSON.stringify({ message: { token: t.id, data: { title: k.title, body: k.body(String(name || '').slice(0, 40)), url: k.url, tag, kind, app: t.app || '' },
+        webpush: { headers: { Urgency: 'high', TTL: kind === 'call' ? '30' : '86400' } } } }) });
+    if (r.ok) sent++; else if (r.status === 404 || r.status === 400) await del(env, t.name);
+  }
+  return sent;
+}
+async function pushTo(env, app, to, kind, name, skip) { return sendTo(env, await tokensFor(env, app, to), kind, name, skip); }
+// the shared room: someone using both apps is alerted once, on the app the call or message did NOT come from
+async function jointTokens(env, origin) {
+  const [a, t] = await Promise.all([tokensFor(env, 'admin', 'all'), tokensFor(env, 'treasury', 'all')]);
+  const other = origin === 'admin' ? t : a, mine = origin === 'admin' ? a : t, inOther = new Set(other.map(x => x.email));
+  return other.concat(mine.filter(x => !inOther.has(x.email)));
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// keep ringing: repeat the call alert every 7 seconds while nobody has answered (up to about 30 seconds)
+async function keepRinging(env, toks, name, skip, callId) {
+  for (let i = 0; i < 4; i++) {
+    await sleep(7000);
+    try { const r = await fs(env, '/calls/' + encodeURIComponent(callId)); if (r.status !== 200) return; if (fields(await r.json()).status !== 'ringing') return; } catch (e) { return; }
+    await sendTo(env, toks, 'call', name, skip);
+  }
+}
+async function mail(env, to, subject, body) {
+  const r = await fetch(env.MAILER_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ secret: env.MAILER_SECRET, to, subject, body, fromName: 'The PriestNation' }), redirect: 'follow' });
+  const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {} if (!j.ok) throw new Error('mailer: ' + t.slice(0, 200)); return true;
+}
+const PARKED = new Date('2999-01-01T00:00:00Z');
+async function runOutbox(env) {
+  // only jobs that are due are read (cheap even when hundreds of announcement emails wait for later days);
+  // the free Cloudflare plan allows about 50 outside calls per run and each job needs two, so at most 20 go per run (every 5 minutes)
+  const now = Date.now(); let done = 0, quotaHit = false;
+  const r = await fs(env, ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'outbox' }],
+    where: { fieldFilter: { field: { fieldPath: 'sendAt' }, op: 'LESS_THAN_OR_EQUAL', value: { timestampValue: new Date(now).toISOString() } } },
+    orderBy: [{ field: { fieldPath: 'sendAt' }, direction: 'ASCENDING' }], limit: 20 } }) });
+  const rows = await r.json(), due = (Array.isArray(rows) ? rows : []).filter(x => x.document).map(x => ({ name: x.document.name, ...fields(x.document) }));
+  for (const j of due) {
+    // finished jobs are parked far in the future so they are never read again
+    if (j.status !== 'pending') { await patch(env, j.name, { sendAt: PARKED }); continue; }
+    if (quotaHit && j.channel === 'email') { await patch(env, j.name, { sendAt: new Date(now + 6 * 3600e3) }); continue; }
+    try {
+      if (j.channel === 'email') { if (!/^\S+@\S+\.\S+$/.test(j.to || '')) throw new Error('bad address'); await mail(env, j.to, j.subject || 'Reminder', j.body || ''); }
+      else await pushTo(env, j.app || 'admin', j.to || 'all', j.kind || 'reminder', j.toName || '');
+      // keep a stripped record so the same reminder is never sent twice
+      await patch(env, j.name, { status: 'sent', to: '', body: '', subject: '', toName: '', sentAt: new Date().toISOString(), sendAt: PARKED }); done++;
+    } catch (e) {
+      const msg = String(e.message || e);
+      // Gmail's daily limit reached: try again in 6 hours instead of giving up
+      if (j.channel === 'email' && /too many times|quota|limit/i.test(msg)) { quotaHit = true; await patch(env, j.name, { sendAt: new Date(now + 6 * 3600e3) }); continue; }
+      await patch(env, j.name, { status: 'failed', error: msg.slice(0, 200), sendAt: PARKED });
+    }
+  }
+  return done;
+}
+async function whoIs(env, idToken) {
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + env.FIREBASE_API_KEY, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
+  const j = await r.json(), u = j.users && j.users[0]; if (!u || !u.emailVerified || !u.email) return null; return u.email.toLowerCase();
+}
+async function member(env, app, email) { if (email === OWNER) return true; return exists(env, (app === 'treasury' ? 'treasurers/' : 'admins/') + encodeURIComponent(email)); }
+// ================= CW Studios (the church TV) =================
+const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+async function getDoc(env, path) { const r = await fs(env, '/' + path); if (r.status !== 200) return null; const d = await r.json(); return { name: d.name, ...fields(d) }; }
+// who is asking: viewers have no verified email, so they are known by their user id
+async function tvWho(env, idToken) {
+  if (!idToken) return null;
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + env.FIREBASE_API_KEY, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
+  const j = await r.json(), u = j.users && j.users[0]; if (!u) return null;
+  return { uid: u.localId, email: (u.email || '').toLowerCase(), verified: !!u.emailVerified };
+}
+async function tvStaff(env, who) { if (!who || !who.verified || !who.email) return false; if (who.email === OWNER) return true; return exists(env, 'tv_staff/' + encodeURIComponent(who.email)); }
+// may this person watch this category?
+async function tvMay(env, who, cat, staff) {
+  if (staff) return true;
+  const u = await getDoc(env, 'tv_users/' + who.uid);
+  if (u && u.st === 'blocked') return false;
+  const lvl = (cat && cat.lvl) || 'member';
+  if (lvl === 'open') return true;
+  if (!u || u.st !== 'ok') return false;
+  if (lvl === 'member') return true;
+  const [g, k] = await Promise.all([getDoc(env, 'tv_grants/' + who.uid + '_' + cat.id), getDoc(env, 'tv_catKeys/' + cat.id)]);
+  return !!(g && k && k.kh && await hex(String(g.k || '')) === k.kh);
+}
+// PeerTube: sign in once with the admin account and keep the pass for a day
+let ptAuth = null, ptBusy = null;
+// one sign-in at a time, shared by requests that arrive together
+function ptLogin(env) { if (!ptBusy) ptBusy = ptLoginNow(env).finally(() => { ptBusy = null; }); return ptBusy; }
+async function ptLoginNow(env) {
+  const base = env.PT_URL.replace(/\/+$/, '');
+  const c = await (await fetch(base + '/api/v1/oauth-clients/local')).json();
+  const body = new URLSearchParams({ client_id: c.client_id, client_secret: c.client_secret, grant_type: 'password', username: env.PT_USER, password: env.PT_PASS });
+  const j = await (await fetch(base + '/api/v1/users/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body })).json();
+  if (!j.access_token) throw new Error('PeerTube sign-in failed: ' + JSON.stringify(j).slice(0, 150));
+  ptAuth = { tok: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 120000 }; return ptAuth.tok;
+}
+async function pt(env, path, opts = {}) {
+  if (!env.PT_URL) throw new Error('PeerTube is not set up yet');
+  const base = env.PT_URL.replace(/\/+$/, '');
+  for (let i = 0; i < 2; i++) {
+    const tok = (ptAuth && ptAuth.exp > Date.now()) ? ptAuth.tok : await ptLogin(env);
+    const r = await fetch(base + path, { ...opts, headers: { authorization: 'Bearer ' + tok, ...(opts.headers || {}) } });
+    if (r.status === 401 && i === 0) { if (ptAuth && ptAuth.tok === tok) ptAuth = null; continue; }
+    if (!r.ok) throw new Error('PeerTube ' + r.status);
+    return r.json();
+  }
+}
+
+/* ---------- live straight from CW Studio (no outside video service) ----------
+   CW Studio tells us its tunnel address and whether the service is live (POST /tv/live-in, with the live key).
+   Viewers get a signed address on this worker; we fetch the pieces through the tunnel and Cloudflare keeps
+   copies, so the church computer uploads each piece about once, however many people watch. */
+const liveDoc = env => `projects/${project(env)}/databases/(default)/documents/tv_private/livein`;
+let liveState = null;
+async function cwLive(env) {
+  if (liveState && liveState.read > Date.now() - 8000) return liveState;
+  const d = await getDoc(env, 'tv_private/livein');
+  const at = d && d.at ? Date.parse(d.at) : 0;
+  liveState = { read: Date.now(), url: (d && d.url) || '', on: !!(d && Number(d.on) === 1 && at > Date.now() - 70000 && d.url), picture: (d && d.picture) || '' };
+  return liveState;
+}
+const sameKey = (a, b) => { a = String(a || ''); b = String(b || ''); if (!a || a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
+async function liveIn(req, env) {
+  if (!env.CW_LIVE_KEY) return json({ ok: false, error: 'the live key is not set in the worker' }, 503);
+  let b; try { b = await req.json(); } catch (e) { return json({ ok: false }, 400); }
+  if (!sameKey(b.key, env.CW_LIVE_KEY)) return json({ ok: false, error: 'wrong live key' }, 403);
+  const url = String(b.url || '').replace(/\/+$/, '');
+  if (url && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(url)) return json({ ok: false, error: 'bad address' }, 400);
+  const on = b.on && url ? 1 : 0;
+  await patch(env, liveDoc(env), { url, on, at: new Date(), picture: String(b.picture || '').slice(0, 20) });
+  liveState = null; return json({ ok: true, on: !!on });
+}
+async function hmacHex(env, msg) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('cw-hls:' + env.CW_LIVE_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg)))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+async function hlsToken(env) { const exp = Math.floor(Date.now() / 1000) + 8 * 3600; return exp + '.' + await hmacHex(env, String(exp)); }
+async function hlsOk(env, tok) { const [exp, sig] = String(tok).split('.'); return Number(exp) > Date.now() / 1000 && sig && sameKey(sig, await hmacHex(env, exp)); }
+async function liveHls(req, env, ctx, url) {
+  const m = url.pathname.match(/^\/tv\/hls\/([0-9]+\.[0-9a-f]{32})\/(master\.m3u8|(?:orig|480|360)\/(?:index\.m3u8|s\d{5}\.ts))$/);
+  const H = { 'access-control-allow-origin': '*' };
+  if (!m || !env.CW_LIVE_KEY || !(await hlsOk(env, m[1]))) return new Response('not allowed', { status: 403, headers: H });
+  const st = await cwLive(env); if (!st.url) return new Response('not live', { status: 404, headers: H });
+  const piece = m[2], list = piece.endsWith('.m3u8');
+  const key = new Request('https://cw-live.cache/' + encodeURIComponent(st.url) + '/' + piece), cache = caches.default;
+  let r = await cache.match(key);
+  if (!r) {
+    const up = await fetch(st.url + '/' + piece, { cf: { cacheTtl: 0 } });
+    if (!up.ok) return new Response('not yet', { status: up.status === 404 ? 404 : 502, headers: { ...H, 'cache-control': 'no-store' } });
+    r = new Response(up.body, { headers: { 'content-type': list ? 'application/vnd.apple.mpegurl' : 'video/mp2t', 'cache-control': list ? 'public, max-age=1' : 'public, max-age=300' } });
+    ctx.waitUntil(cache.put(key, r.clone()));
+  }
+  const out = new Response(r.body, r); out.headers.set('access-control-allow-origin', '*'); out.headers.set('cache-control', list ? 'no-cache' : 'public, max-age=300');
+  return out;
+}
+const addQ = (u, q) => u + (u.includes('?') ? '&' : '?') + q;
+async function tvPlay(env, who, id, origin) {
+  const v = await getDoc(env, 'tv_videos/' + id); if (!v) return { ok: false, error: 'not found' };
+  const staff = await tvStaff(env, who);
+  if (v.st !== 'pub' && !staff) return { ok: false, error: 'not found' };
+  const cat = await getDoc(env, 'tv_cats/' + v.c); if (cat) cat.id = v.c;
+  if (!(await tvMay(env, who, cat, staff))) return { ok: false, error: 'locked', lvl: (cat && cat.lvl) || 'member' };
+  if (v.src === 'cw') { // live straight from CW Studio
+    const st = await cwLive(env);
+    return { ok: true, live: true, state: st.on ? 1 : 0, dur: 0, downloads: [], picture: st.picture, hls: env.CW_LIVE_KEY ? origin + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' : '' };
+  }
+  const base = env.PT_URL.replace(/\/+$/, '');
+  const [d, t] = await Promise.all([pt(env, '/api/v1/videos/' + encodeURIComponent(v.pt)), pt(env, '/api/v1/videos/' + encodeURIComponent(v.pt) + '/token', { method: 'POST' })]);
+  const T = encodeURIComponent((t.files || {}).token || ''), sp = (d.streamingPlaylists || [])[0];
+  const out = { ok: true, live: !!d.isLive, state: (d.state || {}).id || 0, dur: d.duration || 0, downloads: [] };
+  if (sp && sp.playlistUrl) out.hls = addQ(sp.playlistUrl, 'videoFileToken=' + T + '&reinjectVideoFileToken=true');
+  const web = (d.files || []).filter(f => f.fileUrl).sort((a, b) => (b.resolution || {}).id - (a.resolution || {}).id);
+  if (!out.hls && web.length) out.mp4 = web.map(f => ({ label: (f.resolution || {}).label || '', url: addQ(f.fileUrl, 'videoFileToken=' + T) }));
+  if (v.dl && !d.isLive) {
+    const files = sp ? sp.files || [] : [], audio = files.find(f => f.hasVideo === false || (f.resolution || {}).id === 0);
+    const vids = files.filter(f => f !== audio).sort((a, b) => (b.resolution || {}).id - (a.resolution || {}).id);
+    for (const f of vids) out.downloads.push({ label: (f.resolution || {}).label || 'Video', size: f.size || 0,
+      url: audio ? base + '/download/videos/generate/' + d.uuid + '?videoFileIds=' + f.id + '&videoFileIds=' + audio.id + '&videoFileToken=' + T : addQ(f.fileDownloadUrl, 'videoFileToken=' + T) });
+    if (!vids.length) for (const f of web) out.downloads.push({ label: (f.resolution || {}).label || 'Video', size: f.size || 0, url: addQ(f.fileDownloadUrl, 'videoFileToken=' + T) });
+    if (audio) out.downloads.push({ label: 'Audio only', audio: true, size: audio.size || 0, url: base + '/download/videos/generate/' + d.uuid + '?videoFileIds=' + audio.id + '&videoFileToken=' + T });
+  }
+  return out;
+}
+const liveCache = {};
+async function tvLive(env, ids) {
+  const states = {};
+  for (const id of ids.slice(0, 10)) {
+    const v = await getDoc(env, 'tv_videos/' + id); if (!v || v.st !== 'pub') continue;
+    if (v.src === 'cw') { states[id] = (await cwLive(env)).on; continue; }
+    if (!v.pt) continue;
+    const c = liveCache[v.pt];
+    if (c && c.at > Date.now() - 15000) { states[id] = c.on; continue; }
+    try { const d = await pt(env, '/api/v1/videos/' + encodeURIComponent(v.pt)); const on = !!d.isLive && (d.state || {}).id === 1; liveCache[v.pt] = { on, at: Date.now() }; states[id] = on; } catch (e) { states[id] = false; }
+  }
+  return states;
+}
+async function tvList(env, start) {
+  const base = env.PT_URL.replace(/\/+$/, '');
+  const q = 'isLocal=true&include=1&privacyOneOf=1&privacyOneOf=2&privacyOneOf=3&privacyOneOf=4&privacyOneOf=5&sort=-publishedAt&count=50&start=' + (Number(start) || 0);
+  const j = await pt(env, '/api/v1/videos?' + q);
+  return { total: j.total || 0, base, data: (j.data || []).map(x => ({ uuid: x.uuid, name: x.name, dur: x.duration || 0, live: !!x.isLive, state: (x.state || {}).id || 0,
+    th: x.thumbnailPath ? base + x.thumbnailPath : '', at: x.originallyPublishedAt || x.publishedAt || x.createdAt || '', desc: x.truncatedDescription || '', privacy: (x.privacy || {}).id || 0 })) };
+}
+async function tvSetPin(env, uid, pin) {
+  const tok = await accessToken(env);
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${project(env)}/accounts:update`, { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ localId: uid, password: pin }) });
+  if (!r.ok) throw new Error('could not change the PIN (' + r.status + ')'); return true;
+}
+async function tvRoute(req, env, path) {
+  try {
+    const b = await req.json(), who = await tvWho(env, String(b.idToken || ''));
+    if (!who) return json({ ok: false, error: 'not signed in' }, 401);
+    if (path === '/tv/play') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); const r = await tvPlay(env, who, id, new URL(req.url).origin); return json(r, r.ok ? 200 : (r.error === 'locked' ? 403 : 404)); }
+    if (path === '/tv/live') { const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter(x => /^[A-Za-z0-9_-]{1,80}$/.test(x)); return json({ ok: true, states: await tvLive(env, ids) }); }
+    if (!(await tvStaff(env, who))) return json({ ok: false, error: 'not allowed' }, 403);
+    if (path === '/tv/pt') return json({ ok: true, ...(await tvList(env, b.start)) });
+    if (path === '/tv/pin') {
+      const uid = String(b.uid || ''), pin = String(b.pin || '');
+      if (!/^[A-Za-z0-9]{10,40}$/.test(uid) || !/^[0-9]{6,12}$/.test(pin)) return json({ ok: false, error: 'bad input' }, 400);
+      if (!(await getDoc(env, 'tv_users/' + uid))) return json({ ok: false, error: 'not a viewer' }, 404);
+      await tvSetPin(env, uid, pin); return json({ ok: true });
+    }
+    return json({ ok: false }, 404);
+  } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
+}
+export default {
+  async fetch(req, env, ctx) {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    const url = new URL(req.url);
+    if (url.pathname === '/' ) return json({ ok: true, service: 'TPN reminders' });
+    if (url.pathname === '/tv/live-in' && req.method === 'POST') return liveIn(req, env);
+    if (url.pathname.startsWith('/tv/hls/') && (req.method === 'GET' || req.method === 'HEAD')) return liveHls(req, env, ctx, url);
+    if (url.pathname.startsWith('/tv/') && req.method === 'POST') return tvRoute(req, env, url.pathname);
+    if (url.pathname === '/ice' && req.method === 'POST') {
+      try {
+        const b = await req.json(), email = await whoIs(env, String(b.idToken || ''));
+        if (!email || !(await member(env, 'admin', email) || await member(env, 'treasury', email))) return json({ ok: false }, 403);
+        const stun = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+        if (!env.TURN_KEY_ID || !env.TURN_KEY_TOKEN) return json({ ok: true, iceServers: stun });
+        const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, { method: 'POST', headers: { authorization: 'Bearer ' + env.TURN_KEY_TOKEN, 'content-type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }) });
+        const j = await r.json().catch(() => ({})); let list = j.iceServers; if (list && !Array.isArray(list)) list = [list];
+        list = (list || []).map(s => ({ ...s, urls: [].concat(s.urls || []).filter(u => !/:53(\?|$)/.test(u)) })).filter(s => s.urls.length);
+        return json({ ok: true, iceServers: list.length ? list : stun });
+      } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
+    }
+    if (url.pathname === '/formsent' && req.method === 'POST') {
+      try {
+        const b = await req.json(), app = b.app === 'treasury' ? 'treasury' : 'admin', id = String(b.id || '');
+        if (!/^[A-Za-z0-9_-]{6,60}$/.test(id)) return json({ ok: false }, 400);
+        const r = await fs(env, '/' + (app === 'treasury' ? 'partnerRegs/' : 'registrations/') + id); if (r.status !== 200) return json({ ok: false }, 404);
+        const d = await r.json(), f = fields(d), at = String(f.at || '');
+        // only a form sent in the last 15 minutes, and only one alert for each sending
+        if (!at || Date.now() - Date.parse(at) > 15 * 60000) return json({ ok: true, sent: 0 });
+        const seen = await fs(env, '/formAlerts/' + id); if (seen.status === 200 && fields(await seen.json()).at === at) return json({ ok: true, sent: 0 });
+        await fs(env, '/formAlerts/' + id, { method: 'PATCH', body: JSON.stringify({ fields: { at: { stringValue: at } } }) });
+        const upd = Number(f.ed || 0) > 0, kind = app === 'treasury' ? (upd ? 'pformupd' : 'pform') : (upd ? 'formupd' : 'form');
+        return json({ ok: true, sent: await pushTo(env, app, 'all', kind, '') });
+      } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
+    }
+    if (url.pathname === '/formlink' && req.method === 'POST') {
+      try {
+        const b = await req.json(), app = b.app === 'treasury' ? 'treasury' : 'admin', email = String(b.email || '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return json({ ok: false, error: 'email' }, 400);
+        const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(app + ':' + email)))].map(x => x.toString(16).padStart(2, '0')).join('');
+        const r = await fs(env, '/' + (app === 'treasury' ? 'pregKeys/' : 'regKeys/') + h);
+        if (r.status !== 200) return json({ ok: true }); // never reveal whether an address has sent a form
+        const doc = await r.json(), k = fields(doc);
+        if (k.sentAt && Date.now() - Date.parse(k.sentAt) < 3 * 60000) return json({ ok: true }); // at most one email every 3 minutes
+        const sr = await fs(env, '/settings/app'); const st = sr.status === 200 ? fields(await sr.json()) : {};
+        const base = String((app === 'treasury' ? st.urlTreasury : st.urlAdmin) || '');
+        if (!/^https:\/\/[^\s?#]+$/.test(base)) return json({ ok: false, error: 'not set up' }, 500);
+        const link = base + (app === 'treasury' ? '?partner' : '?join') + '#edit=' + k.rid + '.' + k.k + '.' + k.t;
+        const what = app === 'treasury' ? 'partnership form' : 'membership form';
+        await mail(env, email, `Your ${what} · The PriestNation`,
+          `Hello,\n\nHere is your private link to see and update the ${what} you sent to The PriestNation:\n\n${link}\n\nOpen it, change anything you need, and tap Save. Your form is updated, not sent twice.\n\nKeep this email private: anyone with the link can change your form. If you did not ask for this, you can ignore this email.\n\nGod bless you,\nThe PriestNation`);
+        await patch(env, doc.name, { sentAt: new Date().toISOString() });
+        return json({ ok: true });
+      } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
+    }
+    if (url.pathname !== '/push' || req.method !== 'POST') return json({ ok: false }, 404);
+    try {
+      const b = await req.json(), app = b.app === 'treasury' ? 'treasury' : 'admin', kind = KINDS[b.kind] ? b.kind : 'test';
+      const email = await whoIs(env, String(b.idToken || '')); if (!email) return json({ ok: false, error: 'not signed in' }, 401);
+      if (['form', 'formupd', 'pform', 'pformupd'].includes(kind)) return json({ ok: false, error: 'not allowed' }, 403);
+      const team = ['chat', 'call', 'missed'].includes(kind) && (await member(env, 'admin', email) || await member(env, 'treasury', email));
+      const ok = team || (kind === 'expreq' && app === 'treasury' && await member(env, 'admin', email)) || (kind === 'expdec' && app === 'admin' && await member(env, 'treasury', email)) || await member(env, app, email);
+      if (!ok) return json({ ok: false, error: 'not allowed' }, 403);
+      const to = b.to === 'me' ? email : (typeof b.to === 'string' ? b.to.toLowerCase() : 'all');
+      const toks = (b.room === 'joint' && team) ? await jointTokens(env, app) : await tokensFor(env, app, to), name = String(b.name || ''), skip = b.except ? email : '';
+      const sent = await sendTo(env, toks, kind, name, skip);
+      if (kind === 'call' && b.callId && ctx) ctx.waitUntil(keepRinging(env, toks, name, skip, String(b.callId)));
+      return json({ ok: true, sent });
+    } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
+  },
+  async scheduled(event, env, ctx) { ctx.waitUntil(runOutbox(env)); },
+};
