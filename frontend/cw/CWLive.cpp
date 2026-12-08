@@ -173,10 +173,14 @@ void StartReceiver()
 			L.receiving = true;
 			blog(LOG_INFO, "[CW Studio] Live: receiving the stream");
 		}
-		static const QRegularExpression pic("Video: [^\\n]*?(\\d{3,5}x\\d{3,5})");
-		auto m = pic.match(out);
-		if (m.hasMatch())
-			L.picture = m.captured(1);
+		// the size of the picture CW Studio sends (the first video line of the input, not the copies)
+		const int in = out.indexOf("Input #0"), outAt = out.indexOf("Output #0");
+		if (in >= 0) {
+			static const QRegularExpression pic("Video: [^\\n]*?(\\d{3,5}x\\d{3,5})");
+			auto m = pic.match(out.mid(in, outAt > in ? outAt - in : -1));
+			if (m.hasMatch())
+				L.picture = m.captured(1);
+		}
 		QTimer::singleShot(6000, L.root, []() { Tell(); });
 	});
 	QObject::connect(L.ff, &QProcess::finished, L.root, [](int, QProcess::ExitStatus) {
