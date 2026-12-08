@@ -363,6 +363,54 @@ body:has(.ce) .ov{z-index:95}body:has(.ce) .toast{z-index:99}
 .gc h2{margin:0 0 6px;font-size:22px}.gc p{margin:0 0 16px;color:#c9c9ce;font-size:15px;line-height:1.45}
 .gc .row{display:flex;align-items:center;gap:10px}.gc .dots{display:flex;gap:6px;flex:1}.gc .dots i{width:7px;height:7px;border-radius:9px;background:#ffffff40;transition:width .2s}.gc .dots i.on{width:22px;background:var(--gold)}
 .gc .skip{color:#aaa;font-weight:600;padding:10px;background:none}.gc .nx{background:#fff;color:#111;font-weight:800;border-radius:99px;padding:12px 22px}
+
+/* ===== new top & home (Dec 2026): floating glass controls over a big preview ===== */
+.top{position:fixed!important;left:0;right:0;top:0;z-index:30!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;padding:calc(8px + var(--safeT)) 12px 8px!important;gap:8px!important;transition:padding .25s}
+.top:before{content:'';position:absolute;inset:0 0 -72px;z-index:-1;pointer-events:none;background:linear-gradient(#1c1d21f7 0,#1c1d21e6 50%,#1c1d2100);opacity:0;transition:opacity .25s}
+body.scd .top:before,body.nohero .top:before{opacity:1}
+.gl{background:rgba(38,40,44,.62)!important;backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);border:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.35)!important}
+.top .brand{padding:5px 14px 5px 5px;border-radius:999px;gap:9px}
+.top .brand img{width:32px!important;height:32px!important;border-radius:10px;object-fit:cover;filter:none!important}
+.top .brand b{font-size:17px!important;font-weight:800;letter-spacing:.1px}
+.top .brand b:after{display:none!important}
+.top .ib{width:42px!important;height:42px!important;background:rgba(38,40,44,.62)!important}
+.top .av{width:42px!important;height:42px!important;box-shadow:0 0 0 2px rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.35)!important}
+body.scd .top{padding-top:calc(4px + var(--safeT))!important;padding-bottom:4px!important}
+body.scd .top .brand b{font-size:15px!important}body.scd .top .brand img{width:26px!important;height:26px!important}
+body.scd .top .ib,body.scd .top .av{width:36px!important;height:36px!important}
+.tsp{height:calc(58px + var(--safeT))}
+.ytabs{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;margin:0!important;border-radius:0!important;padding:4px 12px 10px!important;top:calc(56px + var(--safeT))!important;z-index:29!important}
+.ytabs a{background:rgba(38,40,44,.62);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);border:1px solid rgba(255,255,255,.14);font-size:13.5px!important;padding:7px 14px!important}
+.ytabs a.on{background:linear-gradient(180deg,#f3d891,#c99a38)!important;color:#1d1606!important;border-color:transparent!important;box-shadow:none!important}
+.ytabs a.on:after{display:none!important}
+/* bottom bar shrinks while scrolling down */
+.nav{transition:width .25s,padding .25s}
+body.dn .nav{width:min(58%,260px)!important}
+body.dn .nav a{font-size:0!important;padding:9px 4px!important}
+/* home hero */
+.hh{position:relative;height:min(118vw,560px);margin-top:calc(-104px - var(--safeT));overflow:hidden;background:#141518}
+.hh .pv{position:absolute;inset:0}
+.hh .pvi,.hh .pvv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hh .pvi{animation:kb 14s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.16) translate(-2%,-1%)}}
+.hh .pvv{opacity:0;transition:opacity .5s}.hh .pvv.on{opacity:1}
+.hh .ph{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(110% 70% at 50% 30%,#2b3a63,#18203a 45%,#141518)}.hh .ph img{width:44%;max-width:220px}
+.hh:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(20,21,24,.55) 0,rgba(20,21,24,0) 26%,rgba(20,21,24,0) 45%,rgba(28,29,33,.85) 78%,#1c1d21 100%)}
+.hh .hi{position:absolute;left:18px;right:18px;bottom:18px;z-index:2}
+.hh .tg{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;letter-spacing:1.3px;color:#f3d891;text-transform:uppercase}
+.hh .lv{background:#e5372b;color:#fff;padding:3px 8px;border-radius:6px;letter-spacing:.8px;display:inline-flex;gap:5px;align-items:center}.hh .lv i{width:6px;height:6px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+.hh .ht{font:800 clamp(26px,7.4vw,40px)/1.08 Georgia,"Times New Roman",serif;margin:8px 0 6px;text-shadow:0 2px 14px #0008;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hh .hm{font-size:13px;color:#d6d6d6}
+.hb{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.hb a,.hb button{white-space:nowrap;padding:11px 18px;border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;color:#f3f3f3}
+.hb .w{background:#f4f1ea;color:#141518}
+.hh .dts{display:flex;gap:5px;margin-top:14px}.hh .dts i{width:6px;height:6px;border-radius:3px;background:#ffffff55;transition:width .3s}.hh .dts i.on{width:18px;background:#f3d891}
+.hh .mute{position:absolute;right:14px;bottom:20px;z-index:3;width:38px;height:38px;border-radius:50%;font-size:16px}
+.cdn{display:flex;gap:8px;margin-top:14px;max-width:420px}.cdn div{flex:1;text-align:center;padding:10px 0;border-radius:16px}.cdn b{display:block;font-size:24px;line-height:1.1}.cdn span{font-size:10.5px;color:#c4c4c4;text-transform:uppercase;letter-spacing:1px}
+.nxs{margin:14px 14px 0;padding:14px;border-radius:20px;display:flex;align-items:center;gap:12px}
+.nxs .t{flex:1;min-width:0}.nxs small{display:block;font-size:11px;font-weight:800;letter-spacing:1.2px;color:#f3d891;text-transform:uppercase}.nxs b{display:block;font-size:16px}.nxs span{font-size:12.5px;color:#bbb}
+.nxs .c{font-weight:800;font-size:15px;color:#f3d891;white-space:nowrap}
+.hh.cd{height:auto}.hh.cd .hi{position:relative;left:auto;right:auto;bottom:auto;padding:calc(122px + var(--safeT)) 18px 24px}.hh .cdl{display:block;width:min(42vw,190px);margin:0 auto 22px;filter:drop-shadow(0 10px 30px #0008)}
 </style>
 </head>
 <body>
@@ -536,6 +584,7 @@ function render() {
   if (HOST) {
     if (!S.staff) { app.innerHTML = '<main><div class="empty" style="margin-top:22vh"><img src="logo.png" style="width:80px"><br><br><b>CW Studios Host is for the media team.</b><br><span class="muted">This account is not on the media team.</span><br><br><a class="btn" href="./">Open CW Studios</a> <button class="btn" id="signout">Sign out</button></div></main>'; $('#signout').onclick = () => AUTH.signOut(); return; }
     app.innerHTML = topHTML() + '<main>' + (r === 'me' ? meHTML() : studioHTML()) + '</main>' + navHTML(r);
+    document.body.classList.add('nohero'); scrollBars();
     bindCommon(); if (r === 'me') bindMe(); else bindStudio(); wPlace();
     $$('[data-hs]').forEach(x => x.onclick = e => { e.preventDefault(); S.stab = x.dataset.hs; if (location.hash !== '#studio') location.hash = 'studio'; else render(); window.scrollTo(0, 0); });
     return;
@@ -543,7 +592,8 @@ function render() {
   if (r === 'cat') body = catHTML(a); else if (r === 'search') body = searchHTML(); else if (r === 'live') body = liveHTML(); else if (r === 'tv') body = tvHTML();
   else if (r === 'me') body = meHTML(); else if (r === 'cats') body = catsHTML(); else body = homeHTML();
   app.innerHTML = topHTML() + (['home', 'tv', 'live', 'cat'].includes(r) ? tabsHTML(r, a) : '') + '<main>' + body + '</main>' + navHTML(r);
-  bindCommon(); if (r === 'search') bindSearch(); if (r === 'me') bindMe(); if (r === 'cat') bindCat(a); if (r === 'cats') bindCats(); else pvStop();
+  document.body.classList.toggle('nohero', !$('.hh')); scrollBars();
+  bindCommon(); bindHome(); if (r === 'search') bindSearch(); if (r === 'me') bindMe(); if (r === 'cat') bindCat(a); if (r === 'cats') bindCats(); else if (!$('.hh [data-hero]')) pvStop();
   if (r === 'tv') bindTV(); else tvPlace();
   wPlace(); guideMaybe();
 }
@@ -553,8 +603,8 @@ function tabsHTML(r, a) {
   return '<nav class="ytabs">' + tabs.map(([k, t]) => '<a href="#' + esc(k) + '" class="' + (k === cur ? 'on' : '') + '">' + esc(t) + '</a>').join('') + '</nav>';
 }
 function topHTML() {
-  return '<header class="top"><a class="brand" href="#home" style="text-decoration:none;color:inherit"><img src="logo.png" alt=""><b>' + esc(S.name) + (HOST ? ' Host' : '') + '</b></a><div class="sp"></div>' +
-    '<a class="ib" href="#search" aria-label="Search">' + ICON.search + '</a><a href="#me" class="av" aria-label="Me" style="text-decoration:none">' + esc(initials(S.me ? S.me.name : (S.user.email || 'S'))) + '</a></header>';
+  return '<header class="top"><a class="brand gl" href="#home" style="text-decoration:none;color:inherit"><img src="icons/' + (HOST ? 'host-' : '') + 'icon-192.png" alt=""><b>' + esc(S.name) + (HOST ? ' Host' : '') + '</b></a><div class="sp"></div>' +
+    (HOST ? '' : '<a class="ib gl" href="#search" aria-label="Search">' + ICON.search + '</a>') + '<a href="#me" class="av" aria-label="Me" style="text-decoration:none">' + esc(initials(S.me ? S.me.name : (S.user.email || 'S'))) + '</a></header><div class="tsp"></div>';
 }
 function navHTML(r) {
   if (HOST) {
@@ -581,10 +631,80 @@ function homeHTML() {
   if (!S.staff && st === 'blocked') h += '<div class="note">This account has been paused. Please speak to the media team.</div>';
   if (!S.staff && !S.me && S.user.email && S.user.email.endsWith(MAIL)) h += '<div class="note">One more step: tell us your name to finish joining.<div style="display:flex;gap:8px;margin-top:10px"><input class="in" id="fjn" placeholder="Your full name" style="margin:0"><button class="btn gold sm" id="fjb">Done</button></div></div>';
   const pub = S.vids.filter(v => v.st === 'pub');
-  if (!pub.length) return h + '<div class="empty"><img src="logo.png" style="width:110px;opacity:.7"><p>No messages yet.<br>New messages will appear here.</p>' + (S.staff ? '<a class="btn gold" href="https://cw-host.pages.dev/">Open CW Studios Host to publish</a>' : '') + '</div>';
-  const onAir = pub.filter(v => v.live && S.live[v.id]);
-  const rest = pub.filter(v => !v.live);
-  return '<div class="feed">' + h + onAir.concat(rest).map(feedCard).join('') + '</div>';
+  const onAir = pub.filter(v => v.live && S.live[v.id] && may(catOf(v.c)));
+  const rest = pub.filter(v => !v.live).sort((a, b) => new Date(b.at) - new Date(a.at));
+  const nx = nextSvc(), mut = '<button class="mute gl" aria-label="Sound on or off">🔇</button>';
+  let hero;
+  if (onAir.length) {
+    const v = onAir[0];
+    hero = '<section class="hh"><div class="pv">' + (v.th ? '<img class="pvi" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '</div><div class="hi"><div class="tg"><span class="lv"><i></i>LIVE</span>' + esc(catOf(v.c).name) + '</div><div class="ht">' + esc(v.t) + '</div><div class="hm">On air now</div><div class="hb"><a class="w" href="#watch/' + esc(v.id) + '">▶ Watch live</a></div></div></section>';
+  } else if (rest.length) {
+    const top = rest.filter(v => may(catOf(v.c))).slice(0, 5);
+    const v = top[0] || rest[0];
+    hero = '<section class="hh"><div class="pv" data-hero="1">' + (v.th ? '<img class="pvi" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '<span class="now" hidden></span></div>' + (top.length ? mut : '') +
+      '<div class="hi"><div class="tg" id="htg">' + esc(catOf(v.c).name) + '</div><div class="ht" id="htt">' + esc(v.t) + '</div><div class="hm" id="htm">' + esc(fmtD(v.at)) + '</div><div class="hb"><a class="w" id="hgo" href="#watch/' + esc(v.id) + '">▶ Watch</a><a class="gl" href="#cats">All services</a></div>' +
+      (top.length > 1 ? '<div class="dts">' + top.map((x, k) => '<i class="' + (k ? '' : 'on') + '"></i>').join('') + '</div>' : '') + '</div></section>';
+  } else {
+    hero = '<section class="hh cd"><div class="pv"><div class="ph"></div></div><div class="hi"><img class="cdl" src="logo.png" alt=""><div class="tg">Next live service</div><div class="ht">' + esc(nx.name) + '</div><div class="hm">' + esc(nx.when) + '</div>' + cdnHTML(nx) +
+      '<div class="hb"><button class="w" data-rem>🔔 Remind me</button>' + (pub.length ? '<a class="gl" href="#cats">Watch past services</a>' : '') + '</div></div></section>';
+  }
+  let body = '';
+  if (rest.length && !onAir.length) body += '<div class="nxs gl"><div class="t"><small>Next live service</small><b>' + esc(nx.name) + '</b><span>' + esc(nx.when) + '</span></div><span class="c" data-cd="' + nx.at + '">' + shortLeft(nx.at) + '</span><button class="ib gl" data-rem aria-label="Remind me">🔔</button></div>';
+  const cont = rest.filter(v => { const p = ls.get('cwp:' + v.id, null); return p && p.d && p.t > 20 && p.t < p.d - 30; });
+  if (cont.length) body += '<h2 class="rowt">Continue watching</h2><div class="row">' + cont.slice(0, 10).map(card).join('') + '</div>';
+  S.cats.slice().sort((a, b) => (a.ord || 0) - (b.ord || 0)).forEach(c => { const vs = rest.filter(v => v.c === c.id); if (vs.length) body += '<h2 class="rowt">' + esc(c.name) + '<a href="#cat/' + esc(c.id) + '" style="font-size:13px;color:var(--gold2);font-weight:700;text-decoration:none">See all</a></h2><div class="row">' + vs.slice(0, 12).map(card).join('') + '</div>'; });
+  return hero + h + body + (S.staff && !pub.length ? '<div class="pad" style="margin-top:16px"><a class="btn gold full" href="https://cw-host.pages.dev/">Open CW Studios Host to publish</a></div>' : '');
+}
+/* the next live service (the media team can change it in CW Host → Publish); times are Ghana time */
+function nextSvc() {
+  const n = Object.assign({ name: 'Sacred Service', days: [6], time: '09:00', place: 'TPN Sanctuary, Oyarifa' }, (S.ch && S.ch.next) || {});
+  const [hh, mm] = String(n.time || '09:00').split(':').map(Number), now = Date.now();
+  let best = 0;
+  for (let k = 0; k < 8; k++) { const d = new Date(now + k * 864e5); d.setUTCHours(hh || 0, mm || 0, 0, 0); if ((!n.days || !n.days.length || n.days.includes(d.getUTCDay())) && d.getTime() > now - 3 * 36e5 && (!best || d.getTime() < best)) best = d.getTime(); }
+  const D = new Date(best), gh = new Date().getTimezoneOffset() !== 0;
+  const tm = (gh ? D.getUTCHours() : D.getHours()) % 12 || 12, mn = String(gh ? D.getUTCMinutes() : D.getMinutes()).padStart(2, '0'), ap = (gh ? D.getUTCHours() : D.getHours()) < 12 ? 'am' : 'pm';
+  const day = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][gh ? D.getUTCDay() : D.getDay()];
+  return { ...n, at: best, when: day + ' · ' + tm + ':' + mn + ap + (gh ? ' Ghana time' : '') + (n.place ? ' · ' + n.place : '') };
+}
+function leftParts(at) { const s = Math.max(0, at - Date.now()) / 1000; return [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60)]; }
+function shortLeft(at) { if (at <= Date.now()) return 'Starting now'; const [d, h, m] = leftParts(at); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + ' min'; }
+function cdnHTML(nx) { const [d, h, m] = leftParts(nx.at); return '<div class="cdn" data-cdn="' + nx.at + '"><div class="gl"><b>' + d + '</b><span>days</span></div><div class="gl"><b>' + String(h).padStart(2, '0') + '</b><span>hours</span></div><div class="gl"><b>' + String(m).padStart(2, '0') + '</b><span>mins</span></div></div>'; }
+let homeTick = 0;
+function bindHome() {
+  clearInterval(homeTick);
+  if (!$('.hh')) return;
+  homeTick = setInterval(() => {
+    if (!$('.hh')) return clearInterval(homeTick);
+    $$('[data-cdn]').forEach(e => { const [d, h, m] = leftParts(+e.dataset.cdn); const b = $$('b', e); b[0].textContent = d; b[1].textContent = String(h).padStart(2, '0'); b[2].textContent = String(m).padStart(2, '0'); });
+    $$('[data-cd]').forEach(e => e.textContent = shortLeft(+e.dataset.cd));
+  }, 20000);
+  $$('[data-rem]').forEach(b => b.onclick = remindIcs);
+  const box = $('.hh [data-hero]');
+  if (box && 'IntersectionObserver' in window) {
+    const list = S.vids.filter(v => v.st === 'pub' && !v.live && may(catOf(v.c))).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 5);
+    if (!list.length) return;
+    const hh = $('.hh'), dts = $$('.hh .dts i');
+    const c = pvCard(hh, null, { list, onShow: (v, k) => { $('#htt').textContent = v.t; $('#htg').textContent = catOf(v.c).name; $('#htm').textContent = fmtD(v.at); $('#hgo').href = '#watch/' + v.id; dts.forEach((d, n) => d.classList.toggle('on', n === k)); } });
+    pvStop(); PV.io = new IntersectionObserver(es => es.forEach(e => (e.isIntersecting && e.intersectionRatio >= 0.4) ? c.start() : c.pause()), { threshold: [0, 0.4, 1] });
+    PV.cards.set(hh, c); PV.io.observe(hh);
+  }
+}
+/* "Remind me": adds the weekly service to the phone's calendar */
+function remindIcs() {
+  const n = nextSvc(), D = new Date(n.at), z = x => String(x).padStart(2, '0');
+  const f = d => d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + 'T' + z(d.getUTCHours()) + z(d.getUTCMinutes()) + '00Z';
+  const by = (n.days && n.days.length ? n.days : [D.getUTCDay()]).map(d => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d]).join(',');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CW Studios//EN', 'BEGIN:VEVENT', 'UID:cw-next-' + n.at + '@cw-studios', 'DTSTAMP:' + f(new Date()), 'DTSTART:' + f(D), 'DTEND:' + f(new Date(n.at + 2 * 36e5)), 'RRULE:FREQ=WEEKLY;BYDAY=' + by,
+    'SUMMARY:' + n.name + ' (live on CW Studios)', 'LOCATION:' + (n.place || ''), 'DESCRIPTION:Watch live: ' + location.origin + '/', 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:' + n.name + ' starts in 15 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'CW-' + n.name.replace(/[^a-z0-9]+/gi, '-') + '.ics'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
+  toast('Open the file to add it to your calendar');
+}
+/* top and bottom bars: smaller while scrolling down, back when scrolling up */
+let sbY = 0, sbOn = false;
+function scrollBars() {
+  const b = document.body; b.classList.toggle('scd', scrollY > 30); b.classList.remove('dn'); sbY = scrollY;
+  if (sbOn) return; sbOn = true;
+  addEventListener('scroll', () => { const y = scrollY; b.classList.toggle('scd', y > 30); if (Math.abs(y - sbY) > 12) { b.classList.toggle('dn', y > sbY && y > 120); sbY = y; } }, { passive: true });
 }
 function unlockHTML(cat) {
   const st = S.me && S.me.st;
@@ -1194,17 +1314,17 @@ function bindCats() {
   PV.io = new IntersectionObserver(es => es.forEach(e => { const c = PV.cards.get(e.target); if (c) (e.isIntersecting && e.intersectionRatio >= 0.5) ? c.start() : c.pause(); }), { threshold: [0, 0.5, 1] });
   $$('.cc[data-pv]').forEach(card => { const c = pvCard(card, card.dataset.pv); PV.cards.set(card, c); PV.io.observe(card); });
 }
-function pvCard(card, cid) {
-  const vs = catVids(cid).slice(0, 6), box = $('.pv', card), segs = $$('.seg i', card), now = $('.now', card), mute = $('.mute', card), img = $('.pvi', card);
+function pvCard(card, cid, o) {
+  o = o || {}; const vs = (o.list || catVids(cid)).slice(0, 6), box = $('.pv', card), segs = $$('.seg i', card), now = $('.now', card), mute = $('.mute', card), img = $('.pvi', card);
   let i = 0, on = false, el = null, hls = null, t = 0, muted = true, fails = 0;
   const CLIP = 5000;
-  mute.onclick = e => { e.preventDefault(); e.stopPropagation(); muted = !muted; mute.textContent = muted ? '🔇' : '🔊'; if (el) { el.muted = muted; if (!muted) el.play().catch(() => {}); } if (!muted && P.el && !P.el.paused) P.el.pause(); };
+  if (mute) mute.onclick = e => { e.preventDefault(); e.stopPropagation(); muted = !muted; mute.textContent = muted ? '🔇' : '🔊'; if (el) { el.muted = muted; if (!muted) el.play().catch(() => {}); } if (!muted && P.el && !P.el.paused) P.el.pause(); };
   const clear = () => { clearTimeout(t); if (hls) { try { hls.destroy(); } catch (e) {} hls = null; } if (el) { const x = el; el = null; x.classList.remove('on'); setTimeout(() => { try { x.pause(); x.removeAttribute('src'); x.load(); } catch (e) {} x.remove(); }, 400); } };
   const next = () => { clearTimeout(t); i++; play(); };
   async function play() {
     if (!on || !vs.length) return; const k = i % vs.length, v = vs[k];
     segs.forEach((s, n) => s.className = n < k ? 'd' : ''); if (k === 0 && i) segs.forEach(s => s.className = '');
-    now.textContent = '▶ ' + v.t; if (img && v.th) img.src = v.th;
+    now.textContent = '▶ ' + v.t; if (img && v.th) img.src = v.th; if (o.onShow) o.onShow(v, k);
     let j = PV.cache[v.id]; if (!j) { try { j = await api('/tv/play', { id: v.id }); } catch (e) { j = { ok: false }; } PV.cache[v.id] = j; }
     if (!on) return;
     const src = j.ok && !j.live ? (j.hls || (j.mp4 && j.mp4.length && j.mp4[j.mp4.length - 1].url)) : '';
@@ -1255,15 +1375,26 @@ function bindStudio() {
   if (t === 'publish') return stPublish(box); if (t === 'library') return stLibrary(box); if (t === 'tv') return stTV(box); if (t === 'cats') return stCats(box);
   if (t === 'viewers') return stViewers(box); if (t === 'team') return stTeam(box); return stSettings(box);
 }
+function nextFormHTML() {
+  const n = Object.assign({ name: 'Sacred Service', days: [6], time: '09:00', place: 'TPN Sanctuary, Oyarifa' }, (S.ch && S.ch.next) || {});
+  return '<div class="card" style="margin:0 0 12px"><b>⏰ Next live service (shown on Home)</b><p class="muted sm" style="margin:6px 0 10px">When nothing is live, Home counts down to this. Ghana time.</p>' +
+    '<label class="f">Name</label><input class="in" id="nxn" value="' + esc(n.name) + '">' +
+    '<label class="f">Day</label><select class="in" id="nxd">' + [6, 0, 1, 2, 3, 4, 5].map(d => '<option value="' + d + '"' + ((n.days || [])[0] === d ? ' selected' : '') + '>' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d] + '</option>').join('') + '</select>' +
+    '<label class="f">Time</label><input class="in" id="nxt" type="time" value="' + esc(n.time) + '">' +
+    '<label class="f">Place</label><input class="in" id="nxp" value="' + esc(n.place || '') + '">' +
+    '<button class="btn gold sm" id="nxs" style="margin-top:10px">Save</button></div>';
+}
+function bindNextForm() { const b = $('#nxs'); if (b) b.onclick = () => { const name = $('#nxn').value.trim(); if (!name) return toast('Type the service name.'); saveCh({ next: { name: name.slice(0, 60), days: [+$('#nxd').value], time: $('#nxt').value || '09:00', place: $('#nxp').value.trim().slice(0, 80) } }); }; }
 async function stPublish(box, more) {
   const cwl = S.vids.find(v => v.src === 'cw');
   box.innerHTML = '<div class="card" style="margin:0 0 12px"><b>📡 Live from CW Studio</b><p class="muted sm" style="margin:6px 0 10px">Services streamed from CW Studio go straight to the app, in the quality CW Studio sends, with smaller copies for weak data. No outside video service is needed.</p>' +
     (cwl ? '<div id="cwst"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="cwle">Edit “' + esc(cwl.t) + '”</button></div>' : '<button class="btn gold sm" id="cwla">Add the live channel to the app</button>') + '</div>' +
+    nextFormHTML() +
     '<div class="note" style="margin-top:0">Upload or go live on <b>PeerTube</b> (your studio server), then publish it here: choose the title, category and whether people may download it.</div><div class="pad" style="display:flex;gap:8px;margin-bottom:12px"><button class="btn sm gold" id="ptre">↻ Refresh list</button></div><div id="ptl"><div class="empty">Loading your PeerTube videos…</div></div>';
   $('#ptre').onclick = () => { S.ptList = null; stPublish(box); };
   const cwa = $('#cwla'); if (cwa) cwa.onclick = () => editVideo({ src: 'cw', pt: '', t: 'Sacred Service (live)', live: true, dl: false, st: 'pub', at: new Date().toISOString(), c: (S.cats.find(c => c.id === 'sacred') || S.cats[0] || {}).id });
   const cwe = $('#cwle'); if (cwe) cwe.onclick = () => editVideo(cwl);
-  drawCwState();
+  drawCwState(); bindNextForm();
   if (!S.ptList || more) { try { const j = await api('/tv/pt', { start: more ? S.ptList.data.length : 0 }); if (!j.ok) throw new Error(j.error || 'failed'); S.ptList = more ? { ...j, data: S.ptList.data.concat(j.data) } : j; } catch (e) { $('#ptl').innerHTML = '<div class="empty">Could not reach PeerTube.<br><span class="sm">' + esc(e.message) + '</span></div>'; return; } }
   const l = $('#ptl'); if (!l) return; const L = S.ptList;
   if (!L.data.length) { l.innerHTML = '<div class="empty">No videos on PeerTube yet. Upload one there first.</div>'; return; }
