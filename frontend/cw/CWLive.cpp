@@ -39,7 +39,11 @@
 #include <windows.h>
 #endif
 
+#include <curl/curl.h>
+#include <QCoreApplication>
+#include <functional>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -76,7 +80,7 @@ struct Live {
 	QNetworkAccessManager *net = nullptr;
 	QTimer *beat = nullptr;
 	QString dir, url, picture, lastErr;
-	bool receiving = false, quitting = false, told = false;
+	bool receiving = false, quitting = false, told = false, workerOk = false;
 	qint64 lastTold = 0;
 } L;
 
@@ -100,11 +104,56 @@ void HideWindow(QProcess *p)
 
 bool Online() { return L.receiving && QFile::exists(L.dir + "/master.m3u8"); }
 
+/* a secure (https) message to the worker, using the same connection library CW Studio uses for its other
+   online features (Qt's own one has no secure connection part on Windows: "TLS initialization failed") */
+size_t Collect(char *p, size_t s, size_t n, void *u)
+{
+	static_cast<std::string *>(u)->append(p, s * n);
+	return s * n;
+}
+void PostJson(const std::string &url, const std::string &body, std::function<void(bool, std::string)> done)
+{
+	std::thread([url, body, done]() {
+		bool ok = false;
+		std::string err = "could not start", resp;
+		if (CURL *c = curl_easy_init()) {
+			curl_slist *h = curl_slist_append(nullptr, "Content-Type: application/json");
+			curl_easy_setopt(c, CURLOPT_URL, url.c_str());
+			curl_easy_setopt(c, CURLOPT_HTTPHEADER, h);
+			curl_easy_setopt(c, CURLOPT_POSTFIELDS, body.c_str());
+			curl_easy_setopt(c, CURLOPT_POSTFIELDSIZE, (long)body.size());
+			curl_easy_setopt(c, CURLOPT_TIMEOUT, 20L);
+			curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
+			curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, Collect);
+			curl_easy_setopt(c, CURLOPT_WRITEDATA, &resp);
+#ifdef CURLSSLOPT_REVOKE_BEST_EFFORT
+			curl_easy_setopt(c, CURLOPT_SSL_OPTIONS, (long)CURLSSLOPT_REVOKE_BEST_EFFORT);
+#endif
+			const CURLcode r = curl_easy_perform(c);
+			long code = 0;
+			curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &code);
+			ok = r == CURLE_OK && code >= 200 && code < 300;
+			if (r != CURLE_OK)
+				err = curl_easy_strerror(r);
+			else if (!ok) {
+				const QJsonObject o = QJsonDocument::fromJson(QByteArray::fromStdString(resp)).object();
+				err = o.value("error").toString().toStdString();
+				if (err.empty())
+					err = "answer " + std::to_string(code);
+			}
+			curl_slist_free_all(h);
+			curl_easy_cleanup(c);
+		}
+		QMetaObject::invokeMethod(
+			qApp, [ok, err, done]() { done(ok, err); }, Qt::QueuedConnection);
+	}).detach();
+}
+
 /* tell the CW Studios worker where the video is and whether the service is live */
 void Tell(bool force = false)
 {
 	const QString worker = Get("Worker").trimmed(), key = Get("Key").trimmed();
-	if (worker.isEmpty() || key.isEmpty() || !L.net)
+	if (worker.isEmpty() || key.isEmpty())
 		return;
 	const bool on = Online() && !L.url.isEmpty();
 	const qint64 now = QDateTime::currentMSecsSinceEpoch();
@@ -112,19 +161,22 @@ void Tell(bool force = false)
 		return;
 	L.told = on;
 	L.lastTold = now;
-	QNetworkRequest rq(QUrl(worker + "/tv/live-in"));
-	rq.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 	QJsonObject o{{"key", key}, {"url", L.url}, {"on", on}, {"picture", L.picture}};
-	QNetworkReply *r = L.net->post(rq, QJsonDocument(o).toJson(QJsonDocument::Compact));
-	QObject::connect(r, &QNetworkReply::finished, r, [r]() {
-		if (r->error() != QNetworkReply::NoError) {
-			L.lastErr = "Could not reach the CW Studios worker: " + r->errorString();
-			L.told = !L.told; // try again on the next beat
-		} else if (L.lastErr.startsWith("Could not reach")) {
-			L.lastErr.clear();
-		}
-		r->deleteLater();
-	});
+	PostJson((worker + "/tv/live-in").toStdString(), QJsonDocument(o).toJson(QJsonDocument::Compact).toStdString(),
+		 [](bool ok, std::string err) {
+			 if (!L.root)
+				 return;
+			 if (!ok) {
+				 const QString e = QString::fromStdString(err);
+				 L.lastErr = e == "wrong live key"
+						     ? "The live key is not the same as the one in Cloudflare. Type it again."
+						     : "Could not reach the CW Studios worker: " + e;
+				 L.told = !L.told; // try again on the next beat
+			 } else {
+				 L.lastErr.clear();
+				 L.workerOk = true;
+			 }
+		 });
 }
 
 /* ---------- the receiver: original picture as it is, plus 480p and 360p ---------- */
@@ -382,7 +434,8 @@ QString StatusText()
 	if (Get("Worker").isEmpty() || Get("Key").isEmpty())
 		t << "⚠️ Add the CW Studios worker address and live key so the app knows when you are live.";
 	else
-		t << (Online() && !L.url.isEmpty() ? "✅ The CW Studios app shows the service as live." : "The app will show it as live once the stream arrives.");
+		t << (Online() && !L.url.isEmpty() && L.workerOk ? "✅ The CW Studios app shows the service as live."
+								  : (L.workerOk ? "✅ Linked to the CW Studios worker. " : QString()) + "The app will show it as live once the stream arrives.");
 	if (!L.lastErr.isEmpty())
 		t << "⚠️ " + L.lastErr;
 	return t.join("\n");
@@ -458,6 +511,8 @@ void OpenDialog()
 		Set("TunnelURL", own->text().trimmed().remove(QRegularExpression("/+$")));
 		PointStreaming();
 		StartForRole();
+		L.workerOk = false;
+		QTimer::singleShot(500, L.root, []() { Tell(true); });
 		status->setText(StatusText());
 	});
 	d.exec();
