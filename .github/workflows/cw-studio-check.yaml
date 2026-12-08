@@ -6,7 +6,7 @@ on:
     branches: [cw-check]
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -38,3 +38,14 @@ jobs:
           name: CW-Studio-Check
           path: ${{ github.workspace }}/check-out
           if-no-files-found: ignore
+      - name: Keep the pictures where they can be read
+        if: always()
+        shell: bash
+        run: |
+          cat check-out/*.txt || true
+          git config user.name "cw-check"; git config user.email "cw-check@users.noreply.github.com"
+          git checkout --orphan cw-check-results
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f check-out
+          git commit -q -m "pictures for build $(cat .github/cw-check/run-id.txt)"
+          git push -f origin HEAD:refs/heads/cw-check-results
