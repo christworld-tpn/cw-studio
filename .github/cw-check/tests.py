@@ -39,13 +39,13 @@ def req(t, data=None, timeout=30):
 def check(name, t, data=None, want=None):
     ok, d, c = req(t, data)
     good = ok and (want(d) if want else True)
-    note(good, name, c if not ok else '')
+    note(good, name, c if not ok else ('' if good else str(d)[:200]))
     return d
 
 v = check('version', 'GetVersion'); note(True, 'based on OBS ' + str(v.get('obsVersion')))
 check('scene list (3 test scenes)', 'GetSceneList', want=lambda d: len(d.get('scenes', [])) >= 3)
 check('studio mode on (Preview / LIVE)', 'GetStudioModeEnabled', want=lambda d: d.get('studioModeEnabled'))
-check('create a scene', 'CreateScene', {'sceneName': 'CW Test Scene'})
+check('create a scene', 'CreateScene', {'sceneName': 'CW Test Scene'}); time.sleep(1.5)
 check('add a colour source', 'CreateInput', {'sceneName': 'CW Test Scene', 'inputName': 'Test Colour', 'inputKind': 'color_source_v3', 'inputSettings': {'color': 4278222848, 'width': 1920, 'height': 1080}})
 check('add a text source', 'CreateInput', {'sceneName': 'CW Test Scene', 'inputName': 'Test Text', 'inputKind': 'text_gdiplus_v3', 'inputSettings': {'text': 'CW Studio test', 'font': {'face': 'Arial', 'size': 96}}})
 check('add the test video as a media source', 'CreateInput', {'sceneName': 'CW Test Scene', 'inputName': 'Test Video', 'inputKind': 'ffmpeg_source', 'inputSettings': {'local_file': os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test.mp4').replace('\\\\', '/'), 'looping': True}})
@@ -59,7 +59,8 @@ if iid:
 check('add a filter (colour correction)', 'CreateSourceFilter', {'sourceName': 'Test Video', 'filterName': 'Test CC', 'filterKind': 'color_filter_v2', 'filterSettings': {'saturation': 0.2}})
 check('add an audio filter (noise suppression)', 'CreateSourceFilter', {'sourceName': 'Test Video', 'filterName': 'Test NS', 'filterKind': 'noise_suppress_filter_v2', 'filterSettings': {}})
 check('filters listed', 'GetSourceFilterList', {'sourceName': 'Test Video'}, want=lambda d: len(d.get('filters', [])) >= 2)
-check('put the test scene in Preview', 'SetCurrentPreviewScene', {'sceneName': 'CW Test Scene'})
+check('put the test scene in Preview', 'SetCurrentPreviewScene', {'sceneName': 'CW Test Scene'}); time.sleep(1)
+check('Preview shows the test scene', 'GetCurrentPreviewScene', want=lambda d: d.get('currentPreviewSceneName') == 'CW Test Scene')
 check('transition: fade', 'SetCurrentSceneTransition', {'transitionName': 'Fade'})
 check('GO LIVE (transition to LIVE)', 'TriggerStudioModeTransition')
 time.sleep(2)
@@ -81,6 +82,7 @@ note(size > 200000, 'recording file saved', '%s (%d KB)' % (path, size // 1024))
 # pause/resume
 check('start recording again', 'StartRecord'); time.sleep(3)
 check('pause recording', 'PauseRecord'); time.sleep(2)
+rs = req('GetRecordStatus')[1]; note(bool(rs.get('outputPaused')), 'recording shows as paused', rs)
 check('resume recording', 'ResumeRecord'); time.sleep(3)
 check('stop recording again', 'StopRecord'); time.sleep(2)
 # replay buffer and virtual camera (may not exist on this test machine)
