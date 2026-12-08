@@ -411,6 +411,15 @@ body.dn .nav a{font-size:0!important;padding:9px 4px!important}
 .nxs .t{flex:1;min-width:0}.nxs small{display:block;font-size:11px;font-weight:800;letter-spacing:1.2px;color:#f3d891;text-transform:uppercase}.nxs b{display:block;font-size:16px}.nxs span{font-size:12.5px;color:#bbb}
 .nxs .c{font-weight:800;font-size:15px;color:#f3d891;white-space:nowrap}
 .hh.cd{height:auto}.hh.cd .hi{position:relative;left:auto;right:auto;bottom:auto;padding:calc(122px + var(--safeT)) 18px 24px}.hh .cdl{display:block;width:min(42vw,190px);margin:0 auto 22px;filter:drop-shadow(0 10px 30px #0008)}
+/* the strip behind the phone's time and battery stays plain; nothing goes up behind it */
+body:after{content:'';position:fixed;left:0;right:0;top:0;height:var(--safeT);background:#1c1d21;z-index:40;pointer-events:none}
+.top{padding-top:calc(12px + var(--safeT))!important}
+body.scd .top{padding-top:calc(6px + var(--safeT))!important}
+.tsp{height:calc(62px + var(--safeT))}
+.ytabs{top:calc(60px + var(--safeT))!important;z-index:31!important}
+.hh{margin-top:-108px!important}
+.hh.cd .hi{padding-top:122px!important}
+.top:before{top:var(--safeT)!important;background:linear-gradient(#1c1d21 0,#1c1d21 70%,#1c1d2100)!important}
 </style>
 </head>
 <body>
