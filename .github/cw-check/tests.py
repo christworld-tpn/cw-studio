@@ -95,6 +95,24 @@ check('stream settings readable', 'GetStreamServiceSettings')
 check('video settings readable', 'GetVideoSettings', want=lambda d: d.get('outputWidth', 0) > 0)
 check('stats readable', 'GetStats')
 st = req('GetStats')[1]; note(True, 'frames rendered %s, skipped %s, CPU %.1f%%' % (st.get('renderTotalFrames'), st.get('renderSkippedFrames'), st.get('cpuUsage', 0)))
+# Live to CW Studios: Start Streaming goes to CW Studio's own receiver, which makes the original + 480p + 360p
+import urllib.request
+def web(path):
+    try: return urllib.request.urlopen('http://127.0.0.1:18990' + path, timeout=5).read().decode('utf-8', 'replace')
+    except Exception as e: return 'ERR ' + str(e)
+ss = req('GetStreamServiceSettings')[1]; note('127.0.0.1' in json.dumps(ss), 'live: Start Streaming points at CW Studio\'s own receiver', ss)
+note(not web('/status').startswith('ERR'), 'live: the small web server answers', web('/status'))
+check('live: start streaming', 'StartStream'); time.sleep(30)
+check('live: streaming is running', 'GetStreamStatus', want=lambda d: d.get('outputActive'))
+st = web('/status'); note('"receiving":true' in st, 'live: the receiver gets the stream', st)
+m = web('/master.m3u8'); note(m.count('EXT-X-STREAM-INF') == 3, 'live: original + 480p + 360p offered', m[:400])
+for q in ('orig', '480', '360'):
+    pl = web('/' + q + '/index.m3u8'); seg = [x for x in pl.splitlines() if x.endswith('.ts')]
+    note(len(seg) > 0 and not web('/' + q + '/' + seg[-1]).startswith('ERR'), 'live: %s pieces are served' % q, pl[-200:])
+note(web('/../secret.txt').startswith('ERR'), 'live: only the video pieces can be fetched')
+check('live: stop streaming', 'StopStream'); time.sleep(6)
+st = web('/status'); note('"receiving":false' in st, 'live: shows the stream ended', st)
+check('still running after live', 'GetVersion')
 # CW Studio's own listening engine
 ok, d, c = req('CallVendorRequest', {'vendorName': 'cwstudio', 'requestType': 'listen_sources', 'requestData': {}})
 note(ok, 'CW listening: microphones listed', c)
