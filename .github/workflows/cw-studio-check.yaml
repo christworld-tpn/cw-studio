@@ -1,11 +1,9 @@
 name: CW Studio check (pictures only)
 
+# Runs when the "cw-check" branch is pushed; the build to check is named in .github/cw-check/run-id.txt
 on:
-  workflow_dispatch:
-    inputs:
-      run_id:
-        description: "Build run to check"
-        required: true
+  push:
+    branches: [cw-check]
 
 permissions:
   contents: read
@@ -18,10 +16,14 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           sparse-checkout: .github/cw-check
+      - name: Which build
+        id: which
+        shell: bash
+        run: echo "id=$(tr -d '[:space:]' < .github/cw-check/run-id.txt)" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           name: CW-Studio-Windows-x64-portable
-          run-id: ${{ inputs.run_id }}
+          run-id: ${{ steps.which.outputs.id }}
           github-token: ${{ github.token }}
           path: dl
       - name: Look at CW Studio on Windows
