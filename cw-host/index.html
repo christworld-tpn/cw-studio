@@ -581,7 +581,7 @@ function homeHTML() {
   if (!S.staff && st === 'blocked') h += '<div class="note">This account has been paused. Please speak to the media team.</div>';
   if (!S.staff && !S.me && S.user.email && S.user.email.endsWith(MAIL)) h += '<div class="note">One more step: tell us your name to finish joining.<div style="display:flex;gap:8px;margin-top:10px"><input class="in" id="fjn" placeholder="Your full name" style="margin:0"><button class="btn gold sm" id="fjb">Done</button></div></div>';
   const pub = S.vids.filter(v => v.st === 'pub');
-  if (!pub.length) return h + '<div class="empty"><img src="logo.png" style="width:110px;opacity:.7"><p>No messages yet.<br>New messages will appear here.</p>' + (S.staff ? '<a class="btn gold" href="host.html">Open CW Studios Host to publish</a>' : '') + '</div>';
+  if (!pub.length) return h + '<div class="empty"><img src="logo.png" style="width:110px;opacity:.7"><p>No messages yet.<br>New messages will appear here.</p>' + (S.staff ? '<a class="btn gold" href="https://cw-host.pages.dev/">Open CW Studios Host to publish</a>' : '') + '</div>';
   const onAir = pub.filter(v => v.live && S.live[v.id]);
   const rest = pub.filter(v => !v.live);
   return '<div class="feed">' + h + onAir.concat(rest).map(feedCard).join('') + '</div>';
@@ -626,7 +626,7 @@ function meHTML() {
     (S.staff ? '' : '<div class="card" style="margin-top:14px"><b>Unlocked categories</b><div class="muted sm" style="margin-top:6px">' + (unlocked.length ? unlocked.map(c => '🔓 ' + esc(c.name)).join('<br>') : 'None yet. Open a locked category and type its key.') + '</div></div>' +
       '<div class="card" style="margin-top:14px"><label class="f" style="margin:0">Your name</label><input class="in" id="myname" value="' + esc(me.name || '') + '"><button class="btn sm" id="savename" style="margin-top:10px">Save name</button><p class="dim sm" style="margin:12px 0 0">Forgot your PIN? Ask the media team: they can set a new one for you.</p></div>') +
     '<div class="card" style="margin-top:14px"><b>Install on your phone</b><p class="muted sm" style="margin:6px 0 0"><b>iPhone:</b> Safari → Share → <i>Add to Home Screen</i>.<br><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.</p></div>' +
-    (S.staff && !HOST ? '<a class="btn gold full" href="host.html" style="margin-top:14px;text-decoration:none">🎬 Open CW Studios Host (media team)</a>' : '') +
+    (S.staff && !HOST ? '<a class="btn gold full" href="https://cw-host.pages.dev/" style="margin-top:14px;text-decoration:none">🎬 Open CW Studios Host (media team)</a>' : '') +
     (!HOST ? '<button class="btn full" id="guideagain" style="margin-top:14px">Show the quick guide again</button>' : '') +
     '<button class="btn full" id="signout" style="margin-top:18px">Sign out</button></div>';
 }
