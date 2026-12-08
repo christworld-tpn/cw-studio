@@ -365,7 +365,7 @@ body:has(.ce) .ov{z-index:95}body:has(.ce) .toast{z-index:99}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div style="min-height:100vh;display:grid;place-items:center"><img src="logo.png" alt="" style="width:96px;opacity:.9"></div></div>
 <script>
 'use strict';
 const CFG = self.TPN_FIREBASE_CONFIG, OWNER = (self.TPN_OWNER || '').toLowerCase(), CC = self.CW_CC || '233', MAIL = '@members.cwstudios.tv';
@@ -410,6 +410,7 @@ function sheet(html, onOpen) { closeSheet(); const o = document.createElement('d
 function boot() {
   if (!window.firebase || !CFG || !CFG.apiKey) { $('#app').innerHTML = '<div class="empty">The app could not load. Check your internet and try again.</div>'; return; }
   firebase.initializeApp(CFG); AUTH = firebase.auth(); DB = firebase.firestore();
+  try { DB.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {} // keep a copy on the phone: reopening shows messages at once
   DB.collection('settings').doc('app').get().then(d => { if (d.exists) S.worker = (d.data().pushUrl || '').replace(/\/+$/, ''); }).catch(() => {});
   AUTH.onAuthStateChanged(onUser);
   // remember where each screen was scrolled, so going back returns to the same place
@@ -650,7 +651,7 @@ function authHTML() {
         '<label class="f">' + (authMode === 'up' ? 'Choose a 6-digit PIN' : 'PIN') + '</label><input class="in" id="apin" type="password" inputmode="numeric" maxlength="12" autocomplete="' + (authMode === 'up' ? 'new-password' : 'current-password') + '" placeholder="••••••">' +
         (authMode === 'up' ? '<label class="f">Type the PIN again</label><input class="in" id="apin2" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="••••••"><p class="dim sm" style="margin:8px 0 0">Outside Ghana? Start with + and your country code.</p>' : '')) +
     '<div class="err" id="aerr"></div><button class="btn gold full" id="ago">' + (staff ? 'Sign in' : authMode === 'up' ? 'Create my account' : 'Sign in') + '</button></div>' +
-    (HOST ? '<p style="text-align:center;margin-top:18px"><a class="linkb" href="./">Not on the media team? Open ' + esc(S.name) + '</a></p>' : '') +
+    
     (!staff && authMode === 'in' ? '<p class="dim sm" style="text-align:center">Forgot your PIN? Ask the media team to set a new one.</p>' : '') + '</div></div>';
 }
 function bindAuth() {
