@@ -430,6 +430,16 @@ body.scd .top .givebtn{height:36px}
 .gamt{font-size:30px;font-weight:800;margin:8px 0 0}
 .gpm{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 12px;margin-top:8px;border-radius:14px;background:#ffffff10;border:1px solid #ffffff1e;font-weight:700;font-size:14px}.gpm small{display:block;font-weight:500;color:#aaa;font-size:11.5px}.gpm.on{border-color:#d9ad48;background:#d9ad4822}
 .gpm .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#ffffff12;flex:none}.gpm .ic svg{width:22px;height:22px}
+#gpop{position:fixed;left:0;right:0;bottom:calc(84px + var(--safeB));z-index:45;padding:0 2px 6px;transform:translateY(130%);opacity:0;transition:transform .4s ease,opacity .4s}
+#gpop.in{transform:none;opacity:1}
+#gpop .gcard{box-shadow:0 12px 30px #000a!important}
+#gpop .gpx{position:absolute;right:16px;top:-30px;width:28px;height:28px;border-radius:50%;background:#000b;color:#fff;font-size:13px;z-index:2}
+.pcard{position:relative;overflow:hidden;background:radial-gradient(120% 140% at 85% 10%,#5a4320 0,#2a1f10 55%,#1a140b 100%)!important;border-color:#f3d89140!important}
+.pcard .gtile{background:linear-gradient(150deg,#5a4320,#2a1f10);border-color:#f3d89166}
+.pcard .pwm{position:absolute;right:-26px;bottom:-34px;width:120px;height:120px;opacity:.18;pointer-events:none}.pcard .pwm svg{width:100%;height:100%}
+.pcard>*:not(.pwm){position:relative;z-index:1}
+#gpop{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}
+.pcard .gpill{background:#2a1f10!important;border:1px solid #f3d89155!important;color:#f3d891}
 </style>
 </head>
 <body>
@@ -500,7 +510,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v17';
+  const APPV = 'v18';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
@@ -688,7 +698,6 @@ function homeHTML() {
   }
   let body = '';
   if (rest.length && !onAir.length) body += '<div class="nxs gl"><div class="t"><small>Next live service</small><b>' + esc(nx.name) + '</b><span>' + esc(nx.when) + '</span></div><span class="c" data-cd="' + nx.at + '">' + shortLeft(nx.at) + '</span><button class="ib gl" data-rem aria-label="Remind me">🔔</button></div>';
-  body += giveCardsHTML();
   const cont = rest.filter(v => { const p = ls.get('cwp:' + v.id, null); return p && p.d && p.t > 20 && p.t < p.d - 30; });
   if (cont.length) body += '<h2 class="rowt">Continue watching</h2><div class="row">' + cont.slice(0, 10).map(card).join('') + '</div>';
   S.cats.slice().sort((a, b) => (a.ord || 0) - (b.ord || 0)).forEach(c => { const vs = rest.filter(v => v.c === c.id); if (vs.length) body += '<h2 class="rowt">' + esc(c.name) + '<a href="#cat/' + esc(c.id) + '" style="font-size:13px;color:var(--gold2);font-weight:700;text-decoration:none">See all</a></h2><div class="row">' + vs.slice(0, 12).map(card).join('') + '</div>'; });
@@ -748,8 +757,31 @@ function scrollBars() {
 /* ---------- Give ---------- */
 function giveCardsHTML() {
   return '<a class="gcard card" href="#give" data-give="1"><div class="gtile">' + GIVEI.env + '</div><div style="flex:1;min-width:0"><b>Give to The PriestNation</b><span>Offering, tithe, seed</span></div><span class="gpill g">Give</span></a>' +
-    '<a class="gcard card" href="#give" data-give="partner"><div class="gtile">' + GIVEI.partner + '</div><div style="flex:1;min-width:0"><b>Partner with us</b><span>Become a Christ World Partner</span></div><span class="gpill">Join</span></a>';
+    '<a class="gcard card pcard" href="#partner" data-partner="1"><div class="gtile">' + GIVEI.partner + '</div><div style="flex:1;min-width:0"><b>Partner with us</b><span>Become a Christ World Partner</span></div><span class="gpill">Join</span><i class="pwm">' + GIVEI.partner + '</i></a>';
 }
+/* while a message, live service or CW TV is playing, Give and Partner slide in now and then, then slide away */
+const GP = { t: 0, shown: 0, last: 0, first: 4 * 60000, every: 15 * 60000, stay: 15000 };
+function gpTick() {
+  clearTimeout(GP.t); GP.t = setTimeout(gpTick, 20000);
+  const r = route()[0], playing = (r === 'watch' && P.el && !P.el.paused) || (r === 'tv' && TV.on);
+  if (!playing || HOST || $('.ov') || $('#gpop')) { if (!playing) GP.since = 0; return; }
+  const now = Date.now(); GP.since = GP.since || now;
+  if (now - GP.since < GP.first || now - GP.last < GP.every) return;
+  GP.last = now; gpShow();
+}
+function gpShow() {
+  const d = document.createElement('div'); d.id = 'gpop'; d.innerHTML = '<button class="gpx" aria-label="Close">✕</button>' + giveCardsHTML();
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
+  const bye = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 400); };
+  $('.gpx', d).onclick = bye; d.addEventListener('click', e => { if (e.target.closest('[data-give],[data-partner]')) bye(); });
+  setTimeout(bye, GP.stay);
+}
+setTimeout(gpTick, 20000);
+// Partner with us: the partnership form, over CW Studios
+document.addEventListener('click', async e => { const a = e.target.closest('[data-partner]'); if (!a) return; e.preventDefault();
+  let u = ''; try { const d = await DB.collection('settings').doc('app').get(); u = (d.exists && d.data().urlTreasury) || ''; } catch (x) {}
+  if (!/^https:\/\//.test(u)) return toast('The partnership form is not available right now.');
+  window.open(u.replace(/[?#].*$/, '') + '?partner', '_blank', 'noopener'); });
 document.addEventListener('click', e => { const a = e.target.closest('[data-give]'); if (!a) return; e.preventDefault(); giveSheet(a.dataset.give === 'partner' ? 'Partner' : 'Offering'); });
 function giveSheet(purpose) {
   const G = (S.set && S.set.give) || {}, me = S.me || {};
