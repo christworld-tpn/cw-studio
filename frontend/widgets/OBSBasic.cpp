@@ -2311,9 +2311,12 @@ void OBSBasic::CWArrangeLayout()
 					QTimer::singleShot(150, this, [this]() {
 						int w = std::max(80, ui->scenesDock->width() - 8 - 8);
 						int tileH = w * 9 / 16 + 26;
-						int want = 3 * tileH + 2 * 6 + 8 + 6 + 30 + 40 + 34;
+						int want3 = 3 * tileH + 2 * 6 + 8 + 6 + 30 + 40 + 34;
+						int want2 = 2 * tileH + 6 + 8 + 6 + 30 + 40 + 34 + 12;
 						int total = ui->scenesDock->height() + ui->sourcesDock->height();
-						want = std::min(want, total * 55 / 100); // Sources keeps a good share
+						// at least two scene pictures; more if there is room; Sources keeps a good share
+						int want = std::min(want3, std::max(want2, total * 55 / 100));
+						want = std::min(want, total - 160);
 						resizeDocks({ui->scenesDock, ui->sourcesDock}, {want, total - want}, Qt::Vertical);
 					});
 				});
