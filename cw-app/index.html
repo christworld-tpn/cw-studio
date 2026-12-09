@@ -439,6 +439,14 @@ body.scd .top .givebtn{height:36px}
 .pcard>*:not(.pwm){position:relative;z-index:1}
 #gpop{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}
 .pcard .gpill{background:#2a1f10!important;border:1px solid #f3d89155!important;color:#f3d891}
+.pl .art.au{background:radial-gradient(circle at 50% 45%,#2a2140,#0d0c14 75%)}
+.pl .art.au .viz{position:absolute;inset:0;width:100%;height:100%}
+.pl .art.au .cov{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;overflow:hidden;transform:translate(-50%,-50%);box-shadow:0 0 0 3px #f3d89199,0 0 40px #e0a93b66;background:#111}
+.pl .art.au .cov img{width:100%;height:100%;object-fit:cover}
+.wdock.mini .pl .art.au .viz{display:none}
+.pl .art.au .loopv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pl .art.au .fxb{position:absolute;right:10px;top:10px;z-index:3;padding:6px 11px;border-radius:999px;background:#000a;border:1px solid #ffffff33;color:#fff;font-size:12px;font-weight:700}
+.wdock.mini .pl .art.au .fxb{display:none}
 </style>
 </head>
 <body>
@@ -509,7 +517,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v18';
+  const APPV = 'v20';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
@@ -665,7 +673,7 @@ function navHTML(r) {
 function thumb(v, big) {
   const cat = catOf(v.c), ok = may(cat), p = ls.get('cwp:' + v.id, null), on = v.live && S.live[v.id];
   return '<div class="th">' + (v.th ? '<img loading="lazy" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '') + (v.th ? '' : '<div class="ph"><img src="logo.png" alt=""></div>') +
-    (on ? '<span class="livebadge"><i></i>LIVE</span>' : v.live ? '<span class="offbadge">Live channel</span>' : (v.dur ? '<span class="dur">' + fmtT(v.dur) + '</span>' : '')) +
+    (v.au ? '<span class="offbadge">🎧 Audio</span>' : '') + (on ? '<span class="livebadge"><i></i>LIVE</span>' : v.live ? '<span class="offbadge">Live channel</span>' : (v.dur ? '<span class="dur">' + fmtT(v.dur) + '</span>' : '')) +
     (!ok ? '<div class="lock"><span>' + lockText(cat) + '</span></div>' : '') + (p && p.d && !v.live ? '<div class="prog"><i style="width:' + Math.min(100, p.t / p.d * 100) + '%"></i></div>' : '') + '</div>';
 }
 function card(v) { return '<a class="vc" href="#watch/' + esc(v.id) + '" style="text-decoration:none;color:inherit">' + thumb(v) + '<div class="vx"><div class="vt">' + esc(v.t) + '</div><div class="vm">' + esc(catOf(v.c).name) + ' · ' + esc(fmtD(v.at)) + '</div></div></a>'; }
@@ -728,7 +736,7 @@ function bindHome() {
   $$('[data-rem]').forEach(b => b.onclick = remindIcs);
   const box = $('.hh [data-hero]');
   if (box && 'IntersectionObserver' in window) {
-    const list = S.vids.filter(v => v.st === 'pub' && !v.live && may(catOf(v.c))).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 5);
+    const list = S.vids.filter(v => v.st === 'pub' && !v.live && !v.au && may(catOf(v.c))).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 5);
     if (!list.length) return;
     const hh = $('.hh'), dts = $$('.hh .dts i');
     const c = pvCard(hh, null, { list, onShow: (v, k) => { $('#htt').textContent = v.t; $('#htg').textContent = catOf(v.c).name; $('#htm').textContent = fmtD(v.at); $('#hgo').href = '#watch/' + v.id; dts.forEach((d, n) => d.classList.toggle('on', n === k)); } });
@@ -1000,10 +1008,10 @@ async function bindWatch(id) {
 }
 function drawActs(v) {
   const j = P.data, a = $('#acts'); if (!a) return;
-  a.innerHTML = '<button class="btn sm" id="agive" style="background:linear-gradient(#f3d891,#c99a38)!important;color:#1d1606!important;border:0!important;font-weight:800">Give</button><button class="btn silver sm ' + (P.mode === 'audio' ? 'on' : '') + '" id="aaud">🎧 ' + (P.mode === 'audio' ? 'Listening' : 'Listen only') + '</button>' +
+  a.innerHTML = '<button class="btn sm" id="agive" style="background:linear-gradient(#f3d891,#c99a38)!important;color:#1d1606!important;border:0!important;font-weight:800">Give</button>' + (v.au ? '' : '<button class="btn silver sm ' + (P.mode === 'audio' ? 'on' : '') + '" id="aaud">🎧 ' + (P.mode === 'audio' ? 'Listening' : 'Listen only') + '</button>') +
     (j.downloads && j.downloads.length ? '<button class="btn sm" id="adl">⬇️ Download</button>' : '') + '<button class="btn sm" id="ashare">↗️ Share</button>';
   $('#agive').onclick = () => giveSheet();
-  $('#aaud').onclick = () => { P.mode = P.mode === 'audio' ? 'video' : 'audio'; ls.set('cwMode', P.mode); drawActs(v); startPlayer(v, false); };
+  if ($('#aaud')) $('#aaud').onclick = () => { P.mode = P.mode === 'audio' ? 'video' : 'audio'; ls.set('cwMode', P.mode); drawActs(v); startPlayer(v, false); };
   const dl = $('#adl'); if (dl) dl.onclick = () => dlSheet(v);
   $('#ashare').onclick = async () => { const url = location.href.split('#')[0] + '#watch/' + v.id, t = v.t + ' · ' + S.name; try { if (navigator.share) await navigator.share({ title: t, text: t, url }); else { await navigator.clipboard.writeText(url); toast('Link copied. Only people with an account can watch.'); } } catch (e) {} };
 }
@@ -1016,6 +1024,66 @@ function dlSheet(v) {
     });
 }
 const canNative = () => !!document.createElement('video').canPlayType('application/vnd.apple.mpegurl');
+/* sound effects for audio messages: four looks that take turns, with a soft fade between them */
+function auLoop(box, el) { const lv = $('.art.au .loopv', box); if (!lv) return; const sync = () => { if (el.paused) lv.pause(); else lv.play().catch(() => {}); }; el.addEventListener('play', sync); el.addEventListener('pause', sync); lv.addEventListener('loadeddata', sync); }
+function auViz(box, el, v) {
+  const cv = $('.art.au .viz', box), fxb = $('.art.au .fxb', box); if (!cv) return;
+  const g = cv.getContext('2d'), N = 64, lv = new Float32Array(N); let an = null, data = null, t0 = performance.now();
+  const img = new Image(); img.src = v.th || 'logo.png'; const hasPic = !!v.th;
+  const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const hook = () => { if (an || iOS) return; try { const AC = window.AudioContext || window.webkitAudioContext; const ac = auViz.ac || (auViz.ac = new AC()); if (ac.state === 'suspended') ac.resume(); const src = ac.createMediaElementSource(el); an = ac.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .8; src.connect(an); an.connect(ac.destination); data = new Uint8Array(an.frequencyBinCount); } catch (e) { an = null; } };
+  el.addEventListener('play', hook);
+  let fx = !!ls.get('cwFx', 1);
+  if (fxb) fxb.onclick = e => { e.stopPropagation(); fx = !fx; ls.set('cwFx', fx ? 1 : 0); fxb.textContent = fx ? '✨ Effects on' : 'Effects off'; };
+  const P2 = []; for (let i = 0; i < 110; i++) P2.push({ a: Math.random() * 7, d: .3 + Math.random() * .7, s: .2 + Math.random() * .8, z: Math.random() });
+  const MODES = ['sun', 'bars', 'waves', 'glow'], SPAN = 20, FADE = 1.4;
+  function coverDraw(cx, cy, r, wide) {
+    const W = r * 2, H = wide ? r * 2 * 0.5625 : r * 2;
+    g.save(); g.beginPath(); if (wide) g.roundRect(cx - W / 2, cy - H / 2, W, H, 12); else g.arc(cx, cy, r, 0, 7); g.clip();
+    const gr = g.createRadialGradient(cx, cy - H * .15, 0, cx, cy, Math.max(W, H) * .7); gr.addColorStop(0, '#2b3a63'); gr.addColorStop(1, '#0b1124'); g.fillStyle = gr; g.fillRect(cx - W / 2, cy - H / 2, W, H);
+    if (img.complete && img.naturalWidth) {
+      if (hasPic) { const ir = img.naturalWidth / img.naturalHeight, tr = W / H; let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0; if (ir > tr) { sw = sh * tr; sx = (img.naturalWidth - sw) / 2; } else { sh = sw / tr; sy = (img.naturalHeight - sh) / 2; } g.drawImage(img, sx, sy, sw, sh, cx - W / 2, cy - H / 2, W, H); }
+      else { const s2 = Math.min(W, H) * .62; g.drawImage(img, cx - s2 / 2, cy - s2 / 2, s2, s2); }
+    }
+    g.restore(); g.beginPath(); if (wide) g.roundRect(cx - W / 2, cy - H / 2, W, H, 12); else g.arc(cx, cy, r, 0, 7); g.strokeStyle = 'rgba(243,216,145,.85)'; g.lineWidth = 3; g.stroke();
+  }
+  function bgDraw(w, h, col) { const gr = g.createRadialGradient(w / 2, h * .45, 0, w / 2, h / 2, w * .7); gr.addColorStop(0, col); gr.addColorStop(1, '#07060c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+  function drawMode(m, w, h, t, avg) {
+    const cx = w / 2, cy = h / 2;
+    if (m === 'sun') { bgDraw(w, h, '#2a2140'); const r = Math.min(w * .22, h * .26);
+      for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(cx, cy, r * (1.1 + k * .16 + avg * .25) + ((t * 18 + k * 12) % 12), 0, 7); g.strokeStyle = 'rgba(243,216,145,' + (.28 - k * .08) * (.4 + avg) + ')'; g.lineWidth = 1.5; g.stroke(); }
+      for (let i = 0; i < N * 2; i++) { const v2 = lv[i < N ? i : N * 2 - 1 - i], a = i / (N * 2) * Math.PI * 2 - Math.PI / 2, len = 4 + v2 * r * .75, x1 = cx + Math.cos(a) * (r + 6), y1 = cy + Math.sin(a) * (r + 6), x2 = cx + Math.cos(a) * (r + 6 + len), y2 = cy + Math.sin(a) * (r + 6 + len);
+        const gr = g.createLinearGradient(x1, y1, x2, y2); gr.addColorStop(0, '#ffe08a'); gr.addColorStop(1, 'rgba(201,154,56,.15)'); g.strokeStyle = gr; g.lineWidth = Math.max(2, Math.PI * 2 * r / (N * 2) * .55); g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+      coverDraw(cx, cy, r * (1 + avg * .06), false); }
+    else if (m === 'bars') { bgDraw(w, h, '#1d2a4a'); const r = Math.min(w * .22, h * .42); coverDraw(cx, h * .38, r, true);
+      const n = 40, bw = (w - w * .12) / n; for (let i = 0; i < n; i++) { const v2 = lv[Math.floor(i * N / n)], bh = 6 + v2 * h * .28, bx = w * .06 + i * bw, by = h - 16;
+        const gr = g.createLinearGradient(0, by - bh, 0, by); gr.addColorStop(0, '#ffe08a'); gr.addColorStop(1, '#a8721c'); g.fillStyle = gr; g.beginPath(); g.roundRect(bx + 1.5, by - bh, bw - 3, bh, 3); g.fill(); } }
+    else if (m === 'waves') { bgDraw(w, h, '#132235'); const cols = ['rgba(255,224,138,.9)', 'rgba(224,169,59,.6)', 'rgba(120,170,255,.45)', 'rgba(255,255,255,.35)'];
+      for (let k = 0; k < 4; k++) { g.beginPath(); for (let px = 0; px <= w; px += 4) { const u = px / w, amp = (h * .05 + avg * h * .2) * Math.sin(u * Math.PI) * (1 - k * .18), yy = cy + Math.sin(u * (6 + k) + t * (2 + k * .6) + k) * amp; px ? g.lineTo(px, yy) : g.moveTo(px, yy); } g.strokeStyle = cols[k]; g.lineWidth = 3 - k * .4; g.shadowColor = '#e0a93b'; g.shadowBlur = 10; g.stroke(); g.shadowBlur = 0; }
+      coverDraw(cx, cy, h * .22, false); }
+    else { bgDraw(w, h, '#24163d'); const r = Math.min(w * .2, h * .24);
+      const gl = g.createRadialGradient(cx, cy, r * .8, cx, cy, r * (2 + avg)); gl.addColorStop(0, 'rgba(255,207,106,.45)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
+      for (const p of P2) { const a = p.a + t * p.s * .6, rr = r * 1.15 + p.d * (h * .3) * (.6 + avg * .8), px = cx + Math.cos(a) * rr * 1.5, py = cy + Math.sin(a) * rr * .55; g.beginPath(); g.arc(px, py, 1 + p.z * 2.5 * (.5 + avg), 0, 7); g.fillStyle = 'rgba(255,' + (200 + p.z * 55 | 0) + ',150,' + (.4 + p.z * .6) + ')'; g.fill(); }
+      g.beginPath(); g.ellipse(cx, cy, r * 1.9, r * .7, -.2, 0, 7); g.strokeStyle = 'rgba(243,216,145,.35)'; g.lineWidth = 1.5; g.stroke();
+      coverDraw(cx, cy, r * (1 + avg * .08), false); }
+  }
+  let playT = 0, lastNow = 0;
+  const draw = now => {
+    if (!cv.isConnected) return; requestAnimationFrame(draw);
+    const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; const dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const on = !el.paused, t = (now - t0) / 1000, dt = lastNow ? (now - lastNow) / 1000 : 0; lastNow = now; if (on) playT += dt;
+    if (an && on) { an.getByteFrequencyData(data); for (let i = 0; i < N; i++) lv[i] += ((data[Math.floor(i * .9)] / 255) - lv[i]) * .35; }
+    else for (let i = 0; i < N; i++) { const beat = Math.pow(Math.max(0, Math.cos(t * Math.PI * 2)), 6), target = on ? Math.min(1, (i < 14 ? beat * .8 : beat * .3) + .2 + .45 * Math.abs(Math.sin(t * (1.1 + (i % 7) * .31) + i * .7) * Math.sin(t * .6 + i * 1.3))) : .05; lv[i] += (target - lv[i]) * .15; }
+    let avg = 0; for (let i = 0; i < N; i++) avg += lv[i]; avg /= N;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1;
+    if (!fx) { bgDraw(w, h, '#1d2a4a'); coverDraw(w / 2, h / 2, Math.min(w * .2, h * .3), false); return; }
+    const k = Math.floor(playT / SPAN), into = playT - k * SPAN, cur = MODES[k % 4];
+    drawMode(cur, w, h, t, avg);
+    if (into < FADE && k > 0) { g.globalAlpha = 1 - into / FADE; drawMode(MODES[(k - 1) % 4], w, h, t, avg); g.globalAlpha = 1; }
+  };
+  requestAnimationFrame(draw);
+}
 function startPlayer(v, first) {
   const box = $('#pl'), j = P.data; if (!box) return;
   const was = P.el ? { t: P.el.currentTime, play: !P.el.paused } : null;
@@ -1023,10 +1091,11 @@ function startPlayer(v, first) {
   $$('.art,.ui,.spin,.msg,.flash', box).forEach(x => x.remove());
   if (j.live && j.state !== 1) { box.insertAdjacentHTML('beforeend', '<div class="msg"><div>🔴 <b>' + esc(v.t) + '</b><br><span class="muted">The live service has not started yet.<br>It will start playing here as soon as it does.</span></div></div>'); const wait = async () => { if (P.id !== v.id || P.el) return; try { const k = await api('/tv/play', { id: v.id }); if (k.ok && k.state === 1 && P.id === v.id && !P.el) { P.data = k; const m = $('#pl .msg'); if (m) m.remove(); return startPlayer(v, false); } } catch (e) {} P.poll = setTimeout(wait, v.src === 'cw' ? 60000 : 20000); };
     P.poll = setTimeout(wait, v.src === 'cw' ? 60000 : 20000); return; }
-  const audio = P.mode === 'audio', el = document.createElement(audio ? 'audio' : 'video');
+  const audio = P.mode === 'audio' || !!v.au, el = document.createElement(audio ? 'audio' : 'video');
   el.setAttribute('playsinline', ''); el.setAttribute('webkit-playsinline', ''); el.preload = 'auto'; if (!audio && v.th) el.poster = v.th;
-  if (audio) box.insertAdjacentHTML('afterbegin', '<div class="art">' + (v.th ? '<img class="a1" src="' + esc(v.th) + '" alt="">' : '') + '<div class="a2">🎧 Listening · keeps playing with the screen off</div><div class="eq"><i></i><i></i><i></i><i></i></div></div>');
-  box.insertBefore(el, box.firstChild); P.el = el; el.playbackRate = P.rate;
+  if (audio && v.au) { el.crossOrigin = 'anonymous'; box.insertAdjacentHTML('afterbegin', '<div class="art au">' + (j.loop ? '<video class="loopv" muted playsinline loop autoplay preload="auto" src="' + esc(j.loop) + '"></video>' : '<canvas class="viz"></canvas><button class="fxb" type="button">' + (ls.get('cwFx', 1) ? '✨ Effects on' : 'Effects off') + '</button>') + '</div>'); }
+  else if (audio) box.insertAdjacentHTML('afterbegin', '<div class="art">' + (v.th ? '<img class="a1" src="' + esc(v.th) + '" alt="">' : '') + '<div class="a2">🎧 Listening · keeps playing with the screen off</div><div class="eq"><i></i><i></i><i></i><i></i></div></div>');
+  box.insertBefore(el, box.firstChild); P.el = el; el.playbackRate = P.rate; if (audio && v.au) { if (j.loop) auLoop(box, el); else auViz(box, el, v); }
   box.insertAdjacentHTML('beforeend', '<div class="spin" id="plspin"></div><div class="flash l" id="fl">« 10s</div><div class="flash r" id="fr">10s »</div><div class="ui">' +
     '<div class="tl" style="left:' + (TV.on ? 10 : 56) + 'px">' + (j.live ? '<span class="livetag" id="lvt">LIVE</span>' : j.tv ? '<span class="livetag tvtag" id="tvt">ON CW TV</span>' : '') + '</div>' +
     '<div class="mid">' + (j.live || j.tv ? '' : '<button id="brw" aria-label="Back 10 seconds">' + ICON.rw + '</button>') + '<button class="big" id="bpp" aria-label="Play">' + ICON.play + '</button>' + (j.live || j.tv ? '' : '<button id="bff" aria-label="Forward 10 seconds">' + ICON.ff + '</button>') + '</div>' +
@@ -1449,7 +1518,7 @@ function bindCats() {
   $$('.cc[data-pv]').forEach(card => { const c = pvCard(card, card.dataset.pv); PV.cards.set(card, c); PV.io.observe(card); });
 }
 function pvCard(card, cid, o) {
-  o = o || {}; const vs = (o.list || catVids(cid)).slice(0, 6), box = $('.pv', card), segs = $$('.seg i', card), now = $('.now', card), mute = $('.mute', card), img = $('.pvi', card);
+  o = o || {}; const vs = (o.list || catVids(cid).filter(x => !x.au)).slice(0, 6), box = $('.pv', card), segs = $$('.seg i', card), now = $('.now', card), mute = $('.mute', card), img = $('.pvi', card);
   let i = 0, on = false, el = null, hls = null, t = 0, muted = true, fails = 0;
   const CLIP = 5000;
   if (mute) mute.onclick = e => { e.preventDefault(); e.stopPropagation(); muted = !muted; mute.textContent = muted ? '🔇' : '🔊'; if (el) { el.muted = muted; if (!muted) el.play().catch(() => {}); } if (!muted && P.el && !P.el.paused) P.el.pause(); };
@@ -1521,7 +1590,7 @@ function nextFormHTML() {
 function bindNextForm() { const b = $('#nxs'); if (b) b.onclick = () => { const name = $('#nxn').value.trim(); if (!name) return toast('Type the service name.'); saveCh({ next: { name: name.slice(0, 60), days: [+$('#nxd').value], time: $('#nxt').value || '09:00', place: $('#nxp').value.trim().slice(0, 80) } }); }; }
 async function stPublish(box, more) {
   const cwl = S.vids.find(v => v.src === 'cw');
-  box.innerHTML = '<div class="card" style="margin:0 0 12px"><b>⬆ Upload a video</b><p class="muted sm" style="margin:6px 0 10px">Choose a video from this phone or computer. It is kept in the church\'s free video storage and shows in ' + esc(S.name) + ' when the upload finishes.</p><button class="btn gold sm" id="upbtn">Choose a video</button><p class="dim sm" id="upspace" style="margin:10px 0 0">Checking the space…</p></div>' +
+  box.innerHTML = '<div class="card" style="margin:0 0 12px"><b>⬆ Upload a video or audio</b><p class="muted sm" style="margin:6px 0 10px">Choose a video or audio from this phone or computer. It is kept in the church\'s free video storage and shows in ' + esc(S.name) + ' when the upload finishes.</p><button class="btn gold sm" id="upbtn">Choose a file</button><p class="dim sm" id="upspace" style="margin:10px 0 0">Checking the space…</p></div>' +
     '<div class="card" style="margin:0 0 12px"><b>📡 Live from CW Studio</b><p class="muted sm" style="margin:6px 0 10px">Services streamed from CW Studio go straight to the app, in the quality CW Studio sends, with smaller copies for weak data. No outside video service is needed.</p>' +
     (cwl ? '<div id="cwst"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="cwle">Edit “' + esc(cwl.t) + '”</button></div>' : '<button class="btn gold sm" id="cwla">Add the live channel to the app</button>') + '</div>' +
     nextFormHTML() +
@@ -1582,40 +1651,45 @@ async function drawSpace() {
   catch (x) { e.textContent = 'Could not check the space.'; }
 }
 function pickUpload() {
-  const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*';
-  i.onchange = () => { const f = i.files[0]; if (!f) return; editVideo({ src: 'store', upload: f, t: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 140), at: new Date(f.lastModified || Date.now()).toISOString(), st: 'pub', dl: false, c: (S.cats.find(c => c.id === 'sacred') || S.cats[0] || {}).id }); };
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*,audio/*,.mp3,.m4a,.wav,.aac,.ogg';
+  i.onchange = () => { const f = i.files[0]; if (!f) return; editVideo({ src: 'store', upload: f, au: /^audio\//.test(f.type) || /\.(mp3|m4a|wav|aac|ogg|opus)$/i.test(f.name), t: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 140), at: new Date(f.lastModified || Date.now()).toISOString(), st: 'pub', dl: false, c: (S.cats.find(c => c.id === 'sacred') || S.cats[0] || {}).id }); };
   i.click();
 }
 function editVideo(v) {
   const isNew = !v.id;
   sheet('<h3>' + (isNew ? 'Publish to ' + esc(S.name) : 'Edit message') + '</h3>' + (v.upload ? '<p class="muted sm" style="margin:4px 0 0">📁 ' + esc(v.upload.name) + ' · ' + gbs(v.upload.size) + '</p>' : '') + '<label class="f">Picture <span class="dim">(thumbnail)</span></label><div class="th" id="ethb" style="margin:6px 0 0">' + (v.th ? '<img src="' + esc(v.th) + '" alt="">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '</div>' +
-    '<div class="thpick"><button class="btn sm" type="button" id="ethc">🖼 Choose a picture</button>' + (v.upload ? '<span class="dim sm" style="align-self:center">Or leave it: a picture is taken from the video.</span>' : '') + '</div>' +
+    '<div class="thpick"><button class="btn sm" type="button" id="ethc">🖼 Choose a picture</button><button class="btn sm" type="button" id="eloop"' + (v.au || v.src === 'store' ? '' : ' hidden') + '>🎞 Moving picture (video)</button>' + (v.upload ? '<span class="dim sm" style="align-self:center">' + (v.au ? 'Audio: choose a picture to show while it plays.' : 'Or leave it: a picture is taken from the video.') + '</span>' : '') + '</div>' +
     '<label class="f">Title</label><input class="in" id="et" value="' + esc(v.t || '') + '" maxlength="140">' +
     '<label class="f">Category</label><select class="in" id="ec">' + S.cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === v.c ? ' selected' : '') + '>' + esc(c.name) + ' — ' + esc(LVL[c.lvl] || '') + '</option>').join('') + '</select>' +
     '<label class="f">Date and time of the message <span class="dim">(kept even after cutting)</span></label><input class="in" type="datetime-local" id="ea" value="' + toLocalInput(v.at) + '">' +
     '<label class="f">Description <span class="dim">(optional)</span></label><textarea class="in" id="ed" maxlength="3000">' + esc(v.d || '') + '</textarea>' +
     '<div class="tog" style="margin-top:12px"><div><b>Allow downloads</b><small>Viewers can save it to their phone</small></div><label class="sw"><input type="checkbox" id="edl"' + (v.dl ? ' checked' : '') + (v.live ? ' disabled' : '') + '><i></i></label></div>' +
+    (v.live || (v.upload && v.au) ? '' : '<div class="tog"><div><b>Publish as audio only</b><small>Viewers hear it with sound effects, no picture</small></div><label class="sw"><input type="checkbox" id="eau"' + (v.au ? ' checked' : '') + '><i></i></label></div>') +
     '<div class="tog"><div><b>Feature on the home screen</b><small>Shows big at the top</small></div><label class="sw"><input type="checkbox" id="efe"' + (v.feat ? ' checked' : '') + '><i></i></label></div>' +
     '<div class="tog"><div><b>This is a live channel</b><small>Shows LIVE while you stream to it</small></div><label class="sw"><input type="checkbox" id="elv"' + (v.live ? ' checked' : '') + '><i></i></label></div>' +
     '<div class="tog"><div><b>Visible to viewers</b><small>Turn off to keep it as a draft</small></div><label class="sw"><input type="checkbox" id="est"' + (v.st !== 'draft' ? ' checked' : '') + '><i></i></label></div>' +
-    '<div class="err" id="eerr"></div>' + (v.upload ? '<div id="eprog" hidden style="margin:10px 0"><div style="height:8px;border-radius:4px;background:#ffffff22;overflow:hidden"><i id="ebar" style="display:block;height:100%;width:0;background:var(--gold)"></i></div><p class="sm muted" id="ept" style="margin:6px 0 0">Starting…</p></div>' : '') + '<button class="btn gold full" id="esave">' + (isNew ? (v.upload ? '⬆ Upload and publish' : 'Publish') : 'Save changes') + '</button>' +
+    '<div class="err" id="eerr"></div>' + (v.upload ? '<div id="eprog" hidden style="margin:10px 0"><div style="height:8px;border-radius:4px;background:#ffffff22;overflow:hidden"><i id="ebar" style="display:block;height:100%;width:0;background:var(--gold)"></i></div><p class="sm muted" id="ept" style="margin:6px 0 0">Starting…</p></div>' : '') + '<button class="btn gold full" id="esave">' + (isNew ? (v.upload ? (v.au ? '⬆ Upload audio and publish' : '⬆ Upload and publish') : 'Publish') : 'Save changes') + '</button>' +
     (isNew ? '' : (v.live || v.src === 'store' ? '' : '<button class="btn full" id="ecut" style="margin-top:10px">✂️ Cut and edit (split, delete pieces)</button>' + (v.editing ? '<p class="dim sm" style="margin:6px 0 0">An edit is being made on the server…</p>' : '')) + '<div style="display:flex;gap:8px;margin-top:10px"><a class="btn full" href="#watch/' + esc(v.id) + '" onclick="closeSheet()">▶ Preview</a><button class="btn full" id="edel" style="color:#ffadb6">Remove</button></div><p class="dim sm">' + (v.src === 'cw' ? 'Remove takes the live channel off the app; CW Studio is not changed.' : v.src === 'store' ? 'Remove deletes the video file too, freeing its space.' : 'Remove takes it off ' + esc(S.name) + ' only; the video stays on PeerTube.') + '</p>'), s => {
-      let newTh = null;
+      let newTh = null, newLoop = null;
+      const lb = $('#eloop', s); if (lb) { if (v.lk) lb.textContent = '🎞 Change moving picture'; lb.onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.onchange = () => { const f = i.files[0]; if (!f) return; if (f.size > 300 * 1024 * 1024) return toast('Choose a shorter video (under 300 MB).'); newLoop = f; lb.textContent = '🎞 ' + f.name.slice(0, 28) + ' ✓'; const e2 = $('#eau', s); if (e2) e2.checked = true; }; i.click(); }; }
       $('#ethc', s).onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { newTh = await shrinkPic(f); const u = URL.createObjectURL(newTh); $('#ethb', s).innerHTML = '<img src="' + u + '" alt="">'; } catch (e) { toast('Could not read that picture.'); } }; i.click(); };
       $('#esave', s).onclick = async () => {
         const t = $('#et', s).value.trim(), at = new Date($('#ea', s).value); if (!t) { $('#eerr', s).textContent = 'Type a title.'; return; }
         const d = { t: t.slice(0, 140), c: $('#ec', s).value, at: isNaN(at) ? new Date().toISOString() : at.toISOString(), d: $('#ed', s).value.trim().slice(0, 3000), dl: $('#edl', s).checked && !$('#elv', s).checked, feat: $('#efe', s).checked, live: $('#elv', s).checked, st: $('#est', s).checked ? 'pub' : 'draft', pt: v.pt || '', th: v.th || '', dur: v.dur || 0 };
         if (v.src) { d.src = v.src; if (v.src === 'cw') d.live = true; }
+        const eau = $('#eau', s); d.au = eau ? eau.checked : !!v.au;
         if (v.src === 'store') { d.live = false; if (v.store) Object.assign(d, { store: v.store, key: v.key, size: v.size || 0 }); }
-        if (!newTh && v.thk) Object.assign(d, { thk: v.thk, ths: v.ths || 0 });
+        if (!newTh && v.thk) Object.assign(d, { thk: v.thk, ths: v.ths || 0, thst: v.thst || '' });
         $('#esave', s).disabled = true;
-        if (newTh) { try { const t = await upFile(newTh, 'jpg', 'jpg'); d.th = S.worker + '/tv/t/' + t.store + '/' + t.key; d.thk = t.key; d.ths = t.size; } catch (e) { $('#eerr', s).textContent = e.message === 'full' ? 'The free space is full, so the picture could not be saved.' : 'The picture did not upload. Check your internet and try again.'; $('#esave', s).disabled = false; return; } }
+        if (newLoop) { try { $('#eerr', s).textContent = 'Uploading the moving picture…'; const t = await upFile(newLoop, 'mp4', (newLoop.name.split('.').pop() || 'mp4')); Object.assign(d, { lk: t.key, ls: t.size, lst: t.store, au: true }); $('#eerr', s).textContent = ''; } catch (e) { $('#eerr', s).textContent = 'The moving picture did not upload. Check your internet and try again.'; $('#esave', s).disabled = false; return; } }
+        else if (v.lk) Object.assign(d, { lk: v.lk, ls: v.ls || 0, lst: v.lst || '' });
+        if (newTh) { try { const t = await upFile(newTh, 'jpg', 'jpg'); d.th = S.worker + '/tv/t/' + t.store + '/' + t.key; d.thk = t.key; d.ths = t.size; d.thst = t.store; } catch (e) { $('#eerr', s).textContent = e.message === 'full' ? 'The free space is full, so the picture could not be saved.' : 'The picture did not upload. Check your internet and try again.'; $('#esave', s).disabled = false; return; } }
         if (v.upload && isNew) {
           const f = v.upload, prog = $('#eprog', s), bar = $('#ebar', s), pt = $('#ept', s); prog.hidden = false; UP.busy = true; UP.stop = false;
           let wl = null; try { wl = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) {}
           try {
             pt.textContent = 'Reading the video…'; const info = await videoInfo(f); d.dur = info.dur;
-            if (info.th && !newTh) { try { const t = await upFile(info.th, 'jpg', 'jpg'); d.th = S.worker + '/tv/t/' + t.store + '/' + t.key; d.thk = t.key; d.ths = t.size; } catch (e) {} }
+            if (info.th && !newTh && !v.au) { try { const t = await upFile(info.th, 'jpg', 'jpg'); d.th = S.worker + '/tv/t/' + t.store + '/' + t.key; d.thk = t.key; d.ths = t.size; d.thst = t.store; } catch (e) {} }
             const t0 = Date.now();
             const r = await upFile(f, 'mp4', (f.name.split('.').pop() || 'mp4'), p => { bar.style.width = (p * 100).toFixed(1) + '%'; const left = (Date.now() - t0) / p * (1 - p) / 60000; pt.textContent = 'Uploading ' + Math.round(p * 100) + '% · about ' + (left < 1 ? 'less than a minute' : Math.round(left) + ' min') + ' left. Keep this screen open.'; });
             Object.assign(d, { store: r.store, key: r.key, size: r.size });

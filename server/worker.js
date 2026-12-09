@@ -253,8 +253,9 @@ async function tvPlay(env, who, id, origin) {
   }
   if (v.src === 'store') { // a file uploaded from CW Host
     const u = await fileUrl(env, origin, v.store, v.key);
-    return { ok: true, live: false, state: 1, dur: v.dur || 0, mp4: [{ label: 'Original', url: u }], downloads: v.dl ? [{ label: 'Video', size: v.size || 0, url: u + '?dl=' + encodeURIComponent(String(v.t || 'video')) }] : [] };
+    return { ok: true, live: false, state: 1, dur: v.dur || 0, loop: v.lk ? await fileUrl(env, origin, v.lst || v.store, v.lk) : '', mp4: [{ label: 'Original', url: u }], downloads: v.dl ? [{ label: 'Video', size: v.size || 0, url: u + '?dl=' + encodeURIComponent(String(v.t || 'video')) }] : [] };
   }
+  if (!env.PT_URL) return { ok: false, error: 'no video server' };
   const base = env.PT_URL.replace(/\/+$/, '');
   const [d, t] = await Promise.all([pt(env, '/api/v1/videos/' + encodeURIComponent(v.pt)), pt(env, '/api/v1/videos/' + encodeURIComponent(v.pt) + '/token', { method: 'POST' })]);
   const T = encodeURIComponent((t.files || {}).token || ''), sp = (d.streamingPlaylists || [])[0];
@@ -420,7 +421,7 @@ async function tvRoute(req, env, path) {
     if (path === '/tv/up/done') return json(await upDone(env, b));
     if (path === '/tv/space') { const u = await usage(env); const list = stores(env); const live = await Promise.all(list.map(async x => { if (x.id === 'r2') return true; try { const r = await s3(env, x, 'GET', '', { query: { 'list-type': 2, 'max-keys': 1 } }); return r.ok; } catch (e) { return false; } }));
       return json({ ok: true, stores: list.map((x, i) => ({ id: x.id, label: x.label, used: u[x.id] || 0, cap: x.cap * GB, works: live[i] })) }); }
-    if (path === '/tv/del') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); const v = await getDoc(env, 'tv_videos/' + id); if (v && v.src === 'store') { await storeDel(env, v.store, v.key, Number(v.size) || 0); if (v.thk) await storeDel(env, v.store, v.thk, Number(v.ths) || 0); } return json({ ok: true }); }
+    if (path === '/tv/del') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); const v = await getDoc(env, 'tv_videos/' + id); if (v && v.src === 'store') { await storeDel(env, v.store, v.key, Number(v.size) || 0); if (v.thk) await storeDel(env, v.thst || v.store, v.thk, Number(v.ths) || 0); if (v.lk) await storeDel(env, v.lst || v.store, v.lk, Number(v.ls) || 0); } return json({ ok: true }); }
     if (path === '/tv/pin') {
       const uid = String(b.uid || ''), pin = String(b.pin || '');
       if (!/^[A-Za-z0-9]{10,40}$/.test(uid) || !/^[0-9]{6,12}$/.test(pin)) return json({ ok: false, error: 'bad input' }, 400);
