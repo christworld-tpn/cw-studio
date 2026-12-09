@@ -482,7 +482,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v15';
+  const APPV = 'v16';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
@@ -605,10 +605,17 @@ function render() {
   if (r === 'cat') body = catHTML(a); else if (r === 'search') body = searchHTML(); else if (r === 'live') body = liveHTML(); else if (r === 'tv') body = tvHTML();
   else if (r === 'me') body = meHTML(); else if (r === 'cats') body = catsHTML(); else body = homeHTML();
   app.innerHTML = topHTML() + (['home', 'tv', 'live', 'cat'].includes(r) ? tabsHTML(r, a) : '') + '<main>' + body + '</main>' + navHTML(r);
-  document.body.classList.toggle('nohero', !$('.hh')); scrollBars();
+  document.body.classList.toggle('nohero', !$('.hh')); scrollBars(); keepTabs();
   bindCommon(); bindHome(); if (r === 'search') bindSearch(); if (r === 'me') bindMe(); if (r === 'cat') bindCat(a); if (r === 'cats') bindCats(); else if (!$('.hh [data-hero]')) pvStop();
   if (r === 'tv') bindTV(); else tvPlace();
   wPlace(); guideMaybe();
+}
+// the row of category buttons keeps where it was scrolled, and the chosen button stays in view
+let tabsX = 0;
+function keepTabs() {
+  const t = $('.ytabs'); if (!t) return; t.scrollLeft = tabsX;
+  const on = $('.ytabs a.on'); if (on && (on.offsetLeft < t.scrollLeft || on.offsetLeft + on.offsetWidth > t.scrollLeft + t.clientWidth)) t.scrollLeft = on.offsetLeft - (t.clientWidth - on.offsetWidth) / 2;
+  tabsX = t.scrollLeft; t.addEventListener('scroll', () => { tabsX = t.scrollLeft; }, { passive: true });
 }
 function tabsHTML(r, a) {
   const tabs = [['home', 'Home'], ['tv', 'TV'], ['live', 'Live']].concat(S.cats.map(c => ['cat/' + c.id, (c.lvl === 'key' ? '🔒 ' : '') + c.name]));
@@ -843,8 +850,27 @@ function wDock(v) {
   $('.wback', d).onclick = e => { e.stopPropagation(); goBack(); };
   $('.wmx', d).onclick = e => { e.preventDefault(); leavePlayer(); };
   $('.wmpp', d).onclick = e => { e.preventDefault(); if (P.el) P.el.paused ? P.el.play().catch(() => {}) : P.el.pause(); };
+  dragDown(d);
   d.addEventListener('click', e => { if (d.classList.contains('mini') && e.target.closest('.pl')) { e.preventDefault(); e.stopPropagation(); location.hash = 'watch/' + WD.id; } }, true);
   return d;
+}
+function dragDown(d) {
+  let y0 = 0, x0 = 0, dy = 0, on = false, go = false;
+  d.addEventListener('touchstart', e => { if (d.classList.contains('mini') || e.touches.length > 1 || e.target.closest('input,.wmx,.wmpp') || document.fullscreenElement) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; on = true; go = false; }, { passive: true });
+  d.addEventListener('touchmove', e => {
+    if (!on) return; const ny = e.touches[0].clientY - y0, nx = e.touches[0].clientX - x0;
+    if (!go) { if (Math.abs(ny) < 10 && Math.abs(nx) < 10) return; if (ny <= 0 || Math.abs(nx) > ny) { on = false; return; } go = true; d.style.transition = 'none'; }
+    dy = Math.max(0, ny); e.preventDefault();
+    d.style.transform = 'translateY(' + dy + 'px) scale(' + Math.max(0.6, 1 - dy / 900) + ')'; d.style.transformOrigin = 'top center';
+    const w = $('.watch'); if (w) w.style.opacity = Math.max(0.2, 1 - dy / 300);
+  }, { passive: false });
+  d.addEventListener('touchend', () => {
+    if (!on) return; on = false; if (!go) return;
+    d.style.transition = 'transform .2s ease'; const w = $('.watch');
+    if (dy > 90) { d.style.transform = ''; if (w) w.style.opacity = ''; goBack(); }
+    else { d.style.transform = ''; if (w) { w.style.transition = 'opacity .2s'; w.style.opacity = ''; } }
+    setTimeout(() => { d.style.transition = ''; }, 250);
+  });
 }
 function wPlace() {
   const d = WD.dock; if (!d) return; const slot = $('#wslot'), [r, a] = route();
