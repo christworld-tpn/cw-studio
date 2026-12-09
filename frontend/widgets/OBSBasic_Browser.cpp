@@ -31,11 +31,6 @@
 
 #include <QDir>
 #include <QFile>
-#include <QPointer>
-#include <QTimer>
-
-#include <functional>
-#include <memory>
 
 using namespace json11;
 #endif
@@ -55,28 +50,6 @@ void OBSBasic::ClearExtraBrowserDocks()
 	extraBrowserDockTargets.clear();
 	extraBrowserDockNames.clear();
 	extraBrowserDocks.clear();
-}
-
-// CW Studio: on small screens the whole studio is shrunk evenly (see obs-main.cpp).
-// Shrink the CW Scripture page by the same amount, one browser zoom step at a time.
-static void CWFitZoom(QCefWidget *browser)
-{
-	int steps = qEnvironmentVariableIntValue("CW_FIT_ZOOM");
-	if (!browser || steps <= 0)
-		return;
-	QPointer<QCefWidget> b(browser);
-	auto done = std::make_shared<int>(-1);
-	auto tries = std::make_shared<int>(0);
-	auto tick = std::make_shared<std::function<void()>>();
-	*tick = [b, steps, done, tries, tick]() {
-		if (!b || *done >= steps || ++(*tries) > 60)
-			return;
-		// first back to 100% (so it never adds up across restarts), then down step by step
-		if (b->zoomPage(*done < 0 ? 0 : -1))
-			(*done)++;
-		QTimer::singleShot(400, b, [tick]() { (*tick)(); });
-	};
-	QTimer::singleShot(800, browser, [tick]() { (*tick)(); });
 }
 
 // CW Studio: the panel's address (a full path, plus the built-in link's port and password).
@@ -137,7 +110,6 @@ static void CWOpenLookEditor()
 	QCefWidget *browser = cef->create_widget(dlg, QT_TO_UTF8(url), nullptr);
 	if (browser)
 		lay->addWidget(browser);
-	CWFitZoom(browser);
 	QRect r = main->geometry();
 	dlg->resize(r.width() * 86 / 100, r.height() * 86 / 100);
 	dlg->move(r.center() - QPoint(dlg->width() / 2, dlg->height() / 2));
@@ -161,7 +133,6 @@ QWidget *CWCreateScripturePanel(QWidget *parent)
 	QCefWidget *browser = cef->create_widget(parent, QT_TO_UTF8(url), nullptr);
 	if (browser && obs_browser_qcef_version() >= 1)
 		browser->allowAllPopups(true);
-	CWFitZoom(browser);
 	CWOpenLookEditorFn = CWOpenLookEditor;
 	CWCloseLookEditorFn = CWCloseLookEditor;
 	return browser;

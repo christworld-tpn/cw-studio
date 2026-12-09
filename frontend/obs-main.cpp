@@ -38,7 +38,6 @@
 #include <QPushButton>
 #include <curl/curl.h>
 
-#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -489,41 +488,6 @@ QAccessibleInterface *accessibleFactory(const QString &classname, QObject *objec
 	return nullptr;
 }
 
-#ifdef _WIN32
-/* CW Studio: fit the whole studio to small screens.
- * On screens shorter than 1000 dots (e.g. 1366x768 laptops), shrink everything
- * evenly by (screen height / 1080) so it looks like a full-HD screen, just smaller.
- * Set CW_NO_FIT=1 to switch this off. */
-static void cw_fit_screen()
-{
-	if (qEnvironmentVariableIsSet("QT_SCALE_FACTOR") || qEnvironmentVariableIsSet("CW_NO_FIT"))
-		return;
-	/* The screen's real size in dots (ignores Windows' Scale setting), so a
-	 * full-HD screen (1080 tall) is never touched, whatever its Scale is. */
-	DEVMODEW dm = {};
-	dm.dmSize = sizeof(dm);
-	if (!EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &dm))
-		return;
-	double logical = (double)dm.dmPelsHeight;
-	if (logical <= 0 || logical >= 1000.0)
-		return;
-	double f = logical / 1080.0;
-	if (f < 0.7)
-		f = 0.7;
-	qputenv("QT_SCALE_FACTOR", QByteArray::number(f, 'f', 3));
-	/* CW Scripture is a web page, which Qt's scaling doesn't reach. Tell it how many
-	 * browser zoom steps (100 > 90 > 80 > 75 > 67) bring it closest to the same size. */
-	const double lv[] = {1.0, 0.9, 0.8, 0.75, 0.67};
-	int steps = 0;
-	for (int i = 1; i < 5; i++)
-		if (fabs(lv[i] - f) < fabs(lv[steps] - f))
-			steps = i;
-	if (steps > 0)
-		qputenv("CW_FIT_ZOOM", QByteArray::number(steps));
-	blog(LOG_INFO, "CW Studio: small screen (%.0f high), scaling the studio to %.3f", logical, f);
-}
-#endif
-
 static const char *run_program_init = "run_program_init";
 static int run_program(fstream &logFile, int argc, char *argv[])
 {
@@ -540,7 +504,6 @@ static int run_program(fstream &logFile, int argc, char *argv[])
 
 #ifdef _WIN32
 	QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
-	cw_fit_screen();
 #endif
 
 	QCoreApplication::addLibraryPath(".");
