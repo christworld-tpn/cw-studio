@@ -48,7 +48,7 @@ function Run-CW([string]$name, [switch]$tests) {
   }
   $p.Refresh()
   if (-not $p.HasExited) { $p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(25000)) { Add-Content (Join-Path $check "screens.txt") "$name did not close by itself"; Stop-Process -Id $p.Id -Force } }
-  Get-Process obs64 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  Get-Process obs64,obs-browser-page -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 5
 }
 function Set-Res([int]$w, [int]$h) { $r = [CWShot]::Res($w, $h); $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; Write-Host "Screen ${w}x${h}: result $r, now $($b.Width)x$($b.Height)"; Add-Content (Join-Path $check "screens.txt") "${w}x${h}: result $r, now $($b.Width)x$($b.Height)"; return $r }
