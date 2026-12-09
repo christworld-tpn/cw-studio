@@ -406,6 +406,14 @@ async function tvRoute(req, env, path) {
     if (!who) return json({ ok: false, error: 'not signed in' }, 401);
     if (path === '/tv/play') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); const r = await tvPlay(env, who, id, new URL(req.url).origin); return json(r, r.ok ? 200 : (r.error === 'locked' ? 403 : 404)); }
     if (path === '/tv/live') { const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter(x => /^[A-Za-z0-9_-]{1,80}$/.test(x)); return json({ ok: true, states: await tvLive(env, ids) }); }
+    if (path === '/tv/give/ok') { // a gift made in the app: checked with Paystack, then kept for the treasury
+      const ref = String(b.ref || ''); if (!/^cw[a-z0-9]{6,30}$/.test(ref) || !env.PAYSTACK_SECRET) return json({ ok: false });
+      const r = await fetch('https://api.paystack.co/transaction/verify/' + ref, { headers: { authorization: 'Bearer ' + env.PAYSTACK_SECRET } }); const j = await r.json().catch(() => ({})); const d = j.data || {};
+      if (!j.status || d.status !== 'success') return json({ ok: false });
+      const md = d.metadata || {}, name = `projects/${project(env)}/databases/(default)/documents/tv_gifts/${ref}`;
+      await patch(env, name, { pesewas: Math.round(Number(d.amount || 0)), cur: String(d.currency || 'GHS'), purpose: String(md.purpose || ''), uid: who.uid, giver: String(md.name || ''), email: String((d.customer || {}).email || ''), channel: String(d.channel || ''), at: new Date(d.paid_at || Date.now()) });
+      return json({ ok: true });
+    }
     if (!(await tvStaff(env, who))) return json({ ok: false, error: 'not allowed' }, 403);
     if (path === '/tv/pt') return json({ ok: true, ...(await tvList(env, b.start)) });
     if (path === '/tv/up/start') return json(await upStart(env, b));

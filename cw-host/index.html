@@ -420,10 +420,20 @@ body.dn .nav a{font-size:0!important;padding:9px 4px!important}
 .sheet .shtop{position:sticky;top:-8px;z-index:3;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:-8px -18px 6px;padding:8px 12px 4px;background:var(--bg2)}
 .sheet .shtop .grab{margin:0}.sheet .shx{justify-self:start;padding:8px 14px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff1f;font-weight:700;font-size:14px;color:#fff}
 .thpick{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.top .givebtn{padding:0 15px;height:42px;display:grid;place-items:center;border-radius:999px;font-weight:800;font-size:14px;color:#1d1606;text-decoration:none;background:linear-gradient(#f3d891,#c99a38)}
+body.scd .top .givebtn{height:36px}
+.gcard{display:flex;align-items:center;gap:13px;margin:12px 14px 0;padding:14px;border-radius:20px;text-decoration:none;color:inherit}
+.gtile{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;flex:none;background:linear-gradient(150deg,#1f3d8a,#0b1838);border:1px solid #f3d89155;box-shadow:inset 0 1px 0 #ffffff22}.gtile svg{width:30px;height:30px}
+.gcard b{display:block;font-size:15.5px}.gcard span{font-size:12.5px;color:#bbb}
+.gpill{padding:10px 16px;border-radius:999px;font-weight:700;font-size:13.5px;white-space:nowrap;background:#ffffff1f;border:1px solid #ffffff2a}.gpill.g{background:linear-gradient(#f3d891,#c99a38);color:#1d1606;border:0}
+.gchips{display:flex;gap:7px;flex-wrap:wrap}.gchips button{padding:9px 14px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff22;font-size:14px;font-weight:600}.gchips button.on{background:linear-gradient(#f3d891,#c99a38);color:#1d1606;border-color:transparent}
+.gamt{font-size:30px;font-weight:800;margin:8px 0 0}
+.gpm{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 12px;margin-top:8px;border-radius:14px;background:#ffffff10;border:1px solid #ffffff1e;font-weight:700;font-size:14px}.gpm small{display:block;font-weight:500;color:#aaa;font-size:11.5px}.gpm.on{border-color:#d9ad48;background:#d9ad4822}
+.gpm .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#ffffff12;flex:none}.gpm .ic svg{width:22px;height:22px}
 </style>
 </head>
 <body>
-<div id="app"><div style="min-height:100vh;display:grid;place-items:center"><img src="logo.png" alt="" style="width:96px;opacity:.9"></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#e0a93b"/><stop offset="1" stop-color="#b07a22"/></linearGradient></defs></svg><div id="app"><div style="min-height:100vh;display:grid;place-items:center"><img src="logo.png" alt="" style="width:96px;opacity:.9"></div></div>
 <script>
 'use strict';
 const CFG = self.TPN_FIREBASE_CONFIG, OWNER = (self.TPN_OWNER || '').toLowerCase(), CC = self.CW_CC || '233', MAIL = '@members.cwstudios.tv';
@@ -434,6 +444,13 @@ function goBack() { if (NAV.hops > 0) history.back(); else location.hash = 'home
 const HOST = !!self.CW_HOST; // the media team's own app (host.html)
 const S = { name: self.CW_NAME || 'CW Studios', user: null, uid: '', staff: '', me: null, cats: [], vids: [], grants: {}, set: {}, live: {}, ch: null, worker: '', unsub: [], q: '', stab: 'publish', vfilter: 'ok', ptList: null, ready: false };
 let AUTH, DB;
+const GIVEI = {
+  env: '<svg viewBox="0 0 32 32" fill="none" stroke="url(#gg)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="8" width="24" height="17" rx="2.5"/><path d="M4.8 9.2 16 18l11.2-8.8"/><path d="M4.8 24 12.6 15.4M27.2 24l-7.8-8.6"/></svg>',
+  partner: '<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" stroke="url(#gg)" stroke-width="2"/><ellipse cx="16" cy="16" rx="5.5" ry="12" stroke="url(#gg)" stroke-width="1.5" opacity=".8"/><path d="M4.5 12h23M4.5 20h23" stroke="url(#gg)" stroke-width="1.5" opacity=".8"/><path d="M16 24.5l-5-4.6a3 3 0 014.2-4.3l.8.8.8-.8a3 3 0 014.2 4.3z" fill="url(#gg)" stroke="#0b1838" stroke-width="1.2"/></svg>',
+  momo: '<svg viewBox="0 0 24 24" fill="none" stroke="#f3d891" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3M9.5 9.5l2.5 2.5 3-4"/></svg>',
+  card: '<svg viewBox="0 0 24 24" fill="none" stroke="#f3d891" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19" stroke-width="2.2"/><path d="M6 15h4"/></svg>',
+  pp: '<svg viewBox="0 0 24 24" fill="none" stroke="#f3d891" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20l1.2-7.5M9.2 12.5H13c2.8 0 4.6-1.6 5-4 .4-2.4-1.2-4-3.8-4H9.5L7 20"/></svg>'
+};
 const ICON = {
   grid: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>',
@@ -483,7 +500,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v16';
+  const APPV = 'v17';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
@@ -625,7 +642,7 @@ function tabsHTML(r, a) {
 }
 function topHTML() {
   return '<header class="top"><a class="brand gl" href="#home" style="text-decoration:none;color:inherit"><img src="icons/' + (HOST ? 'host-' : '') + 'icon-192.png" alt=""><b>' + esc(S.name) + (HOST ? ' Host' : '') + '</b></a><div class="sp"></div>' +
-    (HOST ? '' : '<a class="ib gl" href="#search" aria-label="Search">' + ICON.search + '</a>') + '<a href="#me" class="av" aria-label="Me" style="text-decoration:none">' + esc(initials(S.me ? S.me.name : (S.user.email || 'S'))) + '</a></header><div class="tsp"></div>';
+    (HOST ? '' : '<a class="givebtn" href="#give" data-give="1">Give</a><a class="ib gl" href="#search" aria-label="Search">' + ICON.search + '</a>') + '<a href="#me" class="av" aria-label="Me" style="text-decoration:none">' + esc(initials(S.me ? S.me.name : (S.user.email || 'S'))) + '</a></header><div class="tsp"></div>';
 }
 function navHTML(r) {
   if (HOST) {
@@ -671,6 +688,7 @@ function homeHTML() {
   }
   let body = '';
   if (rest.length && !onAir.length) body += '<div class="nxs gl"><div class="t"><small>Next live service</small><b>' + esc(nx.name) + '</b><span>' + esc(nx.when) + '</span></div><span class="c" data-cd="' + nx.at + '">' + shortLeft(nx.at) + '</span><button class="ib gl" data-rem aria-label="Remind me">🔔</button></div>';
+  body += giveCardsHTML();
   const cont = rest.filter(v => { const p = ls.get('cwp:' + v.id, null); return p && p.d && p.t > 20 && p.t < p.d - 30; });
   if (cont.length) body += '<h2 class="rowt">Continue watching</h2><div class="row">' + cont.slice(0, 10).map(card).join('') + '</div>';
   S.cats.slice().sort((a, b) => (a.ord || 0) - (b.ord || 0)).forEach(c => { const vs = rest.filter(v => v.c === c.id); if (vs.length) body += '<h2 class="rowt">' + esc(c.name) + '<a href="#cat/' + esc(c.id) + '" style="font-size:13px;color:var(--gold2);font-weight:700;text-decoration:none">See all</a></h2><div class="row">' + vs.slice(0, 12).map(card).join('') + '</div>'; });
@@ -727,6 +745,50 @@ function scrollBars() {
   if (sbOn) return; sbOn = true;
   addEventListener('scroll', () => { const y = scrollY; b.classList.toggle('scd', y > 30); if (Math.abs(y - sbY) > 12) { b.classList.toggle('dn', y > sbY && y > 120); sbY = y; } }, { passive: true });
 }
+/* ---------- Give ---------- */
+function giveCardsHTML() {
+  return '<a class="gcard card" href="#give" data-give="1"><div class="gtile">' + GIVEI.env + '</div><div style="flex:1;min-width:0"><b>Give to The PriestNation</b><span>Offering, tithe, seed</span></div><span class="gpill g">Give</span></a>' +
+    '<a class="gcard card" href="#give" data-give="partner"><div class="gtile">' + GIVEI.partner + '</div><div style="flex:1;min-width:0"><b>Partner with us</b><span>Become a Christ World Partner</span></div><span class="gpill">Join</span></a>';
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-give]'); if (!a) return; e.preventDefault(); giveSheet(a.dataset.give === 'partner' ? 'Partner' : 'Offering'); });
+function giveSheet(purpose) {
+  const G = (S.set && S.set.give) || {}, me = S.me || {};
+  let what = purpose || 'Offering', amt = 50, how = 'momo';
+  const AM = [20, 50, 100, 200, 500];
+  const s = sheet('<h3>Give</h3><p class="muted sm" style="margin:2px 0 10px">To The PriestNation. Thank you for giving.</p>' +
+    '<label class="f">What for</label><div class="gchips" id="gw">' + ['Offering', 'Tithe', 'Seed', 'Partner'].map(x => '<button type="button" data-w="' + x + '" class="' + (x === what ? 'on' : '') + '">' + x + '</button>').join('') + '</div>' +
+    '<label class="f">Amount (GH₵)</label><div class="gchips" id="ga">' + AM.map(x => '<button type="button" data-a="' + x + '" class="' + (x === amt ? 'on' : '') + '">' + x + '</button>').join('') + '<button type="button" data-a="other">Other</button></div>' +
+    '<input class="in" id="gother" type="number" inputmode="decimal" min="1" placeholder="Type an amount" hidden style="margin-top:8px"><div class="gamt" id="gshow"></div>' +
+    '<label class="f">Pay with</label><div id="gp">' +
+      '<button type="button" class="gpm on" data-p="momo"><span class="ic">' + GIVEI.momo + '</span><span>Mobile Money<small>MTN, Telecel, AirtelTigo</small></span></button>' +
+      '<button type="button" class="gpm" data-p="card"><span class="ic">' + GIVEI.card + '</span><span>Card<small>Visa, Mastercard</small></span></button>' +
+      (G.paypal ? '<button type="button" class="gpm" data-p="paypal"><span class="ic">' + GIVEI.pp + '</span><span>PayPal<small>For givers abroad</small></span></button>' : '') + '</div>' +
+    '<label class="f">Email for your receipt <span class="dim">(optional)</span></label><input class="in" id="gem" type="email" autocomplete="email" value="' + esc(me.email || (S.user && S.user.email && !S.user.email.endsWith(MAIL) ? S.user.email : '')) + '">' +
+    '<div class="err" id="gerr"></div><button class="btn gold full" id="ggo" style="margin-top:12px">Give</button>' +
+    '<p class="dim sm" style="margin:10px 0 0">Payments are handled securely by ' + (G.paypal ? 'Paystack and PayPal' : 'Paystack') + '. ' + esc(S.name) + ' never sees your card or Mobile Money PIN.</p>');
+  const show = () => { $('#gshow', s).textContent = amt ? 'GH₵ ' + amt.toLocaleString() : ''; $('#ggo', s).textContent = amt ? 'Give GH₵ ' + amt.toLocaleString() : 'Give'; };
+  $$('#gw button', s).forEach(b => b.onclick = () => { what = b.dataset.w; $$('#gw button', s).forEach(x => x.classList.toggle('on', x === b)); });
+  $$('#ga button', s).forEach(b => b.onclick = () => { $$('#ga button', s).forEach(x => x.classList.toggle('on', x === b)); const o = $('#gother', s); if (b.dataset.a === 'other') { o.hidden = false; o.focus(); amt = Number(o.value) || 0; } else { o.hidden = true; amt = Number(b.dataset.a); } show(); });
+  $('#gother', s).oninput = e => { amt = Math.round((Number(e.target.value) || 0) * 100) / 100; show(); };
+  $$('#gp .gpm', s).forEach(b => b.onclick = () => { how = b.dataset.p; $$('#gp .gpm', s).forEach(x => x.classList.toggle('on', x === b)); });
+  show();
+  $('#ggo', s).onclick = async () => {
+    const err = $('#gerr', s); err.textContent = '';
+    if (!(amt >= 1)) { err.textContent = 'Choose or type an amount.'; return; }
+    if (how === 'paypal') { const u = String(G.paypal); window.open(/^https?:/.test(u) ? u : 'https://paypal.me/' + encodeURIComponent(u), '_blank'); return; }
+    if (!G.pk) { err.textContent = 'Giving in the app opens soon. Please give at church for now.'; return; }
+    const em = ($('#gem', s).value || '').trim(), email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) ? em : (S.uid + '@giver.cw-studios.app');
+    try { await loadPaystack(); } catch (e) { err.textContent = 'Could not reach the payment service. Check your internet.'; return; }
+    const ref = 'cw' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const pop = new PaystackPop();
+    pop.newTransaction({ key: G.pk, email, amount: Math.round(amt * 100), currency: 'GHS', reference: ref, channels: how === 'momo' ? ['mobile_money'] : ['card'],
+      metadata: { purpose: what, uid: S.uid, name: me.name || '', custom_fields: [{ display_name: 'Purpose', variable_name: 'purpose', value: what }] },
+      onSuccess: () => { closeSheet(); toast('Thank you! Your ' + what.toLowerCase() + ' of GH₵ ' + amt.toLocaleString() + ' was received.'); api('/tv/give/ok', { ref }).catch(() => {}); },
+      onCancel: () => {} });
+  };
+}
+let psLoad = null;
+function loadPaystack() { if (window.PaystackPop) return Promise.resolve(); if (!psLoad) psLoad = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://js.paystack.co/v2/inline.js'; sc.onload = res; sc.onerror = () => { psLoad = null; rej(new Error('paystack')); }; document.head.appendChild(sc); }); return psLoad; }
 function unlockHTML(cat) {
   const st = S.me && S.me.st;
   if (cat.lvl === 'key' && st === 'ok') return '<div class="unlock card pad"><div class="big">🔒</div><h3>' + esc(cat.name) + '</h3><p class="muted">Type the key you were given to open this category on this account.</p><input class="in" id="ukey" autocomplete="off" autocapitalize="characters" placeholder="Category key" style="text-align:center;letter-spacing:2px"><div class="err" id="uerr"></div><button class="btn gold full" id="ubtn" data-cat="' + esc(cat.id) + '">Unlock</button></div>';
@@ -907,8 +969,9 @@ async function bindWatch(id) {
 }
 function drawActs(v) {
   const j = P.data, a = $('#acts'); if (!a) return;
-  a.innerHTML = '<button class="btn silver sm ' + (P.mode === 'audio' ? 'on' : '') + '" id="aaud">🎧 ' + (P.mode === 'audio' ? 'Listening' : 'Listen only') + '</button>' +
+  a.innerHTML = '<button class="btn sm" id="agive" style="background:linear-gradient(#f3d891,#c99a38)!important;color:#1d1606!important;border:0!important;font-weight:800">Give</button><button class="btn silver sm ' + (P.mode === 'audio' ? 'on' : '') + '" id="aaud">🎧 ' + (P.mode === 'audio' ? 'Listening' : 'Listen only') + '</button>' +
     (j.downloads && j.downloads.length ? '<button class="btn sm" id="adl">⬇️ Download</button>' : '') + '<button class="btn sm" id="ashare">↗️ Share</button>';
+  $('#agive').onclick = () => giveSheet();
   $('#aaud').onclick = () => { P.mode = P.mode === 'audio' ? 'video' : 'audio'; ls.set('cwMode', P.mode); drawActs(v); startPlayer(v, false); };
   const dl = $('#adl'); if (dl) dl.onclick = () => dlSheet(v);
   $('#ashare').onclick = async () => { const url = location.href.split('#')[0] + '#watch/' + v.id, t = v.t + ' · ' + S.name; try { if (navigator.share) await navigator.share({ title: t, text: t, url }); else { await navigator.clipboard.writeText(url); toast('Link copied. Only people with an account can watch.'); } } catch (e) {} };
@@ -1622,7 +1685,9 @@ function stSettings(box) {
   box.innerHTML = '<div class="pad"><div class="card"><label class="f" style="margin:0">App name</label><input class="in" id="snm" value="' + esc(S.set.name || S.name) + '" maxlength="40"><button class="btn sm" id="ssnm" style="margin-top:10px">Save name</button>' +
     '<p class="dim sm" style="margin:12px 0 0">Anyone can join with their phone number and start watching straight away. Locked categories still need their key.</p></div>' +
     '<div class="card" style="margin-top:14px"><b>Server</b><p class="muted sm" style="margin:6px 0 0">TV server: ' + (S.worker ? esc(S.worker) : '<span style="color:#ffadb6">not set</span>') + '<br>Videos and live streams come from your PeerTube server, set up on the TV server.</p></div>' +
+    '<div class="card" style="margin-top:14px"><b>Giving</b><p class="muted sm" style="margin:6px 0 10px">Paystack public key (starts with pk_live_) turns on Mobile Money and card giving. The secret key goes in Cloudflare, never here.</p><label class="f" style="margin:0">Paystack public key</label><input class="in" id="gpk" value="' + esc((S.set.give || {}).pk || '') + '" placeholder="pk_live_…" autocomplete="off"><label class="f">PayPal link or PayPal.Me name <span class="dim">(optional)</span></label><input class="in" id="gpp" value="' + esc((S.set.give || {}).paypal || '') + '" placeholder="paypal.me/…"><button class="btn sm" id="sgv" style="margin-top:10px">Save giving</button></div>' +
     '<button class="btn full" id="sout" style="margin-top:18px">Sign out</button></div>';
+  $('#sgv').onclick = () => { const pk = $('#gpk').value.trim(), pp = $('#gpp').value.trim(); if (pk && !/^pk_(live|test)_[A-Za-z0-9]+$/.test(pk)) return toast('That is not a Paystack public key (pk_live_…).'); DB.collection('tv_settings').doc('main').set({ give: { pk, paypal: pp.slice(0, 200) } }, { merge: true }).then(() => toast('Saved ✓')).catch(() => toast('Could not save.')); };
   $('#ssnm').onclick = () => { const n = $('#snm').value.trim(); if (!n) return; DB.collection('tv_settings').doc('main').set({ name: n.slice(0, 40) }, { merge: true }).then(() => toast('Saved ✓')).catch(() => toast('Could not save.')); };
   $('#sout').onclick = async () => { if (confirm('Sign out?')) { await AUTH.signOut(); location.hash = 'home'; } };
 }
