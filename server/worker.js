@@ -410,7 +410,8 @@ async function tvRoute(req, env, path) {
     if (path === '/tv/pt') return json({ ok: true, ...(await tvList(env, b.start)) });
     if (path === '/tv/up/start') return json(await upStart(env, b));
     if (path === '/tv/up/done') return json(await upDone(env, b));
-    if (path === '/tv/space') { const u = await usage(env); return json({ ok: true, stores: stores(env).map(x => ({ id: x.id, label: x.label, used: u[x.id] || 0, cap: x.cap * GB })) }); }
+    if (path === '/tv/space') { const u = await usage(env); const list = stores(env); const live = await Promise.all(list.map(async x => { if (x.id === 'r2') return true; try { const r = await s3(env, x, 'GET', '', { query: { 'list-type': 2, 'max-keys': 1 } }); return r.ok; } catch (e) { return false; } }));
+      return json({ ok: true, stores: list.map((x, i) => ({ id: x.id, label: x.label, used: u[x.id] || 0, cap: x.cap * GB, works: live[i] })) }); }
     if (path === '/tv/del') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); const v = await getDoc(env, 'tv_videos/' + id); if (v && v.src === 'store') { await storeDel(env, v.store, v.key, Number(v.size) || 0); if (v.thk) await storeDel(env, v.store, v.thk, Number(v.ths) || 0); } return json({ ok: true }); }
     if (path === '/tv/pin') {
       const uid = String(b.uid || ''), pin = String(b.pin || '');
