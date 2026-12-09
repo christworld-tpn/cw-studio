@@ -59,7 +59,8 @@ const fields = d => Object.fromEntries(Object.entries(d.fields || {}).map(([k, v
 async function fs(env, path, opts = {}) { const tok = await accessToken(env); return fetch(docsBase(env) + path, { ...opts, headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json', ...(opts.headers || {}) } }); }
 async function query(env, col, filters, limit = 300) {
   const where = filters.length === 1 ? { fieldFilter: filters[0] } : { compositeFilter: { op: 'AND', filters: filters.map(f => ({ fieldFilter: f })) } };
-  const r = await fs(env, ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }], where, limit } }) });
+  const sq = { from: [{ collectionId: col }], limit }; if (filters.length) sq.where = where;
+  const r = await fs(env, ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: sq }) });
   const rows = await r.json(); return (Array.isArray(rows) ? rows : []).filter(x => x.document).map(x => ({ name: x.document.name, id: x.document.name.split('/').pop(), ...fields(x.document) }));
 }
 const eq = (field, value) => ({ field: { fieldPath: field }, op: 'EQUAL', value: { stringValue: value } });
@@ -401,6 +402,45 @@ async function serveFile(req, env, url) {
   for (const h of ['content-type', 'content-length', 'content-range', 'etag', 'last-modified']) { const v = r.headers.get(h); if (v) out.set(h, v); }
   return new Response(r.body, { status: r.status, headers: out });
 }
+
+// ================= CW Studio (the church PC) =================
+// It proves who it is with the live key it already has (CW_LIVE_KEY), so no sign-in is needed on the PC.
+const cwOk = (req, env) => !!env.CW_LIVE_KEY && sameKey(req.headers.get('x-cw-key') || '', env.CW_LIVE_KEY);
+const BOOKS = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','Samuel','Kings','Chronicles','Ezra','Nehemiah','Esther','Job','Psalm','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','Corinthians','Galatians','Ephesians','Philippians','Colossians','Thessalonians','Timothy','Titus','Philemon','Hebrews','James','Peter','Jude','Revelation','chapter','verse'];
+// one spoken sentence from CW Studio, written down by the online listener (Deepgram)
+async function cwListen(req, env) {
+  if (!cwOk(req, env)) return json({ ok: false, error: 'not allowed' }, 403);
+  if (!env.DEEPGRAM_KEY) return json({ ok: false, error: 'online listening is not set up' }, 503);
+  const q = 'model=nova-3&language=en&punctuate=false&smart_format=false&numerals=false&' + BOOKS.map(b => 'keyterm=' + encodeURIComponent(b)).join('&');
+  const r = await fetch('https://api.deepgram.com/v1/listen?' + q, { method: 'POST', headers: { authorization: 'Token ' + env.DEEPGRAM_KEY, 'content-type': req.headers.get('content-type') || 'audio/wav' }, body: req.body });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return json({ ok: false, error: 'listener said ' + r.status }, 502);
+  const alt = ((((j.results || {}).channels || [])[0] || {}).alternatives || [])[0] || {};
+  return json({ ok: true, text: String(alt.transcript || ''), confidence: alt.confidence || 0 });
+}
+const fv = v => typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : v instanceof Date ? { timestampValue: v.toISOString() } : { stringValue: String(v) };
+async function cwUpDone(req, env) {
+  const b = await req.json();
+  const r = await upDone(env, b); if (!r.ok || b.abort || !b.doc) return r;
+  // the recording waits in CW Host as a draft, for the media team to check, cut and publish
+  const cats = await query(env, 'tv_cats', [], 50).catch(() => []);
+  const c = (cats.find(x => x.id === 'sacred') || cats[0] || {}).id || '';
+  const th = b.th && b.th.key ? b.th : null, origin = new URL(req.url).origin;
+  const doc = { t: String(b.title || 'Recording').slice(0, 140), c, at: String(b.at || new Date().toISOString()), d: '', dl: false, feat: false, live: false, au: false, st: 'draft', src: 'store', store: r.store, key: r.key, size: r.size, dur: Math.round(Number(b.dur) || 0), by: 'CW Studio', cr: new Date() };
+  if (th) Object.assign(doc, { th: origin + '/tv/t/' + th.store + '/' + th.key, thk: th.key, ths: Number(th.size) || 0, thst: th.store });
+  const w = await fs(env, '/tv_videos', { method: 'POST', body: JSON.stringify({ fields: Object.fromEntries(Object.entries(doc).map(([k, v]) => [k, fv(v)])) }) });
+  if (!w.ok) return { ok: false, error: 'could not add it to CW Host (' + w.status + ')' };
+  return { ok: true, id: (await w.json()).name.split('/').pop() };
+}
+async function cwRoute(req, env, path) {
+  try {
+    if (path === '/cw/listen') return await cwListen(req, env);
+    if (!cwOk(req, env)) return json({ ok: false, error: 'not allowed' }, 403);
+    if (path === '/cw/up/start') return json(await upStart(env, await req.json()));
+    if (path === '/cw/up/done') return json(await cwUpDone(req, env));
+    return json({ ok: false }, 404);
+  } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
+}
 async function tvRoute(req, env, path) {
   try {
     const b = await req.json(), who = await tvWho(env, String(b.idToken || ''));
@@ -438,6 +478,7 @@ export default {
     if (url.pathname === '/' ) return json({ ok: true, service: 'TPN reminders' });
     if (url.pathname === '/tv/live-in' && req.method === 'POST') return liveIn(req, env);
     if (url.pathname.startsWith('/tv/hls/') && (req.method === 'GET' || req.method === 'HEAD')) return liveHls(req, env, ctx, url);
+    if (url.pathname.startsWith('/cw/') && req.method === 'POST') return cwRoute(req, env, url.pathname);
     if (url.pathname === '/tv/up/part' && req.method === 'POST') { try { return await upPart(req, env, url); } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); } }
     if ((url.pathname.startsWith('/tv/f/') || url.pathname.startsWith('/tv/t/')) && (req.method === 'GET' || req.method === 'HEAD')) return serveFile(req, env, url);
     if (url.pathname.startsWith('/tv/') && req.method === 'POST') return tvRoute(req, env, url.pathname);
