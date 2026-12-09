@@ -22,6 +22,7 @@
 #include <cw/CWSceneStrip.hpp>
 #include <cw/CWListen.hpp>
 #include <cw/CWLive.hpp>
+#include <cw/CWExtras.hpp>
 #include <QHBoxLayout>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -1304,6 +1305,8 @@ void OBSBasic::OnFirstLoad()
 {
 	CWListenInit();
 	CWLiveInit();
+	CWRecordInit();
+	CWUpdateInit();
 	OnEvent(OBS_FRONTEND_EVENT_FINISHED_LOADING);
 
 #ifdef WHATSNEW_ENABLED

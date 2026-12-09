@@ -42,3 +42,5 @@ Name: "{autodesktop}\CW Studio"; Filename: "{app}\bin\64bit\obs64.exe"; WorkingD
 
 [Run]
 Filename: "{app}\bin\64bit\obs64.exe"; WorkingDir: "{app}\bin\64bit"; Description: "Open CW Studio now"; Flags: nowait postinstall skipifsilent
+; after an update from inside CW Studio (silent), open it again by itself
+Filename: "{app}\bin\64bit\obs64.exe"; WorkingDir: "{app}\bin\64bit"; Flags: nowait runasoriginaluser; Check: WizardSilent

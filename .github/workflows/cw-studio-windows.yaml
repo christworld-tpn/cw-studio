@@ -10,7 +10,7 @@ on:
       - '**.md'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: cw-windows-${{ github.ref }}
   cancel-in-progress: true
@@ -69,6 +69,10 @@ jobs:
           & "$dir/ffmpeg.exe" -hide_banner -version | Select-Object -First 1
           if (!(Test-Path "$dir/ffmpeg.exe") -or !(Test-Path "$dir/cloudflared.exe")) { throw "live tools missing" }
 
+      # CW Studio's own version number (1.0.<build>), read by the updater (Tools > Check for CW Studio updates)
+      - name: Stamp the CW Studio version
+        run: Set-Content -NoNewline -Path frontend/data/cw-version.txt -Value "1.0.${{ github.run_number }}"
+
       - name: Build CW Studio
         uses: ./.github/actions/build-obs
         with:
@@ -118,3 +122,13 @@ jobs:
           name: CW-Studio-Windows-x64-portable
           path: ${{ github.workspace }}/build_x64/CW-Studio-Windows-x64.zip
           retention-days: 30
+
+      # Publish the installer where CW Studio looks for updates (only builds of the main CW Studio branch)
+      - name: Publish the update
+        if: github.ref_name == 'claude/stage-1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "cw-v1.0.${{ github.run_number }}"
+          gh release create $tag "${{ github.workspace }}/installer-out/CW-Studio-Setup.exe" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "CW Studio 1.0.${{ github.run_number }}" --notes "CW Studio update. CW Studio offers it by itself when it opens." --latest
+          if ($LASTEXITCODE -ne 0) { throw "Could not publish the update" }

@@ -7,6 +7,7 @@
 #include <utility/platform.hpp>
 
 #include <QAction>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
 #include <QDesktopServices>
@@ -616,6 +617,17 @@ void OpenDialog()
 	auto *own = new QLineEdit(Get("TunnelURL"));
 	own->setPlaceholderText("optional: that tunnel's address, e.g. https://live.example.org");
 	f->addRow("Own tunnel address", own);
+	auto *online = new QCheckBox("Online Scripture listening: more accurate, uses the internet (offline backup stays ready)");
+	online->setChecked(Get("Online", "1") != "0");
+	f->addRow("Listening", online);
+	auto *sendRec = new QCheckBox("After each recording, offer to send it to CW Host as a draft");
+	sendRec->setChecked(Get("SendRec", "1") != "0");
+	f->addRow("Recordings", sendRec);
+	auto *recQ = new QComboBox();
+	recQ->addItem("720p copy (saves space and members' data)", "720");
+	recQ->addItem("Original quality", "orig");
+	recQ->setCurrentIndex(qMax(0, recQ->findData(Get("RecQ", "720"))));
+	f->addRow("Recording sent as", recQ);
 	v->addLayout(f);
 	auto *status = new QLabel(StatusText());
 	status->setWordWrap(true);
@@ -646,6 +658,9 @@ void OpenDialog()
 		Set("Key", key->text().trimmed());
 		Set("TunnelToken", tok->text().trimmed());
 		Set("TunnelURL", own->text().trimmed().remove(QRegularExpression("/+$")));
+		Set("Online", online->isChecked() ? "1" : "0");
+		Set("SendRec", sendRec->isChecked() ? "1" : "0");
+		Set("RecQ", recQ->currentData().toString());
 		PointStreaming();
 		StartForRole();
 		L.workerOk = false;

@@ -1107,7 +1107,7 @@ async function loadMics() {
     const r = await vreq('listen_sources'), list = r.sources || [];
     const pick = list.find(x => x.name === cfg.listenSrc) || list.find(x => /input_capture|coreaudio_input|pulse_input|alsa_input/.test(x.kind)) || list[0];
     $('#micSrc').innerHTML = list.map(x => `<option ${pick && x.name === pick.name ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option value="">No microphone found</option>';
-    if (r.state === 'listening') { listening = true; micState(true); micMsg('Listening to “' + r.source + '” — works offline.', 'ok'); }
+    if (r.state === 'listening') { listening = true; micState(true); micMsg('Listening to “' + r.source + '”' + (r.online ? ' — online (more accurate), offline backup ready.' : ' — works offline.'), 'ok'); }
   } catch (e) { micMsg('Offline listening needs the newest CW Studio.', 'info'); }
 }
 link.onObsEvent = (type, d) => {
@@ -1117,7 +1117,7 @@ link.onObsEvent = (type, d) => {
   else if (ev === 'level') $('#lvlBar').style.width = Math.round((x.level || 0) * 100) + '%';
   else if (ev === 'listen_state') {
     if (x.state === 'loading') micMsg(x.message || 'Starting…', 'info');
-    else if (x.state === 'listening') { if (cfg.quotes !== false) quoteIndex(); listening = true; micState(true); micMsg('Listening to “' + x.source + '” — works offline.', 'ok'); }
+    else if (x.state === 'listening') { if (cfg.quotes !== false) quoteIndex(); listening = true; micState(true); micMsg('Listening to “' + x.source + '”' + (x.online ? ' — online (more accurate), offline backup ready.' : ' — works offline.'), 'ok'); }
     else if (x.state === 'error') { listening = false; micState(false); micMsg(x.message || 'Listening stopped.'); }
     else if (x.state === 'stopped') { listening = false; micState(false); $('#lvlBar').style.width = '0'; micMsg(''); }
   }

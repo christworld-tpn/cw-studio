@@ -4,6 +4,7 @@
 #include <obs-frontend-api.h>
 #include <util/platform.h>
 #include <util/util.hpp>
+#include <util/config-file.h>
 #include <obs-websocket-api.h>
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -13,6 +14,7 @@
 
 #include <QCoreApplication>
 #include <QMetaObject>
+#include <curl/curl.h>
 
 #include <algorithm>
 #include <atomic>
@@ -143,6 +145,8 @@ struct Listener {
 };
 Listener L;
 
+bool OnlineWanted();
+
 void Emit(const char *type, obs_data_t *d)
 {
 	if (L.vendor)
@@ -161,6 +165,7 @@ void EmitState(const char *state, const char *message = "")
 	obs_data_set_string(d, "state", state);
 	obs_data_set_string(d, "message", message);
 	obs_data_set_string(d, "source", src.c_str());
+	obs_data_set_bool(d, "online", OnlineWanted());
 	Emit("listen_state", d);
 }
 
@@ -215,7 +220,102 @@ std::string RefGrammar()
 	return g;
 }
 
-void SendText(const std::string &t, bool final, bool ref = false)
+void SendText(const std::string &t, bool final, bool ref = false);
+
+/* ---- online listening (more accurate) ----
+   The offline listener still writes words instantly while someone speaks. When they pause, the whole sentence
+   is also sent to the church's server, which asks the online listener (Deepgram, taught the Bible's book names)
+   to write it down. Its words replace the offline ones. If the internet is slow or down, the offline words are
+   used, so nothing is ever lost. Uses the server address and key already set in Tools > CW Studios Live. */
+std::atomic<int> onlineFails{0};
+std::atomic<long long> onlinePauseUntil{0};
+std::atomic<bool> onlineUsed{false};
+long long NowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+std::string LiveCfg(const char *name)
+{
+	config_t *c = obs_frontend_get_user_config();
+	const char *v = c ? config_get_string(c, "CWLive", name) : nullptr;
+	return v ? std::string(v) : std::string();
+}
+bool OnlineWanted()
+{
+	return LiveCfg("Online") != "0" && !LiveCfg("Worker").empty() && !LiveCfg("Key").empty();
+}
+bool OnlineNow() { return OnlineWanted() && NowMs() >= onlinePauseUntil; }
+size_t Grab(char *p, size_t s, size_t n, void *u)
+{
+	static_cast<std::string *>(u)->append(p, s * n);
+	return s * n;
+}
+std::string Wav(const std::vector<short> &pcm)
+{
+	std::string w;
+	auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; i++) w.push_back((char)((v >> (8 * i)) & 0xff)); };
+	auto u16 = [&](uint16_t v) { w.push_back((char)(v & 0xff)); w.push_back((char)(v >> 8)); };
+	const uint32_t bytes = (uint32_t)pcm.size() * 2;
+	w += "RIFF"; u32(36 + bytes); w += "WAVEfmt "; u32(16); u16(1); u16(1); u32(SR); u32(SR * 2); u16(2); u16(16);
+	w += "data"; u32(bytes);
+	w.append(reinterpret_cast<const char *>(pcm.data()), bytes);
+	return w;
+}
+void OnlineFinal(std::vector<short> pcm, std::string offline)
+{
+	std::string url = LiveCfg("Worker"), key = LiveCfg("Key"), resp, body = Wav(pcm), text;
+	while (!url.empty() && url.back() == '/')
+		url.pop_back();
+	url += "/cw/listen";
+	bool ok = false;
+	if (CURL *c = curl_easy_init()) {
+		curl_slist *h = curl_slist_append(nullptr, "Content-Type: audio/wav");
+		h = curl_slist_append(h, ("x-cw-key: " + key).c_str());
+		curl_easy_setopt(c, CURLOPT_URL, url.c_str());
+		curl_easy_setopt(c, CURLOPT_HTTPHEADER, h);
+		curl_easy_setopt(c, CURLOPT_POSTFIELDS, body.data());
+		curl_easy_setopt(c, CURLOPT_POSTFIELDSIZE, (long)body.size());
+		curl_easy_setopt(c, CURLOPT_TIMEOUT, 7L);
+		curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
+		curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, Grab);
+		curl_easy_setopt(c, CURLOPT_WRITEDATA, &resp);
+#ifdef _WIN32
+		curl_easy_setopt(c, CURLOPT_SSL_OPTIONS, (long)CURLSSLOPT_REVOKE_BEST_EFFORT);
+#endif
+		long code = 0;
+		if (curl_easy_perform(c) == CURLE_OK) {
+			curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &code);
+			if (code == 200) {
+				OBSDataAutoRelease d = obs_data_create_from_json(resp.c_str());
+				if (d && obs_data_get_bool(d, "ok")) {
+					ok = true;
+					text = obs_data_get_string(d, "text");
+				}
+			}
+		}
+		curl_slist_free_all(h);
+		curl_easy_cleanup(c);
+	}
+	if (L.quit)
+		return;
+	if (ok) {
+		onlineFails = 0;
+		if (!onlineUsed.exchange(true))
+			blog(LOG_INFO, "[CW Studio] Online listening is working");
+		if (!text.empty()) {
+			blog(LOG_INFO, "[CW Studio] Heard (online): %s", text.c_str());
+			SendText(text, true);
+		} else if (!offline.empty())
+			SendText(offline, true);
+	} else {
+		// the internet is slow or down: use the offline words, and after three misses rest the online listener a while
+		if (++onlineFails >= 3) {
+			onlinePauseUntil = NowMs() + 120000;
+			onlineFails = 0;
+			blog(LOG_WARNING, "[CW Studio] Online listening is not reachable; offline only for 2 minutes");
+		}
+		SendText(offline, true);
+	}
+}
+
+void SendText(const std::string &t, bool final, bool ref)
 {
 	if (t.empty())
 		return;
@@ -234,7 +334,7 @@ void Work()
 	OBSWeakSource attached;
 	bool listening = false;
 	std::vector<float> buf;
-	std::vector<short> pcm;
+	std::vector<short> pcm, utt;
 	std::string lastPartial;
 	auto lastPartialSent = std::chrono::steady_clock::now();
 	size_t sinceLevel = 0;
@@ -247,6 +347,7 @@ void Work()
 		attached = nullptr;
 		listening = false;
 		buf.clear();
+		utt.clear();
 		lastPartial.clear();
 		if (L.rec) {
 			V.rec_free(L.rec);
@@ -381,6 +482,9 @@ void Work()
 			pcm[i] = (short)(v * 32767.0f);
 		}
 		buf.clear();
+		utt.insert(utt.end(), pcm.begin(), pcm.end());
+		if (utt.size() > (size_t)SR * 40)
+			utt.erase(utt.begin(), utt.end() - SR * 40);
 
 		if (refRec) {
 			static std::string lastRefPartial;
@@ -404,7 +508,11 @@ void Work()
 			std::string t = JsonText(V.result(L.rec), "text");
 			if (!t.empty())
 				blog(LOG_INFO, "[CW Studio] Heard: %s", t.c_str());
-			SendText(t, true);
+			if (!t.empty() && utt.size() > (size_t)SR * 4 / 10 && OnlineNow())
+				std::thread(OnlineFinal, std::move(utt), t).detach(); // the more accurate words follow in a moment
+			else
+				SendText(t, true);
+			utt.clear();
 			lastPartial.clear();
 		} else {
 			std::string p = JsonText(V.partial(L.rec), "partial");
@@ -452,6 +560,7 @@ void ReqSources(obs_data_t *, obs_data_t *res, void *)
 	std::lock_guard<std::mutex> lock(L.m);
 	obs_data_set_string(res, "state", L.state.c_str());
 	obs_data_set_string(res, "source", L.sourceName.c_str());
+	obs_data_set_bool(res, "online", OnlineWanted());
 }
 
 void ReqStart(obs_data_t *req, obs_data_t *res, void *)
