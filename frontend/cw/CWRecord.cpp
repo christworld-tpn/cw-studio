@@ -39,6 +39,8 @@
 #include <thread>
 #include <vector>
 
+QString CWWorkDir(); // in CWLive.cpp
+
 namespace {
 
 QObject *R = nullptr;
@@ -271,7 +273,7 @@ void Pipeline(QString src)
 		last = now;
 		std::this_thread::sleep_for(std::chrono::seconds(1));
 	}
-	const QString tmp = QDir::tempPath() + "/cw-send";
+	const QString tmp = CWWorkDir() + "/cw-send";
 	QDir().mkpath(tmp);
 	const QString out = tmp + "/recording.mp4", pic = tmp + "/picture.jpg";
 	QFile::remove(out);

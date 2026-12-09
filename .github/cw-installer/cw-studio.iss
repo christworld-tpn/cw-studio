@@ -44,3 +44,18 @@ Name: "{autodesktop}\CW Studio"; Filename: "{app}\bin\64bit\obs64.exe"; WorkingD
 Filename: "{app}\bin\64bit\obs64.exe"; WorkingDir: "{app}\bin\64bit"; Description: "Open CW Studio now"; Flags: nowait postinstall skipifsilent
 ; after an update from inside CW Studio (silent), open it again by itself
 Filename: "{app}\bin\64bit\obs64.exe"; WorkingDir: "{app}\bin\64bit"; Flags: nowait runasoriginaluser; Check: WizardSilent
+
+[Code]
+// Installed on another drive (for example D:): keep CW Studio's settings, scenes, CW Scripture and working files
+// on that drive too ("portable mode"), so CW Studio does not lean on drive C.
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  App: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    App := ExpandConstant('{app}');
+    if (UpperCase(Copy(App, 1, 1)) <> UpperCase(Copy(ExpandConstant('{win}'), 1, 1))) and not FileExists(App + '\portable_mode.txt') then
+      SaveStringToFile(App + '\portable_mode.txt', 'CW Studio keeps its settings and working files in this folder.', False);
+  end;
+end;

@@ -28,6 +28,8 @@
 #include <string>
 #include <thread>
 
+QString CWWorkDir(); // in CWLive.cpp
+
 namespace {
 
 QObject *U = nullptr;
@@ -118,7 +120,7 @@ void Install(int build, const QString &url)
 	d->box->setAutoClose(false);
 	d->box->setValue(0);
 	QObject::connect(d->box, &QProgressDialog::canceled, U, [d]() { d->cancel = true; });
-	const QString path = QDir::tempPath() + "/CW-Studio-Setup-1.0." + QString::number(build) + ".exe";
+	const QString path = CWWorkDir() + "/CW-Studio-Setup-1.0." + QString::number(build) + ".exe";
 	std::thread([d, url, path, build]() {
 		bool ok = false;
 		d->file = os_fopen(path.toUtf8().constData(), "wb");

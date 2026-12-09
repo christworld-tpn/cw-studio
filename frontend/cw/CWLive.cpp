@@ -47,6 +47,17 @@
 #include <string>
 #include <thread>
 
+int GetAppConfigPath(char *path, size_t size, const char *name); // CW Studio's own settings folder (on D: in portable mode)
+// CW Studio's working files (live pieces, copies for CW Host) live beside its settings, not in Windows' temporary folder,
+// so a computer that keeps CW Studio on another drive keeps all of its work there too
+QString CWWorkDir()
+{
+	char p[1024];
+	QString d = GetAppConfigPath(p, sizeof(p), "cw-studio/cw-work") > 0 ? QString::fromUtf8(p) : QDir::tempPath();
+	QDir().mkpath(d);
+	return d;
+}
+
 namespace {
 
 const char *SEC = "CWLive";
@@ -690,7 +701,7 @@ void CWLiveInit()
 {
 	L.root = new QObject();
 	L.net = new QNetworkAccessManager(L.root);
-	L.dir = QDir::tempPath() + "/cw-live";
+	L.dir = CWWorkDir() + "/cw-live";
 	L.beat = new QTimer(L.root);
 	QObject::connect(L.beat, &QTimer::timeout, L.root, []() { Tell(); });
 	L.beat->start(20000);
