@@ -358,6 +358,7 @@ private:
 	QPointer<QWidget> cwCameraStrip;
 	QPointer<QWidget> cwLower;
 	QPointer<QWidget> cwInnerDocks;
+	bool cwFitTimerStarted = false;
 
 public:
 	void CWArrangeLayout();
