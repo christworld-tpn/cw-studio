@@ -457,7 +457,7 @@ async function sha256Hex(s) { const b = await crypto.subtle.digest('SHA-256', ne
 const normKey = k => String(k || '').trim().toUpperCase();
 function normPhone(p) { let d = String(p || '').replace(/[^0-9+]/g, ''); if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = CC + d.slice(1); return d.replace(/\D/g, ''); }
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-function closeSheet() { const o = $('.ov'); if (o) o.remove(); }
+function closeSheet() { if (UP.busy && !confirm('A video is still uploading. Stop the upload?')) return; if (UP.busy) UP.stop = true; const o = $('.ov'); if (o) o.remove(); }
 function sheet(html, onOpen) { closeSheet(); const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = '<div class="sheet"><div class="grab"></div>' + html + '</div>'; o.addEventListener('click', e => { if (e.target === o) closeSheet(); }); document.body.appendChild(o); if (onOpen) onOpen(o.firstChild); return o.firstChild; }
 
 /* ---------- start ---------- */
@@ -1392,14 +1392,15 @@ function nextFormHTML() {
 function bindNextForm() { const b = $('#nxs'); if (b) b.onclick = () => { const name = $('#nxn').value.trim(); if (!name) return toast('Type the service name.'); saveCh({ next: { name: name.slice(0, 60), days: [+$('#nxd').value], time: $('#nxt').value || '09:00', place: $('#nxp').value.trim().slice(0, 80) } }); }; }
 async function stPublish(box, more) {
   const cwl = S.vids.find(v => v.src === 'cw');
-  box.innerHTML = '<div class="card" style="margin:0 0 12px"><b>📡 Live from CW Studio</b><p class="muted sm" style="margin:6px 0 10px">Services streamed from CW Studio go straight to the app, in the quality CW Studio sends, with smaller copies for weak data. No outside video service is needed.</p>' +
+  box.innerHTML = '<div class="card" style="margin:0 0 12px"><b>⬆ Upload a video</b><p class="muted sm" style="margin:6px 0 10px">Choose a video from this phone or computer. It is kept in the church\'s free video storage and shows in ' + esc(S.name) + ' when the upload finishes.</p><button class="btn gold sm" id="upbtn">Choose a video</button><p class="dim sm" id="upspace" style="margin:10px 0 0">Checking the space…</p></div>' +
+    '<div class="card" style="margin:0 0 12px"><b>📡 Live from CW Studio</b><p class="muted sm" style="margin:6px 0 10px">Services streamed from CW Studio go straight to the app, in the quality CW Studio sends, with smaller copies for weak data. No outside video service is needed.</p>' +
     (cwl ? '<div id="cwst"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="cwle">Edit “' + esc(cwl.t) + '”</button></div>' : '<button class="btn gold sm" id="cwla">Add the live channel to the app</button>') + '</div>' +
     nextFormHTML() +
     '<div class="note" style="margin-top:0">Upload or go live on <b>PeerTube</b> (your studio server), then publish it here: choose the title, category and whether people may download it.</div><div class="pad" style="display:flex;gap:8px;margin-bottom:12px"><button class="btn sm gold" id="ptre">↻ Refresh list</button></div><div id="ptl"><div class="empty">Loading your PeerTube videos…</div></div>';
   $('#ptre').onclick = () => { S.ptList = null; stPublish(box); };
   const cwa = $('#cwla'); if (cwa) cwa.onclick = () => editVideo({ src: 'cw', pt: '', t: 'Sacred Service (live)', live: true, dl: false, st: 'pub', at: new Date().toISOString(), c: (S.cats.find(c => c.id === 'sacred') || S.cats[0] || {}).id });
   const cwe = $('#cwle'); if (cwe) cwe.onclick = () => editVideo(cwl);
-  drawCwState(); bindNextForm();
+  drawCwState(); bindNextForm(); $('#upbtn').onclick = pickUpload; drawSpace();
   if (!S.ptList || more) { try { const j = await api('/tv/pt', { start: more ? S.ptList.data.length : 0 }); if (!j.ok) throw new Error(j.error || 'failed'); S.ptList = more ? { ...j, data: S.ptList.data.concat(j.data) } : j; } catch (e) { $('#ptl').innerHTML = '<div class="empty">Could not reach PeerTube.<br><span class="sm">' + esc(e.message) + '</span></div>'; return; } }
   const l = $('#ptl'); if (!l) return; const L = S.ptList;
   if (!L.data.length) { l.innerHTML = '<div class="empty">No videos on PeerTube yet. Upload one there first.</div>'; return; }
@@ -1411,9 +1412,53 @@ async function stPublish(box, more) {
   const mb = $('#ptmore'); if (mb) mb.onclick = () => stPublish(box, true);
 }
 function toLocalInput(iso) { const d = new Date(iso || Date.now()); if (isNaN(d)) return ''; const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+/* ---------- uploading a video file (CW Host) ---------- */
+const UP = { busy: false, stop: false };
+async function upFile(blob, kind, ext, onPct) {
+  const st = await api('/tv/up/start', { size: blob.size, kind, ext, type: blob.type || (kind === 'jpg' ? 'image/jpeg' : 'video/mp4') });
+  if (!st.ok) throw new Error(st.error === 'full' ? 'full' : (st.error || 'could not start'));
+  const parts = [], n = Math.ceil(blob.size / st.part);
+  try {
+    for (let i = 0; i < n; i++) {
+      if (UP.stop) throw new Error('stopped');
+      const chunk = blob.slice(i * st.part, Math.min(blob.size, (i + 1) * st.part));
+      let ok = null;
+      for (let tr = 0; tr < 4 && !ok; tr++) {
+        try { const r = await fetch(S.worker + '/tv/up/part?t=' + encodeURIComponent(st.tok) + '&n=' + (i + 1), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: chunk }); const j = await r.json(); if (j.ok) ok = j; else throw new Error(j.error); }
+        catch (e) { if (tr === 3) throw e; await new Promise(r => setTimeout(r, 3000 * (tr + 1))); }
+      }
+      parts.push({ n: i + 1, etag: ok.etag }); if (onPct) onPct((i + 1) / n);
+    }
+    const d = await api('/tv/up/done', { tok: st.tok, parts }); if (!d.ok) throw new Error(d.error || 'could not finish');
+    return d;
+  } catch (e) { api('/tv/up/done', { tok: st.tok, abort: true }).catch(() => {}); throw e; }
+}
+// length and a picture from the video, read on this phone/computer
+function videoInfo(file) {
+  return new Promise(res => {
+    const v = document.createElement('video'), url = URL.createObjectURL(file); let done = false;
+    const fin = (dur, th) => { if (done) return; done = true; URL.revokeObjectURL(url); res({ dur: Math.round(dur || 0), th }); };
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    v.onloadedmetadata = () => { v.currentTime = Math.min(30, (v.duration || 0) * 0.1); };
+    v.onseeked = () => { try { const c = document.createElement('canvas'), w = 640, h = Math.round(640 * (v.videoHeight || 360) / (v.videoWidth || 640)); c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h); c.toBlob(b => fin(v.duration, b), 'image/jpeg', 0.8); } catch (e) { fin(v.duration, null); } };
+    v.onerror = () => fin(0, null); setTimeout(() => fin(v.duration, null), 15000);
+  });
+}
+const gbs = b => (b / 1024 ** 3).toFixed(1).replace(/\.0$/, '') + ' GB';
+async function drawSpace() {
+  const e = $('#upspace'); if (!e) return;
+  try { const j = await api('/tv/space', {}); const used = j.stores.reduce((a, x) => a + x.used, 0), cap = j.stores.reduce((a, x) => a + x.cap, 0);
+    e.textContent = j.stores.length ? 'Free space used: ' + gbs(used) + ' of ' + gbs(cap) + ' (' + j.stores.map(x => x.label + ' ' + gbs(x.used) + '/' + gbs(x.cap)).join(', ') + ')' : 'Video storage is not switched on yet.'; }
+  catch (x) { e.textContent = 'Could not check the space.'; }
+}
+function pickUpload() {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*';
+  i.onchange = () => { const f = i.files[0]; if (!f) return; editVideo({ src: 'store', upload: f, t: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 140), at: new Date(f.lastModified || Date.now()).toISOString(), st: 'pub', dl: false, c: (S.cats.find(c => c.id === 'sacred') || S.cats[0] || {}).id }); };
+  i.click();
+}
 function editVideo(v) {
   const isNew = !v.id;
-  sheet('<h3>' + (isNew ? 'Publish to ' + esc(S.name) : 'Edit message') + '</h3>' + (v.th ? '<div class="th" style="margin:8px 0 4px"><img src="' + esc(v.th) + '" alt=""></div>' : '') +
+  sheet('<h3>' + (isNew ? 'Publish to ' + esc(S.name) : 'Edit message') + '</h3>' + (v.upload ? '<p class="muted sm" style="margin:4px 0 0">📁 ' + esc(v.upload.name) + ' · ' + gbs(v.upload.size) + '</p>' : '') + (v.th ? '<div class="th" style="margin:8px 0 4px"><img src="' + esc(v.th) + '" alt=""></div>' : '') +
     '<label class="f">Title</label><input class="in" id="et" value="' + esc(v.t || '') + '" maxlength="140">' +
     '<label class="f">Category</label><select class="in" id="ec">' + S.cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === v.c ? ' selected' : '') + '>' + esc(c.name) + ' — ' + esc(LVL[c.lvl] || '') + '</option>').join('') + '</select>' +
     '<label class="f">Date and time of the message <span class="dim">(kept even after cutting)</span></label><input class="in" type="datetime-local" id="ea" value="' + toLocalInput(v.at) + '">' +
@@ -1422,18 +1467,36 @@ function editVideo(v) {
     '<div class="tog"><div><b>Feature on the home screen</b><small>Shows big at the top</small></div><label class="sw"><input type="checkbox" id="efe"' + (v.feat ? ' checked' : '') + '><i></i></label></div>' +
     '<div class="tog"><div><b>This is a live channel</b><small>Shows LIVE while you stream to it</small></div><label class="sw"><input type="checkbox" id="elv"' + (v.live ? ' checked' : '') + '><i></i></label></div>' +
     '<div class="tog"><div><b>Visible to viewers</b><small>Turn off to keep it as a draft</small></div><label class="sw"><input type="checkbox" id="est"' + (v.st !== 'draft' ? ' checked' : '') + '><i></i></label></div>' +
-    '<div class="err" id="eerr"></div><button class="btn gold full" id="esave">' + (isNew ? 'Publish' : 'Save changes') + '</button>' +
-    (isNew ? '' : (v.live ? '' : '<button class="btn full" id="ecut" style="margin-top:10px">✂️ Cut and edit (split, delete pieces)</button>' + (v.editing ? '<p class="dim sm" style="margin:6px 0 0">An edit is being made on the server…</p>' : '')) + '<div style="display:flex;gap:8px;margin-top:10px"><a class="btn full" href="#watch/' + esc(v.id) + '" onclick="closeSheet()">▶ Preview</a><button class="btn full" id="edel" style="color:#ffadb6">Remove</button></div><p class="dim sm">' + (v.src === 'cw' ? 'Remove takes the live channel off the app; CW Studio is not changed.' : 'Remove takes it off ' + esc(S.name) + ' only; the video stays on PeerTube.') + '</p>'), s => {
+    '<div class="err" id="eerr"></div>' + (v.upload ? '<div id="eprog" hidden style="margin:10px 0"><div style="height:8px;border-radius:4px;background:#ffffff22;overflow:hidden"><i id="ebar" style="display:block;height:100%;width:0;background:var(--gold)"></i></div><p class="sm muted" id="ept" style="margin:6px 0 0">Starting…</p></div>' : '') + '<button class="btn gold full" id="esave">' + (isNew ? (v.upload ? '⬆ Upload and publish' : 'Publish') : 'Save changes') + '</button>' +
+    (isNew ? '' : (v.live || v.src === 'store' ? '' : '<button class="btn full" id="ecut" style="margin-top:10px">✂️ Cut and edit (split, delete pieces)</button>' + (v.editing ? '<p class="dim sm" style="margin:6px 0 0">An edit is being made on the server…</p>' : '')) + '<div style="display:flex;gap:8px;margin-top:10px"><a class="btn full" href="#watch/' + esc(v.id) + '" onclick="closeSheet()">▶ Preview</a><button class="btn full" id="edel" style="color:#ffadb6">Remove</button></div><p class="dim sm">' + (v.src === 'cw' ? 'Remove takes the live channel off the app; CW Studio is not changed.' : v.src === 'store' ? 'Remove deletes the video file too, freeing its space.' : 'Remove takes it off ' + esc(S.name) + ' only; the video stays on PeerTube.') + '</p>'), s => {
       $('#esave', s).onclick = async () => {
         const t = $('#et', s).value.trim(), at = new Date($('#ea', s).value); if (!t) { $('#eerr', s).textContent = 'Type a title.'; return; }
         const d = { t: t.slice(0, 140), c: $('#ec', s).value, at: isNaN(at) ? new Date().toISOString() : at.toISOString(), d: $('#ed', s).value.trim().slice(0, 3000), dl: $('#edl', s).checked && !$('#elv', s).checked, feat: $('#efe', s).checked, live: $('#elv', s).checked, st: $('#est', s).checked ? 'pub' : 'draft', pt: v.pt || '', th: v.th || '', dur: v.dur || 0 };
-        if (v.src) { d.src = v.src; d.live = true; }
+        if (v.src) { d.src = v.src; if (v.src === 'cw') d.live = true; }
+        if (v.src === 'store') { d.live = false; if (v.store) Object.assign(d, { store: v.store, key: v.key, size: v.size || 0, thk: v.thk || '', ths: v.ths || 0 }); }
         $('#esave', s).disabled = true;
+        if (v.upload && isNew) {
+          const f = v.upload, prog = $('#eprog', s), bar = $('#ebar', s), pt = $('#ept', s); prog.hidden = false; UP.busy = true; UP.stop = false;
+          let wl = null; try { wl = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) {}
+          try {
+            pt.textContent = 'Reading the video…'; const info = await videoInfo(f); d.dur = info.dur;
+            if (info.th) { try { const t = await upFile(info.th, 'jpg', 'jpg'); d.th = S.worker + '/tv/t/' + t.store + '/' + t.key; d.thk = t.key; d.ths = t.size; } catch (e) {} }
+            const t0 = Date.now();
+            const r = await upFile(f, 'mp4', (f.name.split('.').pop() || 'mp4'), p => { bar.style.width = (p * 100).toFixed(1) + '%'; const left = (Date.now() - t0) / p * (1 - p) / 60000; pt.textContent = 'Uploading ' + Math.round(p * 100) + '% · about ' + (left < 1 ? 'less than a minute' : Math.round(left) + ' min') + ' left. Keep this screen open.'; });
+            Object.assign(d, { store: r.store, key: r.key, size: r.size });
+            pt.textContent = 'Uploaded ✓ Publishing…';
+          } catch (e) {
+            UP.busy = false; if (wl) wl.release().catch(() => {});
+            $('#eerr', s).textContent = e.message === 'full' ? 'The free video space is full. Remove old videos, or add more storage.' : e.message === 'stopped' ? 'Upload stopped.' : 'The upload did not finish (' + e.message + '). Check your internet and try again.';
+            $('#esave', s).disabled = false; prog.hidden = true; return;
+          }
+          UP.busy = false; if (wl) wl.release().catch(() => {});
+        }
         try { if (isNew) { d.by = S.user.email || ''; d.cr = firebase.firestore.FieldValue.serverTimestamp(); await DB.collection('tv_videos').add(d); } else await DB.collection('tv_videos').doc(v.id).update(d); closeSheet(); toast(isNew ? 'Published ✓' : 'Saved ✓'); render(); }
         catch (e) { $('#eerr', s).textContent = 'Could not save. Check your internet and try again.'; $('#esave', s).disabled = false; }
       };
       const cut = $('#ecut', s); if (cut) cut.onclick = () => openCutEditor(v);
-      const del = $('#edel', s); if (del) del.onclick = async () => { if (!confirm('Remove “' + v.t + '” from ' + S.name + '?')) return; try { await DB.collection('tv_videos').doc(v.id).delete(); closeSheet(); toast('Removed'); render(); } catch (e) { toast('Could not remove.'); } };
+      const del = $('#edel', s); if (del) del.onclick = async () => { if (!confirm('Remove “' + v.t + '” from ' + S.name + '?')) return; try { if (v.src === 'store') await api('/tv/del', { id: v.id }); await DB.collection('tv_videos').doc(v.id).delete(); closeSheet(); toast('Removed'); render(); } catch (e) { toast('Could not remove.'); } };
     });
 }
 function stLibrary(box) {

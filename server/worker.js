@@ -32,7 +32,7 @@ const KINDS = {
 };
 // which on/off switch in "Alerts & sounds" each alert belongs to
 const GROUP = { chat: 'msg', call: 'call', missed: 'call', form: 'form', formupd: 'form', pform: 'form', pformupd: 'form', money: 'money', birthday: 'remind', birthdaysoon: 'remind', reminder: 'remind', event: 'remind', expreq: 'exp', expwait: 'exp', expdec: 'exp' };
-const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type, range' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
 
 let tokenCache = null;
@@ -251,6 +251,10 @@ async function tvPlay(env, who, id, origin) {
     const st = await cwLive(env);
     return { ok: true, live: true, state: st.on ? 1 : 0, dur: 0, downloads: [], picture: st.picture, hls: env.CW_LIVE_KEY ? origin + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' : '' };
   }
+  if (v.src === 'store') { // a file uploaded from CW Host
+    const u = await fileUrl(env, origin, v.store, v.key);
+    return { ok: true, live: false, state: 1, dur: v.dur || 0, mp4: [{ label: 'Original', url: u }], downloads: v.dl ? [{ label: 'Video', size: v.size || 0, url: u + '?dl=' + encodeURIComponent(String(v.t || 'video')) }] : [] };
+  }
   const base = env.PT_URL.replace(/\/+$/, '');
   const [d, t] = await Promise.all([pt(env, '/api/v1/videos/' + encodeURIComponent(v.pt)), pt(env, '/api/v1/videos/' + encodeURIComponent(v.pt) + '/token', { method: 'POST' })]);
   const T = encodeURIComponent((t.files || {}).token || ''), sp = (d.streamingPlaylists || [])[0];
@@ -293,6 +297,109 @@ async function tvSetPin(env, uid, pin) {
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${project(env)}/accounts:update`, { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ localId: uid, password: pin }) });
   if (!r.ok) throw new Error('could not change the PIN (' + r.status + ')'); return true;
 }
+
+// ================= Video storage: free storage from several providers, filled one after another =================
+// R2: the worker's VIDS bucket. Others (Backblaze B2, Oracle, Tigris…): S3-style, listed in the STORES variable, e.g.
+// [{"id":"b2","endpoint":"https://s3.us-west-004.backblazeb2.com","region":"us-west-004","bucket":"cw-studios-videos","cap":9.5}]
+// with secrets <ID>_KEY_ID and <ID>_KEY (e.g. B2_KEY_ID, B2_KEY). "cap" is in GB, kept below the free amount.
+function stores(env) {
+  let list = []; try { list = JSON.parse(env.STORES || '[]'); } catch (e) {}
+  const out = [];
+  if (env.VIDS) out.push({ id: 'r2', label: 'Cloudflare', cap: 9.5 });
+  for (const x of list) if (x && x.id && x.id !== 'r2' && x.endpoint && x.bucket && env[x.id.toUpperCase() + '_KEY_ID'] && env[x.id.toUpperCase() + '_KEY']) out.push({ label: x.id, region: 'auto', cap: 9.5, ...x });
+  return out;
+}
+const GB = 1024 ** 3;
+const enc = s => new TextEncoder().encode(s);
+const hx = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+async function hmacRaw(key, msg) { const k = await crypto.subtle.importKey('raw', typeof key === 'string' ? enc(key) : key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return crypto.subtle.sign('HMAC', k, enc(msg)); }
+const sha = async d => hx(await crypto.subtle.digest('SHA-256', typeof d === 'string' ? enc(d) : d));
+const awsQ = s => encodeURIComponent(s).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+// a signed request to an S3-style store (path style)
+async function s3(env, st, method, key, { query = {}, headers = {}, body = null } = {}) {
+  const ep = new URL(st.endpoint), host = ep.host, region = st.region || 'auto';
+  const path = '/' + st.bucket + '/' + key.split('/').map(awsQ).join('/');
+  const qs = Object.keys(query).sort().map(k => awsQ(k) + '=' + awsQ(String(query[k]))).join('&');
+  const now = new Date(), amz = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''), day = amz.slice(0, 8);
+  const h = { host, 'x-amz-date': amz, 'x-amz-content-sha256': 'UNSIGNED-PAYLOAD', ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), String(v)])) };
+  const names = Object.keys(h).sort(), canon = [method, path, qs, names.map(n => n + ':' + h[n].trim()).join('\n') + '\n', names.join(';'), 'UNSIGNED-PAYLOAD'].join('\n');
+  const scope = day + '/' + region + '/s3/aws4_request', toSign = ['AWS4-HMAC-SHA256', amz, scope, await sha(canon)].join('\n');
+  let k = await hmacRaw('AWS4' + env[st.id.toUpperCase() + '_KEY'], day); for (const x of [region, 's3', 'aws4_request']) k = await hmacRaw(k, x);
+  const sig = hx(await hmacRaw(k, toSign)); delete h.host;
+  h.authorization = 'AWS4-HMAC-SHA256 Credential=' + env[st.id.toUpperCase() + '_KEY_ID'] + '/' + scope + ', SignedHeaders=' + names.join(';') + ', Signature=' + sig;
+  return fetch(ep.origin + path + (qs ? '?' + qs : ''), { method, headers: h, body });
+}
+const usageDoc = env => `projects/${project(env)}/databases/(default)/documents/tv_private/storage`;
+async function usage(env) { const d = await getDoc(env, 'tv_private/storage'); const u = {}; if (d) for (const [k, v] of Object.entries(d)) if (k !== 'name') u[k] = Number(v) || 0; return u; }
+async function addUsage(env, id, bytes) { const u = await usage(env); await patch(env, usageDoc(env), { [id]: Math.max(0, (u[id] || 0) + bytes) }); }
+async function signTok(env, obj) { const p = b64url(JSON.stringify(obj)); return p + '.' + await hmacHex(env, 'up:' + p); }
+async function readTok(env, t) { const [p, sig] = String(t || '').split('.'); if (!p || !sig || !sameKey(sig, await hmacHex(env, 'up:' + p))) return null; const o = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/'))); return o.exp > Date.now() / 1000 ? o : null; }
+const storeOf = (env, id) => stores(env).find(x => x.id === id);
+async function upStart(env, b) {
+  const size = Number(b.size) || 0, kind = b.kind === 'jpg' ? 'jpg' : 'mp4';
+  if (size <= 0 || size > 20 * GB) return { ok: false, error: 'bad size' };
+  const u = await usage(env), st = stores(env).find(x => (u[x.id] || 0) + size <= x.cap * GB);
+  if (!st) return { ok: false, error: 'full' };
+  const key = 'v/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + (kind === 'jpg' ? '.jpg' : '.' + (String(b.ext || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'mp4'));
+  const type = kind === 'jpg' ? 'image/jpeg' : String(b.type || 'video/mp4').slice(0, 60);
+  let up;
+  if (st.id === 'r2') up = (await env.VIDS.createMultipartUpload(key, { httpMetadata: { contentType: type } })).uploadId;
+  else { const r = await s3(env, st, 'POST', key, { query: { uploads: '' }, headers: { 'content-type': type } }); const x = await r.text(); up = (x.match(/<UploadId>([^<]+)<\/UploadId>/) || [])[1]; if (!up) throw new Error('store said ' + r.status + ' ' + x.slice(0, 200)); }
+  await addUsage(env, st.id, size); // keep the space while it uploads
+  return { ok: true, store: st.id, key, part: 20 * 1024 * 1024, tok: await signTok(env, { s: st.id, k: key, u: up, n: size, exp: Math.floor(Date.now() / 1000) + 24 * 3600 }) };
+}
+async function upPart(req, env, url) {
+  const o = await readTok(env, url.searchParams.get('t')), n = Number(url.searchParams.get('n'));
+  if (!o || !(n >= 1 && n <= 10000)) return json({ ok: false, error: 'not allowed' }, 403);
+  const st = storeOf(env, o.s); if (!st) return json({ ok: false }, 404);
+  const body = await req.arrayBuffer();
+  if (st.id === 'r2') { const p = await env.VIDS.resumeMultipartUpload(o.k, o.u).uploadPart(n, body); return json({ ok: true, etag: p.etag }); }
+  const r = await s3(env, st, 'PUT', o.k, { query: { partNumber: n, uploadId: o.u }, headers: { 'content-length': body.byteLength }, body });
+  if (!r.ok) return json({ ok: false, error: 'store said ' + r.status }, 502);
+  return json({ ok: true, etag: (r.headers.get('etag') || '').replace(/"/g, '') });
+}
+async function upDone(env, b) {
+  const o = await readTok(env, b.tok); if (!o) return { ok: false, error: 'not allowed' };
+  const st = storeOf(env, o.s), parts = (Array.isArray(b.parts) ? b.parts : []).map(p => ({ partNumber: Number(p.n), etag: String(p.etag) })).sort((a, c) => a.partNumber - c.partNumber);
+  if (b.abort) {
+    if (st.id === 'r2') await env.VIDS.resumeMultipartUpload(o.k, o.u).abort().catch(() => {}); else await s3(env, st, 'DELETE', o.k, { query: { uploadId: o.u } });
+    await addUsage(env, st.id, -o.n); return { ok: true };
+  }
+  if (st.id === 'r2') await env.VIDS.resumeMultipartUpload(o.k, o.u).complete(parts);
+  else {
+    const xml = '<CompleteMultipartUpload>' + parts.map(p => '<Part><PartNumber>' + p.partNumber + '</PartNumber><ETag>"' + p.etag + '"</ETag></Part>').join('') + '</CompleteMultipartUpload>';
+    const r = await s3(env, st, 'POST', o.k, { query: { uploadId: o.u }, headers: { 'content-type': 'application/xml' }, body: xml }); const t = await r.text();
+    if (!r.ok || /<Error>/.test(t)) throw new Error('store said ' + r.status + ' ' + t.slice(0, 200));
+  }
+  return { ok: true, store: o.s, key: o.k, size: o.n };
+}
+async function storeDel(env, store, key, size) {
+  const st = storeOf(env, store); if (!st || !/^v\/[a-z0-9]+\.[a-z0-9]+$/.test(key)) return;
+  if (st.id === 'r2') await env.VIDS.delete(key); else await s3(env, st, 'DELETE', key);
+  if (size) await addUsage(env, st.id, -size);
+}
+async function fileUrl(env, origin, store, key) { const exp = Math.floor(Date.now() / 1000) + 8 * 3600; return origin + '/tv/f/' + exp + '.' + await hmacHex(env, 'f:' + exp + ':' + store + ':' + key) + '/' + store + '/' + key; }
+// plays (and downloads) a stored file; thumbnails (.jpg) need no pass
+async function serveFile(req, env, url) {
+  const H = { 'access-control-allow-origin': '*' };
+  let m = url.pathname.match(/^\/tv\/f\/(\d+)\.([0-9a-f]{32})\/([a-z0-9]+)\/(v\/[a-z0-9]+\.[a-z0-9]+)$/), store, key;
+  if (m) { if (!(Number(m[1]) > Date.now() / 1000) || !sameKey(m[2], await hmacHex(env, 'f:' + m[1] + ':' + m[3] + ':' + m[4]))) return new Response('not allowed', { status: 403, headers: H }); store = m[3]; key = m[4]; }
+  else if ((m = url.pathname.match(/^\/tv\/t\/([a-z0-9]+)\/(v\/[a-z0-9]+\.jpg)$/))) { store = m[1]; key = m[2]; }
+  else return new Response('not found', { status: 404, headers: H });
+  const st = storeOf(env, store); if (!st) return new Response('not found', { status: 404, headers: H });
+  const out = new Headers(H); out.set('accept-ranges', 'bytes'); out.set('cache-control', key.endsWith('.jpg') ? 'public, max-age=86400' : 'private, max-age=3600');
+  if (url.searchParams.get('dl')) out.set('content-disposition', 'attachment; filename="' + (url.searchParams.get('dl').replace(/[^\w .-]/g, '').slice(0, 80) || 'video') + '.' + key.split('.').pop() + '"');
+  const range = req.headers.get('range');
+  if (st.id === 'r2') {
+    const o = await env.VIDS.get(key, range ? { range: req.headers } : {}); if (!o) return new Response('not found', { status: 404, headers: H });
+    out.set('content-type', (o.httpMetadata && o.httpMetadata.contentType) || 'video/mp4'); out.set('etag', o.httpEtag);
+    if (range && o.range) { const off = o.range.offset || 0, len = o.range.length != null ? o.range.length : o.size - off; out.set('content-range', 'bytes ' + off + '-' + (off + len - 1) + '/' + o.size); out.set('content-length', len); return new Response(req.method === 'HEAD' ? null : o.body, { status: 206, headers: out }); }
+    out.set('content-length', o.size); return new Response(req.method === 'HEAD' ? null : o.body, { status: 200, headers: out });
+  }
+  const r = await s3(env, st, req.method === 'HEAD' ? 'HEAD' : 'GET', key, { headers: range ? { range } : {} });
+  for (const h of ['content-type', 'content-length', 'content-range', 'etag', 'last-modified']) { const v = r.headers.get(h); if (v) out.set(h, v); }
+  return new Response(r.body, { status: r.status, headers: out });
+}
 async function tvRoute(req, env, path) {
   try {
     const b = await req.json(), who = await tvWho(env, String(b.idToken || ''));
@@ -301,6 +408,10 @@ async function tvRoute(req, env, path) {
     if (path === '/tv/live') { const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter(x => /^[A-Za-z0-9_-]{1,80}$/.test(x)); return json({ ok: true, states: await tvLive(env, ids) }); }
     if (!(await tvStaff(env, who))) return json({ ok: false, error: 'not allowed' }, 403);
     if (path === '/tv/pt') return json({ ok: true, ...(await tvList(env, b.start)) });
+    if (path === '/tv/up/start') return json(await upStart(env, b));
+    if (path === '/tv/up/done') return json(await upDone(env, b));
+    if (path === '/tv/space') { const u = await usage(env); return json({ ok: true, stores: stores(env).map(x => ({ id: x.id, label: x.label, used: u[x.id] || 0, cap: x.cap * GB })) }); }
+    if (path === '/tv/del') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); const v = await getDoc(env, 'tv_videos/' + id); if (v && v.src === 'store') { await storeDel(env, v.store, v.key, Number(v.size) || 0); if (v.thk) await storeDel(env, v.store, v.thk, Number(v.ths) || 0); } return json({ ok: true }); }
     if (path === '/tv/pin') {
       const uid = String(b.uid || ''), pin = String(b.pin || '');
       if (!/^[A-Za-z0-9]{10,40}$/.test(uid) || !/^[0-9]{6,12}$/.test(pin)) return json({ ok: false, error: 'bad input' }, 400);
@@ -317,6 +428,8 @@ export default {
     if (url.pathname === '/' ) return json({ ok: true, service: 'TPN reminders' });
     if (url.pathname === '/tv/live-in' && req.method === 'POST') return liveIn(req, env);
     if (url.pathname.startsWith('/tv/hls/') && (req.method === 'GET' || req.method === 'HEAD')) return liveHls(req, env, ctx, url);
+    if (url.pathname === '/tv/up/part' && req.method === 'POST') { try { return await upPart(req, env, url); } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); } }
+    if ((url.pathname.startsWith('/tv/f/') || url.pathname.startsWith('/tv/t/')) && (req.method === 'GET' || req.method === 'HEAD')) return serveFile(req, env, url);
     if (url.pathname.startsWith('/tv/') && req.method === 'POST') return tvRoute(req, env, url.pathname);
     if (url.pathname === '/ice' && req.method === 'POST') {
       try {
