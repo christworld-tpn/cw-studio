@@ -27,12 +27,24 @@ jobs:
           run-id: ${{ steps.which.outputs.id }}
           github-token: ${{ github.token }}
           path: dl
+      - name: Which older build (to make settings like the service laptop's)
+        id: old
+        shell: bash
+        run: echo "id=$(tr -d '[:space:]' < .github/cw-check/old-run-id.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: CW-Studio-Windows-x64-portable
+          run-id: ${{ steps.old.outputs.id }}
+          github-token: ${{ github.token }}
+          path: dl-old
       - name: Look at CW Studio on Windows
         shell: powershell
         run: |
           $stage = Join-Path $env:GITHUB_WORKSPACE "stage"
           Expand-Archive -Path (Join-Path $env:GITHUB_WORKSPACE "dl\CW-Studio-Windows-x64.zip") -DestinationPath $stage
-          & "$env:GITHUB_WORKSPACE\.github\cw-check\check.ps1" -stage $stage
+          $old = Join-Path $env:GITHUB_WORKSPACE "stage-old"
+          Expand-Archive -Path (Join-Path $env:GITHUB_WORKSPACE "dl-old\CW-Studio-Windows-x64.zip") -DestinationPath $old
+          & "$env:GITHUB_WORKSPACE\.github\cw-check\check.ps1" -stage $stage -old $old
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:

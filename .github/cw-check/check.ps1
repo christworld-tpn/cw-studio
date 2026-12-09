@@ -1,4 +1,4 @@
-param([string]$stage)
+param([string]$stage, [string]$old)
 $src = $stage
 if (-not (Test-Path (Join-Path $src "bin"))) { $src = (Get-ChildItem $stage -Directory | Select-Object -First 1).FullName }
 $check = Join-Path $env:GITHUB_WORKSPACE "check-out"
@@ -30,13 +30,16 @@ public static class CWShot {
 }
 "@
 $exe = Join-Path $src "bin\64bit\obs64.exe"
-$userIni = "[General]`r`nFirstRun=true`r`n[Basic]`r`nSceneCollection=CW Check`r`nSceneCollectionFile=cw_check`r`nProfile=CW Check`r`nProfileDir=cw_check`r`n[CWLive]`r`nWorker=https://tpn-reminders.thepriestnation-inc.workers.dev`r`nKey=cw-check-wrong-key`r`n"
-function Run-CW([string]$name, [switch]$tests) {
-  $p = Start-Process -FilePath $exe -ArgumentList "--portable","--multi","--disable-updater","--disable-shutdown-check" -WorkingDirectory (Split-Path $exe) -PassThru
-  Start-Sleep -Seconds 30
+$oldSrc = $old
+if (-not (Test-Path (Join-Path $oldSrc "bin"))) { $oldSrc = (Get-ChildItem $old -Directory | Select-Object -First 1).FullName }
+$oldExe = Join-Path $oldSrc "bin\64bit\obs64.exe"
+function Run-CW([string]$name, [string]$program, [switch]$tests, [switch]$maximize) {
+  $p = Start-Process -FilePath $program -ArgumentList "--portable","--multi","--disable-updater","--disable-shutdown-check" -WorkingDirectory (Split-Path $program) -PassThru
+  Start-Sleep -Seconds 20
   $p.Refresh()
-  if ($p.MainWindowHandle -ne [IntPtr]::Zero) { [CWShot]::ShowWindow($p.MainWindowHandle, 3) | Out-Null; [CWShot]::SetForegroundWindow($p.MainWindowHandle) | Out-Null }
-  Start-Sleep -Seconds 14
+  if ($maximize -and $p.MainWindowHandle -ne [IntPtr]::Zero) { [CWShot]::ShowWindow($p.MainWindowHandle, 3) | Out-Null }
+  if ($p.MainWindowHandle -ne [IntPtr]::Zero) { [CWShot]::SetForegroundWindow($p.MainWindowHandle) | Out-Null }
+  Start-Sleep -Seconds 25
   [CWShot]::Shot((Join-Path $check "$name.png"))
   if ($tests) {
     $out = Join-Path $check "tests-$name"; New-Item -ItemType Directory -Force -Path $out | Out-Null
@@ -51,26 +54,31 @@ function Run-CW([string]$name, [switch]$tests) {
   Get-Process obs64,obs-browser-page -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 5
 }
-function Set-Res([int]$w, [int]$h) { $r = [CWShot]::Res($w, $h); $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; Write-Host "Screen ${w}x${h}: result $r, now $($b.Width)x$($b.Height)"; Add-Content (Join-Path $check "screens.txt") "${w}x${h}: result $r, now $($b.Width)x$($b.Height)"; return $r }
+function Set-Res([int]$w, [int]$h) { $r = [CWShot]::Res($w, $h); Add-Content (Join-Path $check "screens.txt") "${w}x${h}: result $r"; return $r }
 python -m pip install --quiet websocket-client 2>&1 | Out-Null
 
-# 1. full-HD screen, like the test PC (must look exactly as before)
+# The old 1.0.29 gets the same starting settings
+$oldCfg = Join-Path $oldSrc "config\cw-studio"
+New-Item -ItemType Directory -Force -Path $oldCfg | Out-Null
+Copy-Item -Path "$cfg\*" -Destination $oldCfg -Recurse -Force
+
+# 0. like the service laptop: 1.0.29 on a 1366x768 screen, maximised, closed normally (it saves its layout)
+Set-Res 1366 768 | Out-Null
+Run-CW "0-laptop-old-1.0.29" $oldExe -maximize
+# 1. install the new version over it: the new version gets the laptop's saved settings
+Remove-Item -Recurse -Force $cfg
+Copy-Item -Path $oldCfg -Destination $cfg -Recurse -Force
+Run-CW "1-laptop-new-version-first-start" $exe
+# 2. open it again (it must stay fitted), and run all the service tests
+Run-CW "2-laptop-new-version-second-start" $exe -tests
+# 3. a full-HD screen (like the test PC), its own fresh settings: must look exactly as before
 Set-Res 1920 1080 | Out-Null
-Run-CW "1-fullhd" -tests
-# 2. the laptop's screen, with the settings made on the full-HD screen (like the copied test-PC settings)
-$r = Set-Res 1366 768
-if ($r -ne 0) { $r = Set-Res 1360 768 }
-Run-CW "2-laptop-copied-settings"
-# 3. the laptop's screen with brand-new settings, and all the service tests
-Set-Content -Path (Join-Path $cfg "user.ini") -Value $userIni
-# who still holds the first link port (a test-machine leftover); use another port for this run
-netstat -ano | Select-String ":4466" | ForEach-Object { Add-Content (Join-Path $check "screens.txt") "port 4466: $_" }
-[IO.File]::WriteAllText((Join-Path $wsdir "config.json"), '{"alerts_enabled":false,"auth_required":true,"first_load":false,"server_enabled":true,"server_password":"cwcheck1234","server_port":4477}', (New-Object System.Text.UTF8Encoding $false))
-$env:CW_PORT = "4477"
-Run-CW "3-laptop-new-settings" -tests
-# 4. back on full-HD with the laptop's settings: nothing should be stuck small
-Set-Res 1920 1080 | Out-Null
-Run-CW "4-fullhd-again"
+$fresh = Join-Path $check "fresh-cfg"
+Remove-Item -Recurse -Force $cfg
+Copy-Item -Path $oldCfg -Destination $cfg -Recurse -Force
+Remove-Item -Force (Join-Path $cfg "user.ini")
+Set-Content -Path (Join-Path $cfg "user.ini") -Value "[General]`r`nFirstRun=true`r`n[Basic]`r`nSceneCollection=CW Check`r`nSceneCollectionFile=cw_check`r`nProfile=CW Check`r`nProfileDir=cw_check`r`n"
+Run-CW "3-fullhd-new-version" $exe -maximize
 
 $crashes = Join-Path $src "config\cw-studio\crashes"
 if (Test-Path $crashes) { Copy-Item "$crashes\*" $check -ErrorAction SilentlyContinue }
