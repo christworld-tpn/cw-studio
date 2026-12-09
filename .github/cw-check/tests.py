@@ -19,7 +19,7 @@ def note(ok, name, detail=''):
 ws = None
 for i in range(40):
     try:
-        ws = websocket.create_connection('ws://127.0.0.1:4466', timeout=20); break
+        ws = websocket.create_connection('ws://127.0.0.1:' + os.environ.get('CW_PORT', '4466') + '', timeout=20); break
     except Exception as e:
         time.sleep(2)
 if not ws:
@@ -100,7 +100,7 @@ if ok: time.sleep(2); req('StopVirtualCam')
 check('stream settings readable', 'GetStreamServiceSettings')
 check('video settings readable', 'GetVideoSettings', want=lambda d: d.get('outputWidth', 0) > 0)
 check('stats readable', 'GetStats')
-st = req('GetStats')[1]; note(True, 'frames rendered %s, skipped %s, CPU %.1f%%' % (st.get('renderTotalFrames'), st.get('renderSkippedFrames'), st.get('cpuUsage', 0)))
+st = req('GetStats')[1]; note(True, 'frames rendered %s, skipped %s, CPU %.1f%%' % (st.get('renderTotalFrames'), st.get('renderSkippedFrames'), st.get('cpuUsage') or 0))
 # Live to CW Studios: Start Streaming goes to CW Studio's own receiver, which makes the original + 480p + 360p
 import urllib.request
 def web(path):

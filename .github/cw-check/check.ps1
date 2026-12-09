@@ -63,6 +63,10 @@ if ($r -ne 0) { $r = Set-Res 1360 768 }
 Run-CW "2-laptop-copied-settings"
 # 3. the laptop's screen with brand-new settings, and all the service tests
 Set-Content -Path (Join-Path $cfg "user.ini") -Value $userIni
+# who still holds the first link port (a test-machine leftover); use another port for this run
+netstat -ano | Select-String ":4466" | ForEach-Object { Add-Content (Join-Path $check "screens.txt") "port 4466: $_" }
+[IO.File]::WriteAllText((Join-Path $wsdir "config.json"), '{"alerts_enabled":false,"auth_required":true,"first_load":false,"server_enabled":true,"server_password":"cwcheck1234","server_port":4477}', (New-Object System.Text.UTF8Encoding $false))
+$env:CW_PORT = "4477"
 Run-CW "3-laptop-new-settings" -tests
 # 4. back on full-HD with the laptop's settings: nothing should be stuck small
 Set-Res 1920 1080 | Out-Null
