@@ -5,10 +5,6 @@
 // The camera row also holds Self mode: the camera of whoever is speaking goes live by itself.
 
 #include <QFrame>
-#include <QGuiApplication>
-#include <QScreen>
-#include <QWidget>
-#include <algorithm>
 #include <QImage>
 #include <QPointer>
 #include <QTimer>
@@ -22,19 +18,6 @@
 
 class QLabel;
 class CWTile;
-
-/* CW Studio: how much smaller CW's own parts (scene pictures, camera pictures) are drawn on a small
-   screen. 1.0 on full-HD screens and bigger (nothing changes there); about 0.7 on a 1366x768 laptop. */
-inline double CWFitScale(const QWidget *w = nullptr)
-{
-	QScreen *scr = (w && w->screen()) ? w->screen() : QGuiApplication::primaryScreen();
-	if (!scr)
-		return 1.0;
-	int h = scr->availableGeometry().height();
-	if (h >= 1000)
-		return 1.0;
-	return std::clamp(h / 1040.0, 0.6, 1.0);
-}
 
 /* the picture inside a tile: drawn by Qt from a small copy of the source, so there is no separate
    window that can be left behind or show an old picture when the layout moves */

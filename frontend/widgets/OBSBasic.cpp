@@ -2195,7 +2195,7 @@ void OBSBasic::CWArrangeLayout()
 #ifdef BROWSER_AVAILABLE
 		QWidget *panel = CWCreateScripturePanel(cwLower);
 		if (panel) {
-			panel->setMinimumWidth(CWFitScale(this) < 1.0 ? 360 : 440);
+			panel->setMinimumWidth(440);
 			h->addWidget(panel, 33);
 		}
 #endif
@@ -2296,32 +2296,6 @@ void OBSBasic::CWArrangeLayout()
 		if (!IsPreviewProgramMode())
 			SetPreviewProgramMode(true);
 		config_set_bool(App()->GetUserConfig(), "CWStudio", "Layout4", true);
-	}
-	// Small screen (e.g. a 1366x768 laptop): a narrower Scenes column, so the scene pictures are smaller and
-	// Sources keeps a good share. Done once per screen size; full-HD screens never get here.
-	{
-		const double fit = CWFitScale(this);
-		if (fit < 1.0) {
-			const int pct = (int)(fit * 100 + 0.5);
-			config_set_bool(App()->GetUserConfig(), "CWStudio", "Layout5", true);
-			if (config_get_int(App()->GetUserConfig(), "CWStudio", "FitScale") != pct) {
-				config_set_int(App()->GetUserConfig(), "CWStudio", "FitScale", pct);
-				QTimer::singleShot(700, this, [this, fit]() {
-					resizeDocks({ui->scenesDock}, {std::max(150, (int)(270 * fit))}, Qt::Horizontal);
-					QTimer::singleShot(150, this, [this]() {
-						int w = std::max(80, ui->scenesDock->width() - 8 - 8);
-						int tileH = w * 9 / 16 + 26;
-						int want3 = 3 * tileH + 2 * 6 + 8 + 6 + 30 + 40 + 34;
-						int want2 = 2 * tileH + 6 + 8 + 6 + 30 + 40 + 34 + 12;
-						int total = ui->scenesDock->height() + ui->sourcesDock->height();
-						// at least two scene pictures; more if there is room; Sources keeps a good share
-						int want = std::min(want3, std::max(want2, total * 55 / 100));
-						want = std::min(want, total - 160);
-						resizeDocks({ui->scenesDock, ui->sourcesDock}, {want, total - want}, Qt::Vertical);
-					});
-				});
-			}
-		}
 	}
 	// Scenes tall enough for three full-size pictures; the space comes from Sources (once per new layout)
 	if (!config_get_bool(App()->GetUserConfig(), "CWStudio", "Layout5")) {

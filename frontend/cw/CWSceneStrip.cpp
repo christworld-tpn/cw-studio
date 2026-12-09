@@ -937,11 +937,6 @@ void CWCameraStrip::Relayout()
 	selfButton->setGeometry(m + W - 150 - 6 - 160, 3, 160, headH - 4);
 
 	int tileW = (W - gap * (SLOTS - 1)) / SLOTS;
-	// small screen: smaller camera pictures (same shape), so the mixer and CW Scripture get the room
-	const double fit = CWFitScale(this);
-	if (fit < 1.0)
-		tileW = std::max(60, (int)(tileW * fit));
-	const int x0 = std::max(0, (W - (SLOTS * tileW + gap * (SLOTS - 1))) / 2);
 	int tileH = tileW * 9 / 16 + labelH;
 	area->setGeometry(m, headH + 4, W, tileH);
 	empty->setGeometry(0, 0, area->width(), 40);
@@ -964,7 +959,7 @@ void CWCameraStrip::Relayout()
 	for (CWTile *t : sceneTiles)
 		t->hide();
 	for (size_t i = 0; i < show.size(); i++) {
-		show[i]->setGeometry(x0 + (int)i * (tileW + gap), 0, tileW, tileH);
+		show[i]->setGeometry((int)i * (tileW + gap), 0, tileW, tileH);
 		show[i]->show();
 	}
 }
