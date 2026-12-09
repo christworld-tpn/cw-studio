@@ -32,6 +32,8 @@ jobs:
         run: |
           git remote add upstream https://github.com/obsproject/obs-studio.git
           git fetch upstream --tags --no-recurse-submodules -q
+          # CW Studio's own update labels (cw-v1.0.N) are not OBS version numbers: leave them out of this copy
+          git tag -l "cw-v*" | ForEach-Object { git tag -d $_ | Out-Null }
 
       # CW Studio's own fixes to the built-in link (obs-websocket is a separate copy, so its fixes are applied here)
       - name: Apply CW Studio fixes to the built-in link
