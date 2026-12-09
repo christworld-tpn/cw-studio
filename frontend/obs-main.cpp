@@ -488,33 +488,6 @@ QAccessibleInterface *accessibleFactory(const QString &classname, QObject *objec
 	return nullptr;
 }
 
-#ifdef _WIN32
-/* CW Studio: fit the whole studio to small screens.
- * On screens shorter than about 1000 (logical) pixels, shrink everything
- * evenly so it looks like a full-size screen, just smaller.
- * Set CW_NO_FIT=1 to switch this off. */
-static void cw_fit_screen()
-{
-	if (qEnvironmentVariableIsSet("QT_SCALE_FACTOR") || qEnvironmentVariableIsSet("CW_NO_FIT"))
-		return;
-	int h = GetSystemMetrics(SM_CYSCREEN);
-	HDC dc = GetDC(nullptr);
-	int dpi = dc ? GetDeviceCaps(dc, LOGPIXELSY) : 96;
-	if (dc)
-		ReleaseDC(nullptr, dc);
-	if (h <= 0 || dpi <= 0)
-		return;
-	double logical = (double)h * 96.0 / (double)dpi;
-	if (logical >= 1000.0)
-		return;
-	double f = logical / 1080.0;
-	if (f < 0.7)
-		f = 0.7;
-	qputenv("QT_SCALE_FACTOR", QByteArray::number(f, 'f', 3));
-	blog(LOG_INFO, "CW Studio: small screen (%.0f high), scaling the studio to %.3f", logical, f);
-}
-#endif
-
 static const char *run_program_init = "run_program_init";
 static int run_program(fstream &logFile, int argc, char *argv[])
 {
@@ -531,7 +504,6 @@ static int run_program(fstream &logFile, int argc, char *argv[])
 
 #ifdef _WIN32
 	QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
-	cw_fit_screen();
 #endif
 
 	QCoreApplication::addLibraryPath(".");
