@@ -1261,7 +1261,8 @@ function syncLook() {
   const lyr = lookFor === 'lyrics', svc = ls.badge === 'service';
   $('#lyrBox').style.display = lyr ? '' : 'none'; $('#styleBox').style.display = lyr ? 'none' : '';
   if (lyr) { $('#lightsBox').style.display = 'none'; $('#placeBox').style.display = 'none'; }
-  $('#picCard').style.display = lyr ? 'none' : '';
+  // inside CW Studio the Look tab shows only the big-editor card; the editor window shows everything
+  if (!inStudio || LOOKMODE) $('#picCard').style.display = lyr ? 'none' : '';
   $('#badgeBox').style.display = soc || sm ? 'none' : ''; $('#serviceBox').style.display = svc ? '' : 'none'; $('#picOnly').style.display = svc && !soc && !sm ? 'none' : '';
   if (lyr && !ls.lyrBg) document.querySelectorAll('[data-seg="lyrBg"] button').forEach(b => b.classList.toggle('on', b.dataset.v === (ls.socBg === 'none' ? 'none' : 'stage')));
   drawServices(ls);
