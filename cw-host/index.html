@@ -448,6 +448,64 @@ body.scd .top .givebtn{height:36px}
 .pl .art.au .loopv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pl .art.au .fxb{position:absolute;right:10px;top:10px;z-index:3;padding:6px 11px;border-radius:999px;background:#000a;border:1px solid #ffffff33;color:#fff;font-size:12px;font-weight:700}
 .wdock.mini .pl .art.au .fxb{display:none}
+
+/* app feel: no web long-press menus or text selection on buttons, pictures and links */
+a,img,button,.vc,.yv,.th,.brand,.nav,.ytabs,.side{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+input,textarea,select,.desc,.cmsg b{-webkit-user-select:text;user-select:text}
+/* live chat */
+.lchat{margin:12px 14px 0;border:1px solid var(--line);border-radius:18px;background:#24262a;display:flex;flex-direction:column;max-height:min(56vh,460px)}
+.lchat .lch{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);font-weight:800;font-size:14.5px}
+.lchat .lch i{width:8px;height:8px;border-radius:50%;background:#3ccf8e}
+.lchat .lcl{flex:1;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:7px;min-height:120px}
+.cmsg{font-size:14px;line-height:1.35}.cmsg b{color:#f3d891;margin-right:6px;font-weight:700}.cmsg.me b{color:#8ff0c2}.cmsg .cx{margin-left:6px;color:#ffadb6;font-size:12px}
+.lchat .lcf{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}.lchat .lcf input{flex:1;margin:0;padding:10px 13px}
+.roomb{display:flex;align-items:center;gap:12px;margin:12px 14px 0;padding:13px 14px;border-radius:18px;background:linear-gradient(135deg,#1f3d8a,#122452);border:1px solid #f3d89155;text-decoration:none;color:#fff}
+.roomb b{display:block}.roomb span{font-size:12.5px;color:#d3dcf5}.roomb .gpill{margin-left:auto}
+/* host library: categories and arranging */
+.libc{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}.libc::-webkit-scrollbar{display:none}
+.libc button{flex:none;padding:7px 14px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff1f;font-weight:600;font-size:13.5px;white-space:nowrap}.libc button.on{background:linear-gradient(#f3d891,#c99a38);color:#1d1606;border-color:transparent}
+.item .arr{display:flex;flex-direction:column;gap:6px;margin-left:auto}.item .arr .ib{width:36px;height:36px}
+/* the side menu (computers and wide screens only) */
+.side{display:none}
+@media(min-width:1000px){
+ body.pc .side{display:flex;position:fixed;left:0;top:0;bottom:0;width:236px;z-index:41;flex-direction:column;gap:3px;padding:calc(20px + var(--safeT)) 14px 18px;background:#18191d;border-right:1px solid #ffffff10;overflow-y:auto;scrollbar-width:none}
+ body.pc .side .brand{padding:0 4px 20px;text-decoration:none;color:#fff}
+ body.pc .side .brand img{width:38px;height:38px;border-radius:10px;object-fit:cover}
+ body.pc .side .brand b{-webkit-text-fill-color:#fff;color:#fff;background:none;font-size:20px}
+ body.pc .side a.si{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:12px;color:#c9ccd2;text-decoration:none;font-weight:600;font-size:15px}
+ body.pc .side a.si svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+ body.pc .side a.si:hover{background:#ffffff0c}body.pc .side a.si.on{background:#2a2b30;color:#f3d891}
+ body.pc .side .sh{margin:18px 13px 6px;color:#8d8e95;font-size:11.5px;font-weight:700;letter-spacing:1.4px}
+ body.pc .side a.sc{padding:8px 13px;border-radius:10px;color:#c9ccd2;text-decoration:none;font-size:14.5px}body.pc .side a.sc:hover{background:#ffffff0c}body.pc .side a.sc.on{color:#f3d891;background:#2a2b30}
+ body.pc .side .sgive{margin-top:auto;padding:13px;border-radius:999px;text-align:center;font-weight:800;color:#1d1606;text-decoration:none;background:linear-gradient(#f3d891,#c99a38)}
+ body.pc #app{padding-left:236px}
+ body.pc .top{left:236px!important;padding:14px 28px 10px!important}
+ body.pc .top .brand,body.pc .top .givebtn,body.pc .top .ib{display:none!important}
+ body.pc .top .psearch{display:flex!important;margin-right:auto}
+ body.pc .top .sp{display:none}
+ body.pc .side .brand b:after{display:none!important}
+ body.pc .tsp{height:70px}
+ body.pc .ytabs,body.pc .nav{display:none!important}
+ body.pc main{padding-bottom:40px}
+ body.pc .hh{margin:0 28px!important;height:420px;border-radius:22px}
+ body.pc .hh .hi{left:44px;right:auto;bottom:40px;max-width:640px}
+ body.pc .hh .ht{font-size:44px}
+ body.pc .hh:after{background:linear-gradient(90deg,rgba(14,15,18,.92) 0,rgba(14,15,18,.55) 45%,rgba(14,15,18,0) 75%)}
+ body.pc .hh.cd .hi{padding:60px 44px}
+ body.pc .nxs,body.pc .gcard,body.pc .note,body.pc .roomb,body.pc .lchat{margin-left:28px;margin-right:28px}
+ body.pc h2.rowt{margin-left:28px;margin-right:28px;font-size:21px}
+ body.pc .row{padding:2px 28px 8px}
+ body.pc .row .vc{flex:0 0 calc((100% - 4*14px)/5)}
+ body.pc .grid{padding:0 28px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+ body.pc .pad{padding:0 28px}
+ body.pc #gpop{left:236px;bottom:20px;max-width:560px}
+ body.pc .watch{padding:0 28px;max-width:1440px;display:grid;grid-template-columns:minmax(0,1fr) 360px;column-gap:24px;align-items:start}
+ body.pc .watch>*{grid-column:1}
+ body.pc .watch>.lchat{grid-column:2;grid-row:1/span 8;position:sticky;top:12px;margin:8px 0 0;max-height:calc(100vh - 40px);height:calc(100vh - 40px)}
+ body.pc .watch.nochat{grid-template-columns:minmax(0,1fr) 0;max-width:1100px}
+}
+.top .psearch{display:none;flex:1;max-width:540px;align-items:center;gap:10px;padding:11px 18px;border-radius:999px;background:#2a2b30;color:#8d8e95;text-decoration:none;font-size:15px;border:1px solid #ffffff10}
+.top .psearch svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
 </style>
 </head>
 <body>
@@ -460,6 +518,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const NAV = { fwd: false, hops: 0, cur: location.hash, pos: {} };
 function goBack() { if (NAV.hops > 0) history.back(); else location.hash = 'home'; }
 const HOST = !!self.CW_HOST; // the media team's own app (host.html)
+document.body.classList.toggle('pc', !HOST); // viewers get the side-menu layout on wide screens
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} // ask the phone not to clear the app (keeps you signed in)
 const S = { name: self.CW_NAME || 'CW Studios', user: null, uid: '', staff: '', me: null, cats: [], vids: [], grants: {}, set: {}, live: {}, ch: null, worker: '', unsub: [], q: '', stab: 'publish', vfilter: 'ok', ptList: null, ready: false };
 let AUTH, DB;
 const GIVEI = {
@@ -518,7 +578,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v20';
+  const APPV = 'v21';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
@@ -629,7 +689,8 @@ function render() {
   const app = $('#app'); if (!S.user) { app.innerHTML = authHTML(); bindAuth(); return; }
   if (!S.ready) return;
   const [r, a] = route(); let body = '';
-  if (r === 'watch') { pvStop(); app.innerHTML = watchHTML(a); bindWatch(a); return; }
+  if (r !== 'watch') chatStop();
+  if (r === 'watch') { pvStop(); app.innerHTML = sideHTML(r, a) + watchHTML(a); bindWatch(a); return; }
   if (HOST) {
     if (!S.staff) { app.innerHTML = '<main><div class="empty" style="margin-top:22vh"><img src="logo.png" style="width:80px"><br><br><b>CW Studios Host is for the media team.</b><br><span class="muted">This account is not on the media team.</span><br><br><a class="btn" href="./">Open CW Studios</a> <button class="btn" id="signout">Sign out</button></div></main>'; $('#signout').onclick = () => AUTH.signOut(); return; }
     app.innerHTML = topHTML() + '<main>' + (r === 'me' ? meHTML() : studioHTML()) + '</main>' + navHTML(r);
@@ -640,7 +701,7 @@ function render() {
   }
   if (r === 'cat') body = catHTML(a); else if (r === 'search') body = searchHTML(); else if (r === 'live') body = liveHTML(); else if (r === 'tv') body = tvHTML();
   else if (r === 'me') body = meHTML(); else if (r === 'cats') body = catsHTML(); else body = homeHTML();
-  app.innerHTML = topHTML() + (['home', 'tv', 'live', 'cat'].includes(r) ? tabsHTML(r, a) : '') + '<main>' + body + '</main>' + navHTML(r);
+  app.innerHTML = sideHTML(r, a) + topHTML() + (['home', 'tv', 'live', 'cat'].includes(r) ? tabsHTML(r, a) : '') + '<main>' + body + '</main>' + navHTML(r);
   document.body.classList.toggle('nohero', !$('.hh')); scrollBars(); keepTabs();
   bindCommon(); bindHome(); if (r === 'search') bindSearch(); if (r === 'me') bindMe(); if (r === 'cat') bindCat(a); if (r === 'cats') bindCats(); else if (!$('.hh [data-hero]')) pvStop();
   if (r === 'tv') bindTV(); else tvPlace();
@@ -658,9 +719,19 @@ function tabsHTML(r, a) {
   const cur = r === 'cat' ? 'cat/' + a : r;
   return '<nav class="ytabs">' + tabs.map(([k, t]) => '<a href="#' + esc(k) + '" class="' + (k === cur ? 'on' : '') + '">' + esc(t) + '</a>').join('') + '</nav>';
 }
+// the side menu: shown instead of the bottom bar and category row on computers and wide screens
+function sideHTML(r, a) {
+  if (HOST) return '';
+  const cur = r === 'cat' ? 'cat/' + a : r;
+  const it = [['home', 'Home', ICON.home], ['tv', 'TV', ICON.tv], ['live', 'Live', ICON.tv], ['search', 'Search', ICON.search], ['cats', 'Studio', ICON.studio]];
+  return '<aside class="side"><a class="brand" href="#home"><img src="icons/icon-192.png" alt=""><b>' + esc(S.name) + '</b></a>' +
+    it.map(([k, t, i]) => '<a class="si' + (k === cur || (k === 'home' && !cur) ? ' on' : '') + '" href="#' + k + '">' + i + t + '</a>').join('') +
+    (S.cats.length ? '<div class="sh">CATEGORIES</div>' + S.cats.map(c => '<a class="sc' + ('cat/' + c.id === cur ? ' on' : '') + '" href="#cat/' + esc(c.id) + '">' + (c.lvl === 'key' ? '🔒 ' : '') + esc(c.name) + '</a>').join('') : '') +
+    '<a class="sgive" href="#give" data-give="1">✉ Give</a></aside>';
+}
 function topHTML() {
   return '<header class="top"><a class="brand gl" href="#home" style="text-decoration:none;color:inherit"><img src="icons/' + (HOST ? 'host-' : '') + 'icon-192.png" alt=""><b>' + esc(S.name) + (HOST ? ' Host' : '') + '</b></a><div class="sp"></div>' +
-    (HOST ? '' : '<a class="givebtn" href="#give" data-give="1">Give</a><a class="ib gl" href="#search" aria-label="Search">' + ICON.search + '</a>') + '<a href="#me" class="av" aria-label="Me" style="text-decoration:none">' + esc(initials(S.me ? S.me.name : (S.user.email || 'S'))) + '</a></header><div class="tsp"></div>';
+    (HOST ? '' : '<a class="psearch" href="#search">' + ICON.search + 'Search messages, services, speakers…</a><a class="givebtn" href="#give" data-give="1">Give</a><a class="ib gl" href="#search" aria-label="Search">' + ICON.search + '</a>') + '<a href="#me" class="av" aria-label="Me" style="text-decoration:none">' + esc(initials(S.me ? S.me.name : (S.user.email || 'S'))) + '</a></header><div class="tsp"></div>';
 }
 function navHTML(r) {
   if (HOST) {
@@ -674,7 +745,7 @@ function navHTML(r) {
 function thumb(v, big) {
   const cat = catOf(v.c), ok = may(cat), p = ls.get('cwp:' + v.id, null), on = v.live && S.live[v.id];
   return '<div class="th">' + (v.th ? '<img loading="lazy" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '') + (v.th ? '' : '<div class="ph"><img src="logo.png" alt=""></div>') +
-    (v.au ? '<span class="offbadge">🎧 Audio</span>' : '') + (on ? '<span class="livebadge"><i></i>LIVE</span>' : v.live ? '<span class="offbadge">Live channel</span>' : (v.dur ? '<span class="dur">' + fmtT(v.dur) + '</span>' : '')) +
+    (v.au ? '<span class="offbadge">🎧 Audio</span>' : '') + (on ? '<span class="livebadge"><i></i>LIVE</span>' : v.live ? '<span class="offbadge">Live channel</span>' : (v.dur ? '<span class="dur">' + fmtT(v.kdur || v.dur) + '</span>' : '')) +
     (!ok ? '<div class="lock"><span>' + lockText(cat) + '</span></div>' : '') + (p && p.d && !v.live ? '<div class="prog"><i style="width:' + Math.min(100, p.t / p.d * 100) + '%"></i></div>' : '') + '</div>';
 }
 function card(v) { return '<a class="vc" href="#watch/' + esc(v.id) + '" style="text-decoration:none;color:inherit">' + thumb(v) + '<div class="vx"><div class="vt">' + esc(v.t) + '</div><div class="vm">' + esc(catOf(v.c).name) + ' · ' + esc(fmtD(v.at)) + '</div></div></a>'; }
@@ -685,6 +756,7 @@ function homeHTML() {
   let h = '';
   const st = S.me && S.me.st;
   if (!S.staff && st === 'blocked') h += '<div class="note">This account has been paused. Please speak to the media team.</div>';
+  const rb = roomBanner();
   if (!S.staff && !S.me && S.user.email && S.user.email.endsWith(MAIL)) h += '<div class="note">One more step: tell us your name to finish joining.<div style="display:flex;gap:8px;margin-top:10px"><input class="in" id="fjn" placeholder="Your full name" style="margin:0"><button class="btn gold sm" id="fjb">Done</button></div></div>';
   const pub = S.vids.filter(v => v.st === 'pub');
   const onAir = pub.filter(v => v.live && S.live[v.id] && may(catOf(v.c)));
@@ -709,7 +781,7 @@ function homeHTML() {
   const cont = rest.filter(v => { const p = ls.get('cwp:' + v.id, null); return p && p.d && p.t > 20 && p.t < p.d - 30; });
   if (cont.length) body += '<h2 class="rowt">Continue watching</h2><div class="row">' + cont.slice(0, 10).map(card).join('') + '</div>';
   S.cats.slice().sort((a, b) => (a.ord || 0) - (b.ord || 0)).forEach(c => { const vs = rest.filter(v => v.c === c.id); if (vs.length) body += '<h2 class="rowt">' + esc(c.name) + '<a href="#cat/' + esc(c.id) + '" style="font-size:13px;color:var(--gold2);font-weight:700;text-decoration:none">See all</a></h2><div class="row">' + vs.slice(0, 12).map(card).join('') + '</div>'; });
-  return hero + h + body + (S.staff && !pub.length ? '<div class="pad" style="margin-top:16px"><a class="btn gold full" href="https://cw-host.pages.dev/">Open CW Studios Host to publish</a></div>' : '');
+  return hero + rb + h + body + (S.staff && !pub.length ? '<div class="pad" style="margin-top:16px"><a class="btn gold full" href="https://cw-host.pages.dev/">Open CW Studios Host to publish</a></div>' : '');
 }
 /* the next live service (the media team can change it in CW Host → Publish); times are Ghana time */
 function nextSvc() {
@@ -836,7 +908,7 @@ function unlockHTML(cat) {
   return '<div class="unlock card pad"><div class="big">👋</div><h3>' + esc(cat.name) + '</h3><p class="muted">Finish joining first: go to Home and add your name.</p></div>';
 }
 function catHTML(id) {
-  const c = catOf(id), vs = S.vids.filter(v => v.st === 'pub' && v.c === id);
+  const c = catOf(id), vs = vidSort(S.vids.filter(v => v.st === 'pub' && v.c === id));
   return '<div class="pad" style="display:flex;align-items:center;gap:8px;margin-top:4px"><button class="ib" onclick="goBack()" aria-label="Back">' + ICON.back + '</button><h2 style="margin:0;font-size:20px">' + esc(c.name) + '</h2></div>' +
     (may(c) ? '' : '<div class="pad">' + unlockHTML(c) + '</div>') + (vs.length ? '<div class="grid" style="margin-top:14px">' + vs.map(card).join('') + '</div>' : '<div class="empty">Nothing here yet.</div>');
 }
@@ -849,7 +921,7 @@ async function unlock(catId, after) {
 }
 function liveHTML() {
   const lives = S.vids.filter(v => v.st === 'pub' && v.live);
-  return '<h2 class="rowt" style="margin-top:8px">Live</h2>' + (lives.length ? '<div class="grid">' + lives.map(card).join('') + '</div><p class="pad dim sm" style="margin-top:16px">A red LIVE badge shows when a service is on air. Tap to watch.</p>' : '<div class="empty">No live channels yet.</div>');
+  return '<h2 class="rowt" style="margin-top:8px">Live</h2>' + roomBanner() + (lives.length ? '<div class="grid">' + lives.map(card).join('') + '</div><p class="pad dim sm" style="margin-top:16px">A red LIVE badge shows when a service is on air. Tap to watch.</p>' : '<div class="empty">No live channels yet.</div>');
 }
 function searchHTML() { return '<div class="search">' + ICON.search.replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:#b6a8c6;stroke-width:2"') + '<input id="sq" placeholder="Search messages" value="' + esc(S.q) + '" autocomplete="off"></div><div class="chips" id="schips"></div><div id="sres" style="margin-top:12px"></div>'; }
 function bindSearch() {
@@ -931,14 +1003,14 @@ function watchHTML(id) {
   const v = S.vids.find(x => x.id === id);
   if (!v) return topHTML() + '<main><div class="empty">This message is not available.<br><br><a class="btn" href="#home">Go home</a></div></main>' + navHTML('');
   const cat = catOf(v.c);
-  return '<div class="watch"><div class="wslot" id="wslot"></div>' +
-    '<div class="winfo"><h1>' + esc(v.t) + '</h1><div class="muted sm">' + esc(cat.name) + ' · ' + esc(fmtD(v.at)) + (v.dur && !v.live ? ' · ' + fmtT(v.dur) : '') + '</div></div>' +
-    '<div class="acts" id="acts"></div>' + (v.d ? '<div class="desc">' + esc(v.d) + '</div>' : '') +
+  return '<div class="watch' + (v.chat ? '' : ' nochat') + '"><div class="wslot" id="wslot"></div>' +
+    '<div class="winfo"><h1>' + esc(v.t) + '</h1><div class="muted sm">' + esc(cat.name) + ' · ' + esc(fmtD(v.at)) + (v.dur && !v.live ? ' · ' + fmtT(v.kdur || v.dur) : '') + '</div></div>' +
+    '<div class="acts" id="acts"></div>' + chatHTML(v) + (v.d ? '<div class="desc">' + esc(v.d) + '</div>' : '') +
     '<h2 class="rowt">More from ' + esc(cat.name) + '</h2><div class="list" id="more">' + moreHTML() + '</div><div style="height:calc(30px + var(--safeB))"></div></div>';
 }
 function moreHTML() {
   const id = route()[1], v = S.vids.find(x => x.id === id); if (!v) return '';
-  const vs = S.vids.filter(x => x.st === 'pub' && x.c === v.c && x.id !== id).slice(0, 12);
+  const vs = vidSort(S.vids.filter(x => x.st === 'pub' && x.c === v.c && x.id !== id)).slice(0, 12);
   return vs.length ? vs.map(card).join('') : '<p class="pad dim">Nothing else here yet.</p>';
 }
 /* the message player lives outside the page, so it keeps playing (small, above the bottom bar) while you browse */
@@ -996,8 +1068,36 @@ function saveProg(force) {
   const now = Date.now(); if (!force && now - P.saveT < 4000) return; P.saveT = now;
   ls.set('cwp:' + P.id, { t: v.currentTime, d: v.duration, at: now });
 }
+/* ---------- live chat under a video or live service (the media team turns it on per video) ---------- */
+const CHAT = { un: null, vid: '', last: 0 };
+function chatHTML(v) {
+  if (!v.chat) return '';
+  return '<div class="lchat" id="chat"><div class="lch"><i></i>Live chat</div><div class="lcl" id="cl"><p class="dim sm" style="margin:auto;text-align:center">Loading the chat…</p></div>' +
+    '<form class="lcf" id="cf"><input class="in" id="cin" maxlength="300" placeholder="Say something to everyone watching…" autocomplete="off" enterkeyhint="send"><button class="btn gold sm" type="submit">Send</button></form></div>';
+}
+function chatStop() { if (CHAT.un) { try { CHAT.un(); } catch (e) {} } CHAT.un = null; CHAT.vid = ''; }
+function chatStart(v) {
+  if (CHAT.vid === v.id && CHAT.un && $('#cl')) return; chatStop(); if (!v.chat || !$('#chat')) return;
+  CHAT.vid = v.id; const col = DB.collection('tv_chat').doc(v.id).collection('m'); let first = true;
+  CHAT.un = col.orderBy('at', 'desc').limit(80).onSnapshot(q => {
+    const box = $('#cl'); if (!box) return; const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    const ms = q.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
+    box.innerHTML = ms.length ? ms.map(m => '<div class="cmsg' + (m.u === S.uid ? ' me' : '') + '"><b>' + esc(m.n || 'Someone') + '</b>' + esc(m.m || '') + (S.staff || m.u === S.uid ? '<button class="cx" type="button" data-cx="' + esc(m.id) + '" aria-label="Delete">✕</button>' : '') + '</div>').join('') : '<p class="dim sm" style="margin:auto;text-align:center">No messages yet. Say hello 👋</p>';
+    if (near || first) box.scrollTop = box.scrollHeight; first = false;
+    $$('[data-cx]', box).forEach(b => b.onclick = () => { if (confirm('Delete this chat message?')) col.doc(b.dataset.cx).delete().catch(() => toast('Could not delete.')); });
+  }, () => { const box = $('#cl'); if (box) box.innerHTML = '<p class="dim sm" style="margin:auto;text-align:center">The chat could not load.</p>'; });
+  $('#cf').onsubmit = async e => {
+    e.preventDefault(); const i = $('#cin'), m = i.value.trim(); if (!m) return;
+    if (Date.now() - CHAT.last < 2500) return toast('Wait a moment before sending again.');
+    if (!S.staff && !(S.me && S.me.st === 'ok')) return toast('Finish joining first to chat.');
+    CHAT.last = Date.now(); i.value = '';
+    const n = S.staff ? ((S.me && S.me.name) || 'Media team') : S.me.name;
+    try { await col.add({ u: S.uid, n: String(n).slice(0, 80), m: m.slice(0, 300), at: firebase.firestore.FieldValue.serverTimestamp() }); } catch (x) { i.value = m; toast('Could not send. Check your internet.'); }
+  };
+}
 async function bindWatch(id) {
   const v = S.vids.find(x => x.id === id); if (!v) return; const cat = catOf(v.c);
+  if (may(cat)) { try { chatStart(v); } catch (e) {} } // the chat must never stop the video from playing
   if (WD.dock && WD.id === id && P.el) { wPlace(); drawActs(v); return; } // already playing: just make it big again
   leavePlayer(); wDock(v); wPlace();
   P.id = id; P.mode = ls.get('cwMode', 'video') === 'audio' ? 'audio' : 'video';
@@ -1113,6 +1213,11 @@ function startPlayer(v, first) {
   } else if (src) el.src = src; else { showErr(); return; }
   const resume = was ? was.t : (!j.live && (ls.get('cwp:' + v.id, null) || {}).t) || 0;
   el.addEventListener('loadedmetadata', () => { if (j.tv) { const it = TV.item; el.currentTime = it && it.s ? Math.max(0, (Date.now() - it.s) / 1000) : 0; } else if (resume && !j.live && resume < (el.duration || 1e9) - 15) el.currentTime = resume; }, { once: true });
+  if (v.keep && v.keep.length && !j.live && !j.tv) { // a message cut in CW Host: play only the kept pieces
+    const K = v.keep, inK = t => K.some(k => t >= k.s - 0.2 && t < k.e);
+    el.addEventListener('loadedmetadata', () => { if (!inK(el.currentTime)) el.currentTime = K[0].s; }, { once: true });
+    el.addEventListener('timeupdate', () => { const t = el.currentTime; if (inK(t)) return; const nx = K.find(k => k.s > t); if (nx) el.currentTime = nx.s; else { el.pause(); el.currentTime = K[K.length - 1].e - 0.1; } });
+  }
   bindPlayer(v, box, el);
   if (!first || (was && was.play)) el.play().catch(() => {}); else el.play().catch(() => { box.classList.add('paused'); });
   mediaSession(v);
@@ -1387,9 +1492,19 @@ const CE = { v: null, el: null, hls: null, segs: [], sel: -1, undo: [], redo: []
 const ceSnap = () => JSON.stringify(CE.segs);
 function cePush() { CE.undo.push(ceSnap()); if (CE.undo.length > 60) CE.undo.shift(); CE.redo = []; }
 const ceKeptLen = () => CE.segs.filter(s => !s[2]).reduce((a, s) => a + s[1] - s[0], 0);
-async function openCutEditor(v) {
-  closeSheet(); ceClose();
-  CE.v = v; CE.sel = -1; CE.undo = []; CE.redo = []; CE.zoom = 1; CE.dur = v.dur || 0; CE.segs = CE.dur ? [[0, CE.dur, false]] : [];
+// kept pieces -> editor pieces (the gaps become deleted pieces)
+function keepToSegs(keep, dur) {
+  const out = []; let t = 0;
+  for (const k of keep || []) { if (k.s > t + 0.05) out.push([t, k.s, true]); out.push([k.s, Math.min(k.e, dur), false]); t = k.e; }
+  if (dur > t + 0.05) out.push([t, dur, true]);
+  return out.length ? out : [[0, dur, false]];
+}
+async function openCutEditor(v, opt) {
+  opt = opt || {};
+  ceClose();
+  if (!opt.local) closeSheet(); else { const sh = $('.ov'); if (sh) sh.style.visibility = 'hidden'; }
+  CE.v = v; CE.local = opt.local || ''; CE.onDone = opt.onDone || null; CE.store = !!opt.local || v.src === 'store';
+  CE.sel = -1; CE.undo = []; CE.redo = []; CE.zoom = 1; CE.dur = v.dur || 0; CE.segs = CE.dur ? (v.keep ? keepToSegs(v.keep, CE.dur) : [[0, CE.dur, false]]) : [];
   const ov = document.createElement('div'); ov.className = 'ce'; ov.id = 'ce';
   ov.innerHTML = '<div class="ce-top"><button class="btn sm" id="cex">✕</button><b>Edit · ' + esc(v.t) + '</b><button class="btn gold sm" id="cesave">Save</button></div>' +
     '<div class="ce-pl" id="cepl"><div class="msg"><div><div class="spin" style="position:static;margin:0 auto 12px"></div>Loading…</div></div></div>' +
@@ -1415,7 +1530,7 @@ async function openCutEditor(v) {
   tl.addEventListener('pointermove', e => { if (!CE.drag) return; if (Math.abs(e.clientX - downX) > 6) moved = true; seekAt(e); });
   tl.addEventListener('pointerup', e => { CE.drag = false; if (!moved) { const hit = document.elementFromPoint(e.clientX, e.clientY), p = hit && hit.closest('.ce-seg'); if (p) { CE.sel = CE.sel === +p.dataset.i ? -1 : +p.dataset.i; ceDraw(); } } });
   ceDraw();
-  let j; try { j = await api('/tv/play', { id: v.id }); } catch (e) { j = { ok: false }; }
+  let j; if (CE.local) j = { ok: true, mp4: [{ url: CE.local }] }; else { try { j = await api('/tv/play', { id: v.id }); } catch (e) { j = { ok: false }; } }
   if (CE.v !== v) return;
   const box = $('#cepl');
   if (!j.ok || (!j.hls && !j.mp4)) { box.innerHTML = '<div class="msg"><div>Could not load the video. The video server must be running to edit.</div></div>'; return; }
@@ -1424,7 +1539,7 @@ async function openCutEditor(v) {
   box.innerHTML = ''; box.appendChild(el); CE.el = el;
   const src = j.hls || j.mp4[0].url;
   if (j.hls && window.Hls && Hls.isSupported()) { CE.hls = new Hls({ maxBufferLength: 20 }); CE.hls.loadSource(src); CE.hls.attachMedia(el); } else el.src = src;
-  el.addEventListener('loadedmetadata', () => { if (!CE.dur || Math.abs(CE.dur - el.duration) > 2) { CE.dur = el.duration; if (!CE.undo.length) CE.segs = [[0, CE.dur, false]]; ceDraw(true); } });
+  el.addEventListener('loadedmetadata', () => { if (!CE.dur || Math.abs(CE.dur - el.duration) > 2) { CE.dur = el.duration; if (!CE.undo.length) CE.segs = CE.v.keep ? keepToSegs(CE.v.keep, CE.dur) : [[0, CE.dur, false]]; ceDraw(true); } });
   el.addEventListener('play', () => $('#cepp').textContent = '❚❚'); el.addEventListener('pause', () => $('#cepp').textContent = '▶');
   el.addEventListener('timeupdate', () => {
     // playing skips the deleted pieces, so you hear the message as it will be
@@ -1435,6 +1550,7 @@ async function openCutEditor(v) {
 }
 function ceClose() {
   const o = $('#ce'); if (o) o.remove(); document.body.style.overflow = '';
+  const sh = $('.ov'); if (sh) sh.style.visibility = '';
   if (CE.hls) { try { CE.hls.destroy(); } catch (e) {} } if (CE.el) { try { CE.el.pause(); } catch (e) {} }
   CE.el = null; CE.hls = null; CE.v = null;
 }
@@ -1483,7 +1599,15 @@ async function ceSave() {
   const keep = [];
   for (const s of CE.segs) if (!s[2]) { const last = keep[keep.length - 1]; if (last && Math.abs(last[1] - s[0]) < 0.05) last[1] = s[1]; else keep.push([+s[0].toFixed(2), +s[1].toFixed(2)]); }
   if (!keep.length) return;
-  if (keep.length === 1 && keep[0][0] < 0.5 && keep[0][1] > CE.dur - 0.5) { toast('Nothing was cut.'); return; }
+  const whole = keep.length === 1 && keep[0][0] < 0.5 && keep[0][1] > CE.dur - 0.5;
+  if (CE.store) { // uploaded files: the cut is kept as the pieces to play; viewers skip the rest at once
+    const k = whole ? null : keep.map(x => ({ s: x[0], e: x[1] })), kd = Math.round(ceKeptLen());
+    if (CE.local) { const f = CE.onDone; ceClose(); if (f) f(k, kd); toast(whole ? 'Nothing is cut.' : 'Cut ✓ It will be saved when you publish.'); return; }
+    try { await DB.collection('tv_videos').doc(CE.v.id).update(k ? { keep: k, kdur: kd } : { keep: firebase.firestore.FieldValue.delete(), kdur: firebase.firestore.FieldValue.delete() }); ceClose(); toast(k ? 'Cut saved ✓ Viewers see the cut version now.' : 'Nothing is cut now.'); }
+    catch (e) { toast('Could not save. Check your internet and try again.'); }
+    return;
+  }
+  if (whole) { toast('Nothing was cut.'); return; }
   const s = sheet('<h3>Save the edit?</h3><p class="muted">New length <b>' + fmtT(ceKeptLen()) + '</b> (was ' + fmtT(CE.dur) + '). The date stays <b>' + esc(fmtD(CE.v.at)) + '</b>.</p>' +
     '<label class="tvtog"><input type="checkbox" id="cekc" checked><span><b>Keep a copy of the full, uncut message</b><small>Only the media team can see the copy.</small></span></label>' +
     '<div class="err" id="ceerr"></div><button class="btn gold full" id="cego">✂️ Save the edit</button><p class="dim sm" style="margin:10px 0 0">The video server joins the kept pieces. It takes a few minutes. Viewers keep seeing the old one until the new one is ready.</p>');
@@ -1498,7 +1622,13 @@ async function ceSave() {
 }
 
 /* ---------- categories (the Studio button): full-width groups that play short previews ---------- */
-const catVids = id => S.vids.filter(v => v.st === 'pub' && v.c === id && !v.live).sort((a, b) => new Date(b.at) - new Date(a.at));
+// newest first, oldest last; videos the media team arranged (ord) follow their order, new ones go on top
+function vidSort(list) {
+  const fresh = list.filter(v => typeof v.ord !== 'number').sort((a, b) => new Date(b.at) - new Date(a.at));
+  const set = list.filter(v => typeof v.ord === 'number').sort((a, b) => a.ord - b.ord || new Date(b.at) - new Date(a.at));
+  return fresh.concat(set);
+}
+const catVids = id => vidSort(S.vids.filter(v => v.st === 'pub' && v.c === id && !v.live));
 function catsHTML() {
   const cs = S.cats.slice().sort((a, b) => (a.ord || 0) - (b.ord || 0));
   if (!cs.length) return '<div class="empty">No categories yet.</div>';
@@ -1589,13 +1719,27 @@ function nextFormHTML() {
     '<button class="btn gold sm" id="nxs" style="margin-top:10px">Save</button></div>';
 }
 function bindNextForm() { const b = $('#nxs'); if (b) b.onclick = () => { const name = $('#nxn').value.trim(); if (!name) return toast('Type the service name.'); saveCh({ next: { name: name.slice(0, 60), days: [+$('#nxd').value], time: $('#nxt').value || '09:00', place: $('#nxp').value.trim().slice(0, 80) } }); }; }
+// the chat room (a free Jitsi video call): the media team opens or closes it; viewers see a Join banner
+const roomOn = () => S.set && S.set.room && S.set.room.on && S.set.room.name;
+const roomUrl = () => 'https://meet.jit.si/' + encodeURIComponent(S.set.room.name);
+function roomBanner() { return roomOn() ? '<a class="roomb" href="' + esc(roomUrl()) + '" target="_blank" rel="noopener"><div><b>🎥 ' + esc(S.set.room.t || 'Chat room') + ' is open</b><span>Join the video chat with the church. It opens in a new window.</span></div><span class="gpill g">Join</span></a>' : ''; }
+function roomCardHTML() {
+  return '<div class="card" style="margin:0 0 12px"><b>🎥 Chat room (video call, like Zoom)</b><p class="muted sm" style="margin:6px 0 10px">Open a free video room for members. Everyone sees a Join banner in the app. The first person in should sign in on the Jitsi page to manage the room.</p>' +
+    (roomOn() ? '<p class="sm" style="margin:0 0 10px">Open now: <b>' + esc(S.set.room.t || 'Chat room') + '</b></p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn gold sm" href="' + esc(roomUrl()) + '" target="_blank" rel="noopener">Join the room</a><button class="btn sm" id="rmend" style="color:#ffadb6">Close the room</button></div>'
+      : '<input class="in" id="rmt" placeholder="Name, e.g. Bible study" maxlength="60" style="margin:0 0 10px"><button class="btn gold sm" id="rmgo">Open a chat room</button>') + '</div>';
+}
+function bindRoomCard(box, again) {
+  const go = $('#rmgo', box); if (go) go.onclick = () => { const t = ($('#rmt', box).value.trim() || 'Chat room').slice(0, 60), name = 'CWStudios-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8); DB.collection('tv_settings').doc('main').set({ room: { on: true, name, t, at: new Date().toISOString() } }, { merge: true }).then(() => { toast('Chat room open ✓'); S.set.room = { on: true, name, t }; again(); }).catch(() => toast('Could not save.')); };
+  const end = $('#rmend', box); if (end) end.onclick = () => { if (!confirm('Close the chat room for everyone?')) return; DB.collection('tv_settings').doc('main').set({ room: { on: false } }, { merge: true }).then(() => { toast('Closed'); S.set.room = { on: false }; again(); }).catch(() => toast('Could not save.')); };
+}
 async function stPublish(box, more) {
   const cwl = S.vids.find(v => v.src === 'cw');
-  box.innerHTML = '<div class="card" style="margin:0 0 12px"><b>⬆ Upload a video or audio</b><p class="muted sm" style="margin:6px 0 10px">Choose a video or audio from this phone or computer. It is kept in the church\'s free video storage and shows in ' + esc(S.name) + ' when the upload finishes.</p><button class="btn gold sm" id="upbtn">Choose a file</button><p class="dim sm" id="upspace" style="margin:10px 0 0">Checking the space…</p></div>' +
+  box.innerHTML = roomCardHTML() + '<div class="card" style="margin:0 0 12px"><b>⬆ Upload a video or audio</b><p class="muted sm" style="margin:6px 0 10px">Choose a video or audio from this phone or computer. It is kept in the church\'s free video storage and shows in ' + esc(S.name) + ' when the upload finishes.</p><button class="btn gold sm" id="upbtn">Choose a file</button><p class="dim sm" id="upspace" style="margin:10px 0 0">Checking the space…</p></div>' +
     '<div class="card" style="margin:0 0 12px"><b>📡 Live from CW Studio</b><p class="muted sm" style="margin:6px 0 10px">Services streamed from CW Studio go straight to the app, in the quality CW Studio sends, with smaller copies for weak data. No outside video service is needed.</p>' +
     (cwl ? '<div id="cwst"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="cwle">Edit “' + esc(cwl.t) + '”</button></div>' : '<button class="btn gold sm" id="cwla">Add the live channel to the app</button>') + '</div>' +
     nextFormHTML() +
     '<div class="note" style="margin-top:0">Upload or go live on <b>PeerTube</b> (your studio server), then publish it here: choose the title, category and whether people may download it.</div><div class="pad" style="display:flex;gap:8px;margin-bottom:12px"><button class="btn sm gold" id="ptre">↻ Refresh list</button></div><div id="ptl"><div class="empty">Loading your PeerTube videos…</div></div>';
+  bindRoomCard(box, () => stPublish(box));
   $('#ptre').onclick = () => { S.ptList = null; stPublish(box); };
   const cwa = $('#cwla'); if (cwa) cwa.onclick = () => editVideo({ src: 'cw', pt: '', t: 'Sacred Service (live)', live: true, dl: false, st: 'pub', at: new Date().toISOString(), c: (S.cats.find(c => c.id === 'sacred') || S.cats[0] || {}).id });
   const cwe = $('#cwle'); if (cwe) cwe.onclick = () => editVideo(cwl);
@@ -1667,18 +1811,29 @@ function editVideo(v) {
     '<div class="tog" style="margin-top:12px"><div><b>Allow downloads</b><small>Viewers can save it to their phone</small></div><label class="sw"><input type="checkbox" id="edl"' + (v.dl ? ' checked' : '') + (v.live ? ' disabled' : '') + '><i></i></label></div>' +
     (v.live || (v.upload && v.au) ? '' : '<div class="tog"><div><b>Publish as audio only</b><small>Viewers hear it with sound effects, no picture</small></div><label class="sw"><input type="checkbox" id="eau"' + (v.au ? ' checked' : '') + '><i></i></label></div>') +
     '<div class="tog"><div><b>Feature on the home screen</b><small>Shows big at the top</small></div><label class="sw"><input type="checkbox" id="efe"' + (v.feat ? ' checked' : '') + '><i></i></label></div>' +
+    '<div class="tog"><div><b>Live chat</b><small>Viewers can chat under it while watching (good for live services)</small></div><label class="sw"><input type="checkbox" id="ech"' + (v.chat ? ' checked' : '') + '><i></i></label></div>' +
     '<div class="tog"><div><b>This is a live channel</b><small>Shows LIVE while you stream to it</small></div><label class="sw"><input type="checkbox" id="elv"' + (v.live ? ' checked' : '') + '><i></i></label></div>' +
     '<div class="tog"><div><b>Visible to viewers</b><small>Turn off to keep it as a draft</small></div><label class="sw"><input type="checkbox" id="est"' + (v.st !== 'draft' ? ' checked' : '') + '><i></i></label></div>' +
-    '<div class="err" id="eerr"></div>' + (v.upload ? '<div id="eprog" hidden style="margin:10px 0"><div style="height:8px;border-radius:4px;background:#ffffff22;overflow:hidden"><i id="ebar" style="display:block;height:100%;width:0;background:var(--gold)"></i></div><p class="sm muted" id="ept" style="margin:6px 0 0">Starting…</p></div>' : '') + '<button class="btn gold full" id="esave">' + (isNew ? (v.upload ? (v.au ? '⬆ Upload audio and publish' : '⬆ Upload and publish') : 'Publish') : 'Save changes') + '</button>' +
-    (isNew ? '' : (v.live || v.src === 'store' ? '' : '<button class="btn full" id="ecut" style="margin-top:10px">✂️ Cut and edit (split, delete pieces)</button>' + (v.editing ? '<p class="dim sm" style="margin:6px 0 0">An edit is being made on the server…</p>' : '')) + '<div style="display:flex;gap:8px;margin-top:10px"><a class="btn full" href="#watch/' + esc(v.id) + '" onclick="closeSheet()">▶ Preview</a><button class="btn full" id="edel" style="color:#ffadb6">Remove</button></div><p class="dim sm">' + (v.src === 'cw' ? 'Remove takes the live channel off the app; CW Studio is not changed.' : v.src === 'store' ? 'Remove deletes the video file too, freeing its space.' : 'Remove takes it off ' + esc(S.name) + ' only; the video stays on PeerTube.') + '</p>'), s => {
-      let newTh = null, newLoop = null;
+    '<div class="err" id="eerr"></div>' + (v.upload ? '<div id="eprog" hidden style="margin:10px 0"><div style="height:8px;border-radius:4px;background:#ffffff22;overflow:hidden"><i id="ebar" style="display:block;height:100%;width:0;background:var(--gold)"></i></div><p class="sm muted" id="ept" style="margin:6px 0 0">Starting…</p></div>' : '') + (v.upload && isNew ? '<button class="btn full" type="button" id="ecutn" style="margin-bottom:10px">✂️ Cut or trim before uploading</button>' : '') +
+    (!isNew && v.src === 'store' && !v.live ? '<div class="tog" style="display:block"><b>Download copies</b><small style="display:block;margin-bottom:8px">Add smaller copies so viewers can choose a quality (or audio only). Turn on “Allow downloads” too.</small><div id="ealt">' + (v.alt || []).map(a => '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="tag" style="margin:0">' + esc(a.l) + '</span><span class="dim sm">' + gbs(a.size || 0) + '</span><span style="flex:1"></span><button class="btn sm" type="button" data-altx="' + esc(a.key) + '" style="color:#ffadb6">Remove</button></div>').join('') + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><select class="in" id="eall" style="margin:0;flex:1"><option>720p</option><option>480p</option><option>360p</option><option>1080p</option><option>Audio only</option></select><button class="btn sm" type="button" id="ealb">＋ Add copy</button></div><p class="sm muted" id="ealp" style="margin:6px 0 0"></p></div>' : '') +
+    '<button class="btn gold full" id="esave">' + (isNew ? (v.upload ? (v.au ? '⬆ Upload audio and publish' : '⬆ Upload and publish') : 'Publish') : 'Save changes') + '</button>' +
+    (isNew ? '' : (v.live ? '' : '<button class="btn full" id="ecut" style="margin-top:10px">✂️ Cut and edit (split, delete pieces)' + (v.keep ? ' · cut ✓' : '') + '</button>' + (v.editing ? '<p class="dim sm" style="margin:6px 0 0">An edit is being made on the server…</p>' : '')) + '<div style="display:flex;gap:8px;margin-top:10px"><a class="btn full" href="#watch/' + esc(v.id) + '" onclick="closeSheet()">▶ Preview</a><button class="btn full" id="edel" style="color:#ffadb6">Remove</button></div><p class="dim sm">' + (v.src === 'cw' ? 'Remove takes the live channel off the app; CW Studio is not changed.' : v.src === 'store' ? 'Remove deletes the video file too, freeing its space.' : 'Remove takes it off ' + esc(S.name) + ' only; the video stays on PeerTube.') + '</p>'), s => {
+      let newTh = null, newLoop = null, pendKeep = null, pendKdur = 0, upUrl = '';
+      const cn = $('#ecutn', s); if (cn) cn.onclick = () => { if (!upUrl) upUrl = URL.createObjectURL(v.upload); openCutEditor({ t: $('#et', s).value || v.upload.name, keep: pendKeep, dur: pendKdur ? 0 : (v.dur || 0) }, { local: upUrl, onDone: (k, kd) => { pendKeep = k; pendKdur = k ? kd : 0; cn.textContent = k ? '✂️ Cut ✓ (' + fmtT(kd) + ' kept) — change' : '✂️ Cut or trim before uploading'; } }); };
+      const alb = $('#ealb', s); if (alb) alb.onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*,audio/*'; i.onchange = async () => { const f = i.files[0]; if (!f) return; const l = $('#eall', s).value, pp = $('#ealp', s); alb.disabled = true; UP.busy = true; UP.stop = false;
+        try { const r = await upFile(f, 'mp4', (f.name.split('.').pop() || 'mp4'), q => { pp.textContent = 'Uploading the ' + l + ' copy… ' + Math.round(q * 100) + '%'; }); const a = { l, store: r.store, key: r.key, size: r.size }; await DB.collection('tv_videos').doc(v.id).update({ alt: firebase.firestore.FieldValue.arrayUnion(a) }); v.alt = (v.alt || []).concat([a]); pp.textContent = l + ' copy added ✓'; $('#ealt', s).insertAdjacentHTML('beforeend', '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="tag" style="margin:0">' + esc(l) + '</span><span class="dim sm">' + gbs(r.size) + '</span></div>'); }
+        catch (e) { pp.textContent = e.message === 'full' ? 'The free space is full.' : 'The copy did not upload. Check your internet and try again.'; }
+        UP.busy = false; alb.disabled = false; }; i.click(); };
+      $$('[data-altx]', s).forEach(b => b.onclick = async () => { const a = (v.alt || []).find(x => x.key === b.dataset.altx); if (!a || !confirm('Remove the ' + a.l + ' copy?')) return; b.disabled = true; try { await api('/tv/delalt', { id: v.id, key: a.key }); await DB.collection('tv_videos').doc(v.id).update({ alt: firebase.firestore.FieldValue.arrayRemove(a) }); v.alt = v.alt.filter(x => x !== a); b.parentNode.remove(); toast('Removed'); } catch (e) { b.disabled = false; toast('Could not remove.'); } });
       const lb = $('#eloop', s); if (lb) { if (v.lk) lb.textContent = '🎞 Change moving picture'; lb.onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.onchange = () => { const f = i.files[0]; if (!f) return; if (f.size > 300 * 1024 * 1024) return toast('Choose a shorter video (under 300 MB).'); newLoop = f; lb.textContent = '🎞 ' + f.name.slice(0, 28) + ' ✓'; const e2 = $('#eau', s); if (e2) e2.checked = true; }; i.click(); }; }
       $('#ethc', s).onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { newTh = await shrinkPic(f); const u = URL.createObjectURL(newTh); $('#ethb', s).innerHTML = '<img src="' + u + '" alt="">'; } catch (e) { toast('Could not read that picture.'); } }; i.click(); };
       $('#esave', s).onclick = async () => {
         const t = $('#et', s).value.trim(), at = new Date($('#ea', s).value); if (!t) { $('#eerr', s).textContent = 'Type a title.'; return; }
         const d = { t: t.slice(0, 140), c: $('#ec', s).value, at: isNaN(at) ? new Date().toISOString() : at.toISOString(), d: $('#ed', s).value.trim().slice(0, 3000), dl: $('#edl', s).checked && !$('#elv', s).checked, feat: $('#efe', s).checked, live: $('#elv', s).checked, st: $('#est', s).checked ? 'pub' : 'draft', pt: v.pt || '', th: v.th || '', dur: v.dur || 0 };
         if (v.src) { d.src = v.src; if (v.src === 'cw') d.live = true; }
-        const eau = $('#eau', s); d.au = eau ? eau.checked : !!v.au;
+        const eau = $('#eau', s); d.au = eau ? eau.checked : !!v.au; d.chat = $('#ech', s).checked;
+        if (pendKeep) Object.assign(d, { keep: pendKeep, kdur: pendKdur });
         if (v.src === 'store') { d.live = false; if (v.store) Object.assign(d, { store: v.store, key: v.key, size: v.size || 0 }); }
         if (!newTh && v.thk) Object.assign(d, { thk: v.thk, ths: v.ths || 0, thst: v.thst || '' });
         $('#esave', s).disabled = true;
@@ -1709,11 +1864,29 @@ function editVideo(v) {
       const del = $('#edel', s); if (del) del.onclick = async () => { if (!confirm('Remove “' + v.t + '” from ' + S.name + '?')) return; try { if (v.src === 'store') await api('/tv/del', { id: v.id }); await DB.collection('tv_videos').doc(v.id).delete(); closeSheet(); toast('Removed'); render(); } catch (e) { toast('Could not remove.'); } };
     });
 }
+let LIB = { c: '', arr: false };
 function stLibrary(box) {
-  const vs = S.vids; if (!vs.length) { box.innerHTML = '<div class="empty">Nothing published yet. Use the Publish tab.</div>'; return; }
-  box.innerHTML = vs.map(v => '<button class="item" data-id="' + esc(v.id) + '">' + thumb(v).replace('<div class="lock">', '<div class="lock" hidden>') + '<div class="tx"><b>' + esc(v.t) + '</b><div class="sm muted">' + esc(catOf(v.c).name) + ' · ' + esc(fmtD(v.at)) + '</div>' +
-    (v.st === 'pub' ? '<span class="tag g">Visible</span>' : '<span class="tag">Draft</span>') + (v.dl ? '<span class="tag">⬇ Downloads</span>' : '') + (v.feat ? '<span class="tag y">Featured</span>' : '') + (v.live ? '<span class="tag r">Live</span>' : '') + '</div></button>').join('');
-  $$('.item', box).forEach(b => b.onclick = () => editVideo(S.vids.find(v => v.id === b.dataset.id)));
+  if (!S.vids.length) { box.innerHTML = '<div class="empty">Nothing published yet. Use the Publish tab.</div>'; return; }
+  if (LIB.c && !S.cats.some(c => c.id === LIB.c)) LIB = { c: '', arr: false };
+  const vs = LIB.c ? vidSort(S.vids.filter(v => v.c === LIB.c && !v.live)) : S.vids.slice().sort((a, b) => new Date(b.at) - new Date(a.at));
+  const arranged = LIB.c && vs.some(v => typeof v.ord === 'number');
+  box.innerHTML = '<div class="libc"><button data-lc=""' + (LIB.c ? '' : ' class="on"') + '>All</button>' + S.cats.map(c => '<button data-lc="' + esc(c.id) + '"' + (LIB.c === c.id ? ' class="on"' : '') + '>' + esc(c.name) + '</button>').join('') + '</div>' +
+    (LIB.c ? '<div class="pad" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + (LIB.arr ? '<button class="btn sm gold" id="ladone">✓ Done arranging</button>' : '<button class="btn sm" id="larr">↕ Arrange the order</button>') +
+      (arranged ? '<button class="btn sm" id="lreset">Back to date order</button>' : '') + '</div><p class="pad dim sm" style="margin:-4px 0 10px">' + (arranged ? 'Arranged by you. New uploads appear at the top.' : 'Newest first, oldest last (by date).') + '</p>' : '') +
+    (vs.length ? vs.map((v, i) => (LIB.arr ? '<div class="item" data-id="' + esc(v.id) + '">' : '<button class="item" data-id="' + esc(v.id) + '">') + thumb(v).replace('<div class="lock">', '<div class="lock" hidden>') + '<div class="tx"><b>' + esc(v.t) + '</b><div class="sm muted">' + esc(catOf(v.c).name) + ' · ' + esc(fmtD(v.at)) + '</div>' +
+      (v.st === 'pub' ? '<span class="tag g">Visible</span>' : '<span class="tag">Draft</span>') + (v.dl ? '<span class="tag">⬇ Downloads</span>' : '') + (v.feat ? '<span class="tag y">Featured</span>' : '') + (v.live ? '<span class="tag r">Live</span>' : '') + (v.chat ? '<span class="tag">💬 Chat</span>' : '') + (v.keep ? '<span class="tag">✂ Cut</span>' : '') + '</div>' +
+      (LIB.arr ? '<div class="arr"><button class="ib" data-mv="' + i + ':-1" aria-label="Move up"' + (i ? '' : ' disabled style="opacity:.3"') + '>↑</button><button class="ib" data-mv="' + i + ':1" aria-label="Move down"' + (i < vs.length - 1 ? '' : ' disabled style="opacity:.3"') + '>↓</button></div></div>' : '</button>')).join('') : '<div class="empty">Nothing in this category yet.</div>');
+  $$('[data-lc]', box).forEach(b => b.onclick = () => { LIB = { c: b.dataset.lc, arr: false }; stLibrary(box); });
+  const la = $('#larr', box); if (la) la.onclick = () => { LIB.arr = true; stLibrary(box); };
+  const ld = $('#ladone', box); if (ld) ld.onclick = () => { LIB.arr = false; stLibrary(box); };
+  const lr = $('#lreset', box); if (lr) lr.onclick = async () => { if (!confirm('Put this category back in date order (newest first)?')) return; const bt = DB.batch(); vs.forEach(v => bt.update(DB.collection('tv_videos').doc(v.id), { ord: firebase.firestore.FieldValue.delete() })); try { await bt.commit(); vs.forEach(v => delete v.ord); toast('Back to date order ✓'); stLibrary(box); } catch (e) { toast('Could not save. Check your internet.'); } };
+  $$('[data-mv]', box).forEach(b => b.onclick = async () => {
+    const [i, d] = b.dataset.mv.split(':').map(Number), j = i + d; if (j < 0 || j >= vs.length) return;
+    const list = vs.slice(); [list[i], list[j]] = [list[j], list[i]];
+    const bt = DB.batch(); list.forEach((v, k) => { if (v.ord !== k + 1) { v.ord = k + 1; bt.update(DB.collection('tv_videos').doc(v.id), { ord: k + 1 }); } });
+    stLibrary(box); try { await bt.commit(); } catch (e) { toast('Could not save the order. Check your internet.'); }
+  });
+  if (!LIB.arr) $$('button.item', box).forEach(b => b.onclick = () => editVideo(S.vids.find(v => v.id === b.dataset.id)));
 }
 function stCats(box) {
   box.innerHTML = '<div class="pad" style="margin-bottom:10px"><button class="btn sm gold" id="cadd">+ Add a category</button></div>' + S.cats.map((c, i) =>

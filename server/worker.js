@@ -140,6 +140,9 @@ async function whoIs(env, idToken) {
 async function member(env, app, email) { if (email === OWNER) return true; return exists(env, (app === 'treasury' ? 'treasurers/' : 'admins/') + encodeURIComponent(email)); }
 // ================= CW Studios (the church TV) =================
 const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+// like getDoc, but also reads lists and maps (used for a video's extra download copies)
+const valDeep = v => v == null ? null : v.arrayValue ? (v.arrayValue.values || []).map(valDeep) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, valDeep(x)])) : val(v);
+async function getDocDeep(env, path) { const r = await fs(env, '/' + path); if (r.status !== 200) return null; const d = await r.json(); return { name: d.name, ...Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, valDeep(v)])) }; }
 async function getDoc(env, path) { const r = await fs(env, '/' + path); if (r.status !== 200) return null; const d = await r.json(); return { name: d.name, ...fields(d) }; }
 // who is asking: viewers have no verified email, so they are known by their user id
 async function tvWho(env, idToken) {
@@ -254,7 +257,13 @@ async function tvPlay(env, who, id, origin) {
   }
   if (v.src === 'store') { // a file uploaded from CW Host
     const u = await fileUrl(env, origin, v.store, v.key);
-    return { ok: true, live: false, state: 1, dur: v.dur || 0, loop: v.lk ? await fileUrl(env, origin, v.lst || v.store, v.lk) : '', mp4: [{ label: 'Original', url: u }], downloads: v.dl ? [{ label: 'Video', size: v.size || 0, url: u + '?dl=' + encodeURIComponent(String(v.t || 'video')) }] : [] };
+    const downloads = [];
+    if (v.dl) {
+      downloads.push({ label: 'Original quality', size: v.size || 0, url: u + '?dl=' + encodeURIComponent(String(v.t || 'video')) });
+      const full = await getDocDeep(env, 'tv_videos/' + id); // extra copies the media team added (smaller qualities, audio only)
+      for (const a of (full && Array.isArray(full.alt) ? full.alt : [])) { if (!a || !a.key || !a.store) continue; const au = await fileUrl(env, origin, a.store, a.key); downloads.push({ label: String(a.l || 'Copy'), audio: /audio/i.test(String(a.l || '')), size: Number(a.size) || 0, url: au + '?dl=' + encodeURIComponent(String(v.t || 'video') + ' ' + String(a.l || '')) }); }
+    }
+    return { ok: true, live: false, state: 1, dur: v.dur || 0, loop: v.lk ? await fileUrl(env, origin, v.lst || v.store, v.lk) : '', mp4: [{ label: 'Original', url: u }], downloads };
   }
   if (!env.PT_URL) return { ok: false, error: 'no video server' };
   const base = env.PT_URL.replace(/\/+$/, '');
@@ -461,7 +470,12 @@ async function tvRoute(req, env, path) {
     if (path === '/tv/up/done') return json(await upDone(env, b));
     if (path === '/tv/space') { const u = await usage(env); const list = stores(env); const live = await Promise.all(list.map(async x => { if (x.id === 'r2') return true; try { const r = await s3(env, x, 'GET', '', { query: { 'list-type': 2, 'max-keys': 1 } }); return r.ok; } catch (e) { return false; } }));
       return json({ ok: true, stores: list.map((x, i) => ({ id: x.id, label: x.label, used: u[x.id] || 0, cap: x.cap * GB, works: live[i] })) }); }
-    if (path === '/tv/del') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); const v = await getDoc(env, 'tv_videos/' + id); if (v && v.src === 'store') { await storeDel(env, v.store, v.key, Number(v.size) || 0); if (v.thk) await storeDel(env, v.thst || v.store, v.thk, Number(v.ths) || 0); if (v.lk) await storeDel(env, v.lst || v.store, v.lk, Number(v.ls) || 0); } return json({ ok: true }); }
+    if (path === '/tv/del') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); const v = await getDoc(env, 'tv_videos/' + id); if (v && v.src === 'store') { await storeDel(env, v.store, v.key, Number(v.size) || 0); if (v.thk) await storeDel(env, v.thst || v.store, v.thk, Number(v.ths) || 0); if (v.lk) await storeDel(env, v.lst || v.store, v.lk, Number(v.ls) || 0); const full = await getDocDeep(env, 'tv_videos/' + id); for (const a of (full && Array.isArray(full.alt) ? full.alt : [])) if (a && a.key) await storeDel(env, a.store, a.key, Number(a.size) || 0); } return json({ ok: true }); }
+    if (path === '/tv/delalt') { // remove one extra download copy's file (CW Host then takes it off the list)
+      const id = String(b.id || ''), key = String(b.key || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || !key) return json({ ok: false }, 400);
+      const v = await getDocDeep(env, 'tv_videos/' + id), a = v && Array.isArray(v.alt) ? v.alt.find(x => x && x.key === key) : null;
+      if (a) await storeDel(env, a.store, a.key, Number(a.size) || 0); return json({ ok: true, found: !!a });
+    }
     if (path === '/tv/pin') {
       const uid = String(b.uid || ''), pin = String(b.pin || '');
       if (!/^[A-Za-z0-9]{10,40}$/.test(uid) || !/^[0-9]{6,12}$/.test(pin)) return json({ ok: false, error: 'bad input' }, 400);
