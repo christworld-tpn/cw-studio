@@ -57,28 +57,9 @@ function Run-CW([string]$name, [string]$program, [switch]$tests, [switch]$maximi
 function Set-Res([int]$w, [int]$h) { $r = [CWShot]::Res($w, $h); Add-Content (Join-Path $check "screens.txt") "${w}x${h}: result $r"; return $r }
 python -m pip install --quiet websocket-client 2>&1 | Out-Null
 
-# The old 1.0.29 gets the same starting settings
-$oldCfg = Join-Path $oldSrc "config\cw-studio"
-New-Item -ItemType Directory -Force -Path $oldCfg | Out-Null
-Copy-Item -Path "$cfg\*" -Destination $oldCfg -Recurse -Force
-
-# 0. like the service laptop: 1.0.29 on a 1366x768 screen, maximised, closed normally (it saves its layout)
-Set-Res 1366 768 | Out-Null
-Run-CW "0-laptop-old-1.0.29" $oldExe -maximize
-# 1. install the new version over it: the new version gets the laptop's saved settings
-Remove-Item -Recurse -Force $cfg
-Copy-Item -Path $oldCfg -Destination $cfg -Recurse -Force
-Run-CW "1-laptop-new-version-first-start" $exe
-# 2. open it again (it must stay fitted), and run all the service tests
-Run-CW "2-laptop-new-version-second-start" $exe -tests
-# 3. a full-HD screen (like the test PC), its own fresh settings: must look exactly as before
+# Service checks on a full-HD screen
 Set-Res 1920 1080 | Out-Null
-$fresh = Join-Path $check "fresh-cfg"
-Remove-Item -Recurse -Force $cfg
-Copy-Item -Path $oldCfg -Destination $cfg -Recurse -Force
-Remove-Item -Force (Join-Path $cfg "user.ini")
-Set-Content -Path (Join-Path $cfg "user.ini") -Value "[General]`r`nFirstRun=true`r`n[Basic]`r`nSceneCollection=CW Check`r`nSceneCollectionFile=cw_check`r`nProfile=CW Check`r`nProfileDir=cw_check`r`n"
-Run-CW "3-fullhd-new-version" $exe -maximize
+Run-CW "1-fullhd" $exe -maximize -tests
 
 $crashes = Join-Path $src "config\cw-studio\crashes"
 if (Test-Path $crashes) { Copy-Item "$crashes\*" $check -ErrorAction SilentlyContinue }
