@@ -37,10 +37,26 @@
     let lo = 1e9, hi = -1e9; for (let i = 0; i < S * S; i++) { lo = Math.min(lo, out[i]); hi = Math.max(hi, out[i]); }
     const m = document.createElement('canvas'); m.width = S; m.height = S; const mc = m.getContext('2d'), md = mc.createImageData(S, S);
     for (let i = 0; i < S * S; i++) { const a = (out[i] - lo) / ((hi - lo) || 1); md.data[i * 4 + 3] = Math.max(0, Math.min(255, (a - .08) / .84 * 255)); }
+    // keep only the biggest piece (the person); loose bits like printed names on a flyer go
+    const lab = new Int32Array(S * S), q = new Int32Array(S * S); let best = 0, bestN = 0, n = 0;
+    for (let i = 0; i < S * S; i++) { if (lab[i] || md.data[i * 4 + 3] < 100) continue; n++; let h0 = 0, t = 0, cnt = 0; q[t++] = i; lab[i] = n;
+      while (h0 < t) { const j = q[h0++]; cnt++; const xx = j % S, yy = (j / S) | 0;
+        for (const k of [xx > 0 ? j - 1 : -1, xx < S - 1 ? j + 1 : -1, yy > 0 ? j - S : -1, yy < S - 1 ? j + S : -1]) if (k >= 0 && !lab[k] && md.data[k * 4 + 3] >= 100) { lab[k] = n; q[t++] = k; } }
+      if (cnt > bestN) { bestN = cnt; best = n; } }
+    let x0 = S, y0 = S, x1 = -1, y1 = -1;
+    if (best) for (let i = 0; i < S * S; i++) { const xx = i % S, yy = (i / S) | 0;
+      // pixels near the person stay (soft edges), anything far from it goes
+      if (lab[i] === best) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; } }
+    if (best) { const near = new Uint8Array(S * S); for (let i = 0; i < S * S; i++) if (lab[i] === best) { const xx = i % S, yy = (i / S) | 0; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const X = xx + dx, Y = yy + dy; if (X >= 0 && Y >= 0 && X < S && Y < S) near[Y * S + X] = 1; } }
+      for (let i = 0; i < S * S; i++) if (!near[i]) md.data[i * 4 + 3] = 0; }
     mc.putImageData(md, 0, 0);
     const r = document.createElement('canvas'); r.width = w; r.height = h; const rc = r.getContext('2d');
     rc.drawImage(img, 0, 0, w, h); rc.globalCompositeOperation = 'destination-in'; rc.imageSmoothingQuality = 'high'; rc.drawImage(m, 0, 0, w, h);
-    return r;
+    if (!best) return r;
+    // trim the empty space around the person
+    const pad = 4, cx0 = Math.max(0, Math.floor((x0 - pad) * w / S)), cy0 = Math.max(0, Math.floor((y0 - pad) * h / S)), cx1 = Math.min(w, Math.ceil((x1 + 1 + pad) * w / S)), cy1 = Math.min(h, Math.ceil((y1 + 1 + pad) * h / S));
+    const o = document.createElement('canvas'); o.width = cx1 - cx0; o.height = cy1 - cy0; o.getContext('2d').drawImage(r, cx0, cy0, o.width, o.height, 0, 0, o.width, o.height);
+    return o;
   }
   g.CWCut = { init, cut };
 })(window);

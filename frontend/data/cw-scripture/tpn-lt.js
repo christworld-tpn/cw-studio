@@ -604,9 +604,9 @@
   .tscr-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 72% 40%,#0000 25%,#000a 100%),linear-gradient(90deg,#140905d9 0,#14090566 46%,#0000 72%)}
   .tscr-dot{position:absolute;border-radius:50%;background:radial-gradient(circle,#ffe7a8,#ffd27a88 45%,#ffd27a00 70%);animation:scrFloat linear infinite}
   @keyframes scrFloat{0%{transform:translateY(0);opacity:0}15%{opacity:.85}85%{opacity:.7}100%{transform:translateY(-140px);opacity:0}}
-  .tscr .rise{opacity:0;animation:scrRise .9s cubic-bezier(.2,.9,.3,1) both}
+  .tscr .tscr-ri{opacity:0;animation:scrRise .9s cubic-bezier(.2,.9,.3,1) both}
   @keyframes scrRise{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
-  .tscr .slide{opacity:0;animation:scrSlide 1.1s cubic-bezier(.2,.9,.3,1) both}
+  .tscr .tscr-sl{opacity:0;animation:scrSlide 1.1s cubic-bezier(.2,.9,.3,1) both}
   @keyframes scrSlide{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:none}}
   .tscr-pic{position:absolute;animation-delay:.5s}
   .tscr-pic.cut img{height:100%;width:auto;filter:drop-shadow(0 30px 50px #000a)}
@@ -633,26 +633,26 @@
       dots += `<i class="tscr-dot" style="left:${Math.random() * 100}%;top:${20 + Math.random() * 80}%;width:${z}px;height:${z}px;animation-duration:${9 + Math.random() * 10}s;animation-delay:${-Math.random() * 15}s"></i>`; }
     const big = String(data.big || ''), bigSize = Math.min(210, 1250 / Math.max(3, big.length * .62)) * k;
     const picHtml = !pic ? '' : data.cut
-      ? `<div class="tscr-pic cut slide" style="right:${150 * k}px;bottom:0;height:${H * .86}px;${d(.45)}"><div class="tscr-float" style="height:100%"><img src="${esc(pic)}" alt=""></div></div>`
-      : `<div class="tscr-pic slide" style="right:${120 * k}px;top:${170 * k}px;width:${640 * k}px;height:${760 * k}px;${d(.45)}"><div class="tscr-pic frame tscr-float" style="position:relative;width:100%;height:100%"><img src="${esc(pic)}" alt=""></div></div>`;
+      ? `<div class="tscr-pic cut tscr-sl" style="right:${150 * k}px;bottom:0;height:${H * .86}px;${d(.45)}"><div class="tscr-float" style="height:100%"><img src="${esc(pic)}" alt=""></div></div>`
+      : `<div class="tscr-pic tscr-sl" style="right:${120 * k}px;top:${170 * k}px;width:${640 * k}px;height:${760 * k}px;${d(.45)}"><div class="tscr-pic frame tscr-float" style="position:relative;width:100%;height:100%"><img src="${esc(pic)}" alt=""></div></div>`;
     el.innerHTML = `<div class="tscr-bg" style="background-image:${pic ? `url('${esc(data.bg || pic)}')` : 'radial-gradient(circle at 60% 40%,#6b4a2e,#1a0f0b)'}"></div><div class="tscr-shade"></div>${dots}${picHtml}
-      <div class="rise" style="position:absolute;left:${x0}px;top:${80 * k}px;display:flex;align-items:center;gap:${16 * k}px;font:800 ${34 * k}px Arial;${d(.2)}"><img src="${esc(data.logo || 'tpn-logo.png')}" style="height:${62 * k}px" alt="">${esc(data.brand || '')}</div>
-      ${data.live !== false ? `<div class="tscr-live rise" style="right:${120 * k}px;top:${80 * k}px;font-size:${28 * k}px;padding:${12 * k}px ${30 * k}px;gap:${14 * k}px;${d(.3)}"><i style="width:${18 * k}px;height:${18 * k}px"></i>LIVE</div>` : ''}
+      <div class="tscr-ri" style="position:absolute;left:${x0}px;top:${80 * k}px;display:flex;align-items:center;gap:${16 * k}px;font:800 ${34 * k}px Arial;${d(.2)}"><img src="${esc(data.logo || 'tpn-logo.png')}" style="height:${62 * k}px" alt="">${esc(data.brand || '')}</div>
+      ${data.live !== false ? `<div class="tscr-live tscr-ri" style="right:${120 * k}px;top:${80 * k}px;font-size:${28 * k}px;padding:${12 * k}px ${30 * k}px;gap:${14 * k}px;${d(.3)}"><i style="width:${18 * k}px;height:${18 * k}px"></i>LIVE</div>` : ''}
       <div style="position:absolute;left:${x0 - 5 * k}px;top:${190 * k}px">
-        <div class="tscr-big rise" style="font-size:${bigSize}px;${d(.55)}">${esc(big)}</div>
-        ${data.script ? `<div class="tscr-script rise" style="font-size:${118 * k}px;margin:${-40 * k}px 0 0 ${Math.min(360, big.length * 46) * k}px;${d(.85)}">${esc(data.script)}</div>` : ''}
+        <div class="tscr-big tscr-ri" style="font-size:${bigSize}px;${d(.55)}">${esc(big)}</div>
+        ${data.script ? `<div class="tscr-script tscr-ri" style="font-size:${118 * k}px;margin:${-40 * k}px 0 0 ${Math.min(360, big.length * 46) * k}px;${d(.85)}">${esc(data.script)}</div>` : ''}
       </div>
-      <div class="rise" style="position:absolute;left:${x0}px;top:${560 * k}px;${d(1.1)}">${data.withLbl ? `<div style="font:800 ${22 * k}px Arial;letter-spacing:.3em;color:#f3d891">${esc(data.withLbl)}</div>` : ''}<div style="font:900 ${52 * k}px Arial;margin-top:${4 * k}px;text-shadow:0 3px 10px #0008;white-space:nowrap">${esc(data.name || '')}</div></div>
+      <div class="tscr-ri" style="position:absolute;left:${x0}px;top:${560 * k}px;${d(1.1)}">${data.withLbl ? `<div style="font:800 ${22 * k}px Arial;letter-spacing:.3em;color:#f3d891">${esc(data.withLbl)}</div>` : ''}<div style="font:900 ${52 * k}px Arial;margin-top:${4 * k}px;text-shadow:0 3px 10px #0008;white-space:nowrap">${esc(data.name || '')}</div></div>
       <div style="position:absolute;left:${x0}px;top:${690 * k}px;display:flex;gap:${26 * k}px">
-        ${data.date ? `<div class="tscr-box rise" style="padding:${14 * k}px ${26 * k}px;${d(1.35)}"><small style="font:800 ${18 * k}px Arial;letter-spacing:.1em;color:#f3d891">${esc(data.day || '')}</small><b style="font:900 ${32 * k}px Arial">${esc(data.date)}</b></div>` : ''}
-        ${data.time ? `<div class="tscr-box rise" style="padding:${14 * k}px ${26 * k}px;${d(1.5)}"><small style="font:800 ${18 * k}px Arial;letter-spacing:.1em;color:#f3d891">${esc(data.timeLbl || 'TIME')}</small><b style="font:900 ${32 * k}px Arial">${esc(data.time)}</b></div>` : ''}
+        ${data.date ? `<div class="tscr-box tscr-ri" style="padding:${14 * k}px ${26 * k}px;${d(1.35)}"><small style="font:800 ${18 * k}px Arial;letter-spacing:.1em;color:#f3d891">${esc(data.day || '')}</small><b style="font:900 ${32 * k}px Arial">${esc(data.date)}</b></div>` : ''}
+        ${data.time ? `<div class="tscr-box tscr-ri" style="padding:${14 * k}px ${26 * k}px;${d(1.5)}"><small style="font:800 ${18 * k}px Arial;letter-spacing:.1em;color:#f3d891">${esc(data.timeLbl || 'TIME')}</small><b style="font:900 ${32 * k}px Arial">${esc(data.time)}</b></div>` : ''}
       </div>
-      ${data.place ? `<div class="rise tscr-place" style="position:absolute;left:${x0}px;top:${830 * k}px;background:linear-gradient(#f6dd9b,#d2a647);color:#2a1a05;font:900 ${28 * k}px Arial;padding:${18 * k}px ${34 * k}px;border-radius:${16 * k}px;max-width:${900 * k}px;${d(1.7)}">${esc(data.place)}</div>` : ''}`;
+      ${data.place ? `<div class="tscr-ri tscr-place" style="position:absolute;left:${x0}px;top:${830 * k}px;background:linear-gradient(#f6dd9b,#d2a647);color:#2a1a05;font:900 ${28 * k}px Arial;padding:${18 * k}px ${34 * k}px;border-radius:${16 * k}px;max-width:${900 * k}px;${d(1.7)}">${esc(data.place)}</div>` : ''}`;
     // long words: shrink them so they never run into the picture
     const room = (pic ? W * .55 : W * .86) - x0;
     const fit = (sel, min) => { const t = el.querySelector(sel); if (!t) return; const r = room - (parseFloat(t.style.marginLeft) || 0); let z = parseFloat(t.style.fontSize || getComputedStyle(t).fontSize), g = 60; while (t.scrollWidth > r && z > min && g--) { z *= .95; t.style.fontSize = z + 'px'; } };
     fit('.tscr-big', 60 * k); fit('.tscr-script', 40 * k);
-    el.querySelectorAll('.rise > div:last-child').forEach(t => { if (t.scrollWidth > room) { let z = parseFloat(getComputedStyle(t).fontSize), g = 40; while (t.scrollWidth > room && g--) { z *= .95; t.style.fontSize = z + 'px'; } } });
+    el.querySelectorAll('.tscr-ri > div:last-child').forEach(t => { if (t.scrollWidth > room) { let z = parseFloat(getComputedStyle(t).fontSize), g = 40; while (t.scrollWidth > room && g--) { z *= .95; t.style.fontSize = z + 'px'; } } });
   }
   g.CWTPN = { renderScreen, renderLyrics, LYR_BGS, wordmark, splitName, picFx, sideOf, render, renderSocial, renderSermon, PALETTES, PLATFORMS };
 })(window);

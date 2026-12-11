@@ -1547,8 +1547,18 @@ $('#scrTidy').onclick = async () => {
 })();
 $('#scrEdNo').onclick = () => { $('#scrEd').style.display = 'none'; $('#scrEdBar').style.display = 'none'; };
 $('#scrEdOk').onclick = async () => { const it = curScr(); if (!it) return; await setScrPic(it.id, $('#scrCv').toDataURL('image/png')); $('#scrEd').style.display = 'none'; $('#scrEdBar').style.display = 'none'; $('#scrPicMsg').textContent = 'Saved.'; drawScreens(); if (scrLive === screens.sel && onAir.screen) scrShow(); };
+// lighter copies of the pictures for sending to the screen (the full ones stay in the panel)
+const shrinkMemo = {};
+function shrinkPic(url, max, type, q) {
+  if (!url) return Promise.resolve('');
+  const key = url.length + ':' + url.slice(-40) + max + type; if (shrinkMemo[key]) return shrinkMemo[key];
+  return shrinkMemo[key] = new Promise(res => { const im = new Image(); im.onload = () => { const z = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * z); c.height = Math.round(im.naturalHeight * z); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const out = c.toDataURL(type, q); res(out.length < url.length ? out : url); }; im.onerror = () => res(url); im.src = url; });
+}
 async function scrShow() {
-  const d = await scrData(screens.sel); if (!d) return;
+  const d0 = await scrData(screens.sel); if (!d0) return;
+  const d = Object.assign({}, d0, { pic: await shrinkPic(d0.pic, d0.cut ? 1100 : 1400, d0.cut ? 'image/png' : 'image/jpeg', .88), bg: d0.bg ? await shrinkPic(d0.bg, 480, 'image/jpeg', .7) : '' });
   onAir.screen = d; scrLive = screens.sel; send({ type: 'show', layer: 'screen', data: d, style });
   $('#scrAir').textContent = 'On screen: ' + (curScr().label || d.big || 'live screen'); drawScreens();
 }

@@ -185,7 +185,7 @@
     // the animated TPN designs (tpn-lt.js)
     // the full-screen live screen made from a picture (tpn-lt.js)
     if ((data && data.kind === 'screen') || (!data && root.querySelector('.tscr'))) {
-      const key = data ? JSON.stringify([Object.assign({}, data, { pic: (data.pic || '').length + ':' + (data.pic || '').slice(-40) }), root.clientWidth, root.clientHeight]) : '';
+      const key = data ? JSON.stringify([Object.assign({}, data, { pic: (data.pic || '').length + ':' + (data.pic || '').slice(-40), bg: (data.bg || '').length + ':' + (data.bg || '').slice(-40) }), root.clientWidth, root.clientHeight]) : '';
       if (key && root.__tplKey === key) return; root.__tplKey = key;
       if (g.CWTPN && g.CWTPN.renderScreen) g.CWTPN.renderScreen(root, data); return;
     }
