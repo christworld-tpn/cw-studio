@@ -1,0 +1,46 @@
+/* ------------------------------------------------------------------------- *
+ * CW Studio — Graphite & Copper                                             *
+ * The PriestNation broadcasting studio. A variant of OBS's Yami theme:      *
+ * charcoal-graphite panels with copper accents in place of blue.           *
+ * ------------------------------------------------------------------------- */
+
+@OBSThemeMeta {
+    name: 'CW Graphite & Copper';
+    id: 'org.thepriestnation.CW.Copper';
+    extends: 'com.obsproject.Yami';
+    author: 'The PriestNation';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    /* Copper replaces the blue accent everywhere it is used */
+    --blue1: #F0C2A0;
+    --blue2: #DA9466;
+    --blue3: #C87A4A;
+    --blue4: #A9603A;
+    --blue5: #8A4520;
+    --blue6: #3A2418;
+
+    /* Graphite greys (neutral, slightly warm) */
+    --grey1: #5A5E66;
+    --grey2: #4A4D54;
+    --grey3: #3D4046;
+    --grey4: #33353A;
+    --grey5: #2A2C31;
+    --grey6: #212328;
+    --grey7: #18191D;
+    --grey8: #0D0E10;
+
+    --bg_window: var(--grey7);
+    --bg_base: var(--grey6);
+    --bg_preview: var(--grey8);
+
+    --primary: var(--blue3);
+    --primary_light: var(--blue2);
+    --primary_lighter: var(--blue1);
+    --primary_dark: var(--blue4);
+    --primary_darker: var(--blue5);
+
+    --text_muted: #9A9EA6;
+    --highlight_color: var(--blue2);
+}

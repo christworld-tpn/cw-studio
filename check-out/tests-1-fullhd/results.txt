@@ -1,0 +1,119 @@
+PASS  connect to CW Studio (built-in link)
+PASS  version
+PASS  based on OBS 33.0.1
+PASS  scene list (3 test scenes)
+PASS  studio mode on (Preview / LIVE)
+PASS  create a scene
+PASS  add a colour source
+PASS  add a text source
+PASS  add the test video as a media source
+PASS  add an image source
+PASS  scene items listed
+PASS  move and resize an item
+PASS  hide and show an item
+PASS  show it again
+PASS  add a filter (colour correction)
+PASS  add an audio filter (noise suppression)
+PASS  filters listed
+PASS  put the test scene in Preview
+PASS  Preview shows the test scene
+PASS  transition: fade
+PASS  GO LIVE (transition to LIVE)
+PASS  LIVE scene is the test scene
+PASS  picture of LIVE
+PASS  audio: volume
+PASS  audio: mute
+PASS  audio: unmute
+PASS  audio: inputs listed
+PASS  start recording
+PASS  recording is running
+PASS  stop recording
+PASS  recording file saved  - C:/Users/runneradmin/Videos/2026-12-11 21-34-11.mp4 (7477 KB)
+PASS  start recording again
+PASS  pause recording
+FAIL  recording shows as paused  - {'outputActive': True, 'outputBytes': 10828244, 'outputDuration': 4233, 'outputPaused': False, 'outputTimecode': '00:00:04.233'}
+FAIL  resume recording
+PASS  stop recording again
+PASS  replay buffer start not on (normal unless switched on in Settings): Replay buffer is not available.
+PASS  virtual camera start not available on this test machine: VirtualCam is not available.
+PASS  stream settings readable
+PASS  video settings readable
+PASS  stats readable
+PASS  frames rendered 2179, skipped 562, CPU 0.0%
+PASS  live: the free Cloudflare tunnel connected  - {"copies":false,"copiesBy":"the processor","online":false,"picture":"","problem":"The live key is not the same as the one in Cloudflare. Type it again.","receiving":false,"tunnel":true,"worker":false}
+PASS  live: secure connection to the CW Studios worker works (it answered: wrong test key)  - {"copies":false,"copiesBy":"the processor","online":false,"picture":"","problem":"The live key is not the same as the one in Cloudflare. Type it again.","receiving":false,"tunnel":true,"worker":false}
+PASS  live: Start Streaming points at CW Studio's own receiver  - {'streamServiceSettings': {'key': 'cw', 'server': 'rtmp://127.0.0.1:1935/live'}, 'streamServiceType': 'rtmp_custom'}
+PASS  live: the small web server answers  - {"copies":false,"copiesBy":"the processor","online":false,"picture":"","problem":"The live key is not the same as the one in Cloudflare. Type it again.","receiving":false,"tunnel":true,"worker":false}
+PASS  live: start streaming
+PASS  live: streaming is running
+PASS  live: the receiver gets the stream  - {"copies":true,"copiesBy":"the processor","online":true,"picture":"1280x720","problem":"The live key is not the same as the one in Cloudflare. Type it again.","receiving":true,"tunnel":true,"worker":false}
+PASS  live: smaller copies are made (separately from the original)  - {"copies":true,"copiesBy":"the processor","online":true,"picture":"1280x720","problem":"The live key is not the same as the one in Cloudflare. Type it again.","receiving":true,"tunnel":true,"worker":false}
+PASS  live: original + 480p + 360p offered  - #EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-INDEPENDENT-SEGMENTS
+#EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1280x720
+orig/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=1300000,RESOLUTION=854x480
+480/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=750000,RESOLUTION=640x360
+360/index.m3u8
+
+PASS  live: orig pieces are served  - X-VERSION:6
+#EXT-X-TARGETDURATION:8
+#EXT-X-MEDIA-SEQUENCE:0
+#EXT-X-INDEPENDENT-SEGMENTS
+#EXTINF:8.333000,
+s00000.ts
+#EXTINF:8.333000,
+s00001.ts
+#EXTINF:8.334000,
+s00002.ts
+#EXTINF:8.333000,
+s00003.ts
+
+PASS  live: 480 pieces are served  - .ts
+#EXTINF:4.000000,
+s00002.ts
+#EXTINF:4.000000,
+s00003.ts
+#EXTINF:4.000000,
+s00004.ts
+#EXTINF:4.000000,
+s00005.ts
+#EXTINF:4.000000,
+s00006.ts
+#EXTINF:4.000000,
+s00007.ts
+#EXTINF:4.000000,
+s00008.ts
+
+PASS  live: 360 pieces are served  - .ts
+#EXTINF:4.000000,
+s00002.ts
+#EXTINF:4.000000,
+s00003.ts
+#EXTINF:4.000000,
+s00004.ts
+#EXTINF:4.000000,
+s00005.ts
+#EXTINF:4.000000,
+s00006.ts
+#EXTINF:4.000000,
+s00007.ts
+#EXTINF:4.000000,
+s00008.ts
+
+PASS  live: only the video pieces can be fetched
+PASS  live: the stream is not held back (dropped frames 0 of 1179)  - {'outputActive': True, 'outputBytes': 30031613, 'outputCongestion': 0.0, 'outputDuration': 39299, 'outputReconnecting': False, 'outputSkippedFrames': 0, 'outputTimecode': '00:00:39.299', 'outputTotalFrames': 1179}
+PASS  live: stop streaming
+PASS  live: shows the stream ended  - {"copies":false,"copiesBy":"the processor","online":false,"picture":"","problem":"The live key is not the same as the one in Cloudflare. Type it again.","receiving":false,"tunnel":true,"worker":false}
+PASS  still running after live
+PASS  CW listening: microphones listed
+PASS  CW listening: start
+PASS  CW listening: stop (no crash)
+PASS  still running after listening
+PASS  back to the first scene
+PASS  remove the test scene
+PASS  still running after removing a scene
+
+66 checks, 2 failed

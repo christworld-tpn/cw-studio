@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CW Scripture</title>
+<style>
+  :root { --bg:#14151a; --card:#1d1f25; --card2:#24262d; --line:#33363e; --text:#eceef2; --muted:#9a9ea8; --acc:#c87a4a; --acc2:#f0c2a0; --red:#e5484d; --green:#2ea043; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14.5px/1.45 "Segoe UI", system-ui, Arial, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: #0f1014; border-bottom: 1px solid var(--line); padding: 10px 12px 0; }
+  .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 16px; } .brand b { color: var(--acc); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; } .dot.ok { background: var(--green); } .dot.warn { background: #d4a72c; } .dot.bad { background: var(--red); }
+  .grow { flex: 1; }
+  .tabs { display: flex; gap: 2px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { flex: 1 0 auto; white-space: nowrap; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 8px 4px; color: var(--muted); font-weight: 600; }
+  .tabs button.on { color: var(--text); border-bottom-color: var(--acc); }
+  main { padding: 12px; }
+  .tab { display: none; } .tab.on { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { background: var(--card2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: #555a64; }
+  button.acc { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 700; }
+  button.red { background: #3b1219; border-color: #6e2129; color: #ffb3b8; }
+  button.big { padding: 10px 16px; font-size: 15px; font-weight: 700; }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=text], input[type=number], select, textarea { background: #101115; border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; width: 100%; }
+  textarea { resize: vertical; min-height: 84px; }
+  label { display: block; font-size: 12.5px; color: var(--muted); margin: 8px 0 4px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > * { flex: 1; } .row > .no { flex: 0 0 auto; }
+  .seg { display: flex; background: #101115; border: 1px solid var(--line); border-radius: 9px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; padding: 6px 6px; font-size: 13px; }
+  .seg button.on { background: var(--acc); color: #fff; font-weight: 700; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .chk { display: flex; align-items: center; gap: 7px; margin: 6px 0; color: var(--text); font-size: 13.5px; }
+  .chk input { width: 17px; height: 17px; }
+  input[type=range] { width: 100%; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .msg { padding: 7px 10px; border-radius: 9px; font-size: 13px; margin-top: 8px; display: none; }
+  .msg.show { display: block; } .msg.bad { background: #3b1219; color: #ffb3b8; } .msg.ok { background: #12301b; color: #9be9a8; } .msg.info { background: #232633; color: #c9cfe0; }
+  kbd { background: var(--card2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font-size: 11.5px; }
+  .empty { color: var(--muted); font-size: 13.5px; padding: 4px 0; }
+  /* preview */
+  #previewWrap { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(135deg,#3a3d45,#15161a); }
+  #previewWrap::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(#ffffff08 0% 25%, transparent 0% 50%) 0 0/24px 24px; }
+  #preview { position: absolute; inset: 0; }
+  #air { position: absolute; top: 8px; right: 8px; z-index: 2; font: 800 11px Arial; letter-spacing: .08em; padding: 4px 8px; border-radius: 6px; background: #000a; color: #bbb; }
+  #air.on { background: var(--red); color: #fff; }
+  .nav { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+  .nav .ref { flex: 1; text-align: center; font-weight: 700; }
+  .nav button.arrow { font-size: 18px; padding: 6px 14px; }
+  /* heard list */
+  #heard { min-height: 54px; max-height: 110px; overflow: auto; background: #101115; border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; margin-top: 8px; font-size: 13px; }
+  #heard .i { color: var(--muted); }
+  #found { display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow: auto; }
+  .hit { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 9px; background: #101115; }
+  .hit b { flex: 1; } .hit small { color: var(--muted); font-size: 11px; }
+  /* Strong's */
+  #words { line-height: 2.1; }
+  .w { display: inline; cursor: pointer; border-radius: 5px; padding: 1px 2px; }
+  .w.t { border-bottom: 2px dotted var(--acc); }
+  .w.t:hover, .w.sel { background: #c87a4a33; }
+  .w sup { color: var(--acc2); font-size: 10px; margin-left: 1px; }
+  #entry { margin-top: 10px; padding: 10px; border-radius: 9px; background: #101115; border: 1px solid var(--line); display: none; }
+  #entry .lemma { font-size: 24px; } #entry .num { color: var(--acc2); font-weight: 700; }
+  /* names */
+  .auto { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin-bottom: 8px; background: #101115; }
+  .auto .acts { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .auto .nxt { color: var(--muted); font-size: 12px; }
+  .auto.live { border-color: var(--acc); }
+  /* look */
+  .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; }
+  .sw button { height: 34px; padding: 0; border-radius: 8px; border: 2px solid transparent; }
+  .sw button.on { border-color: #fff; box-shadow: 0 0 0 2px var(--acc); }
+  #palName { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .picrow { display: flex; gap: 8px; align-items: center; }
+  .picrow img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: #101115; border: 1px solid var(--line); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border-radius: 99px; padding: 6px 12px; font-size: 13px; }
+  .chips button.live { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .prev2 { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(135deg,#3a3d45,#15161a); margin-bottom: 10px; }
+  .prev2 > div { position: absolute; inset: 0; }
+  .lay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .lay button { padding: 8px 4px; font-size: 12.5px; line-height: 1.2; }
+  .lay button.on { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 700; }
+  .acct { display: grid; grid-template-columns: 120px 1fr auto auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .acct img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+  .song { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: #101115; margin-bottom: 5px; cursor: pointer; }
+  .song b { flex: 1; } .song small { color: var(--muted); }
+  .song.on { border-color: var(--acc); }
+  .slide { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #101115; margin-bottom: 5px; cursor: pointer; white-space: pre-wrap; font-size: 13.5px; }
+  .slide .n { color: var(--acc2); font-weight: 700; font-size: 11.5px; display: block; margin-bottom: 2px; }
+  .slide.cur { border-color: #8a8f99; } .slide.live { border-color: var(--acc); background: #2a1c14; }
+  .scroll { max-height: 320px; overflow: auto; }
+  .sugg { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 20; background: #101115; border: 1px solid #555a64; border-radius: 10px; max-height: 360px; overflow: auto; display: none; box-shadow: 0 10px 30px #000a; }
+  .sugg.show { display: block; }
+  .sugg .h { padding: 6px 10px 3px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .sugg .o { padding: 7px 10px; cursor: pointer; font-size: 13.5px; }
+  .sugg .o small { color: var(--muted); display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sugg .o mark { background: #c87a4a55; color: inherit; border-radius: 3px; }
+  .sugg .o.sel, .sugg .o:hover { background: #2a1c14; }
+  .smini { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: #101115; margin-bottom: 8px; cursor: pointer; }
+  .smini.sel { border-color: var(--acc); background: #2a1c14; } .smini.live { box-shadow: 0 0 0 2px var(--red) inset; }
+  .smini b { display: block; } .smini small { color: var(--muted); }
+  .chips button.sel { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+  .sticky { position: sticky; top: var(--hdr, 92px); z-index: 4; box-shadow: 0 10px 24px #000c; }
+  .sticky .prev2 { width: min(100%, calc(32vh * 16 / 9)); margin-left: auto; margin-right: auto; }
+  .noanim * { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }
+  #lookPrev :is(.tpl-em, .cwlt-logo, .cwlt-word, .tsm-wm, .tsm-pic, .tsm-tab img, .tps-ic) { pointer-events: auto !important; cursor: ew-resize; }
+  #lookPrev :is(.tpl-em, .cwlt-logo, .cwlt-word, .tsm-pic, .tps-ic):hover { outline: 2px dashed #f0c2a0; outline-offset: 2px; }
+  /* big Look editor window (opened with ?mode=look) */
+  body.lookmode header .tabs, body.lookmode #addOverlay { display: none; }
+  body.lookmode main { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 16px; height: calc(100vh - 56px); padding: 14px; box-sizing: border-box; }
+  body.lookmode #lookLeft { min-height: 0; display: flex; flex-direction: column; }
+  body.lookmode #lookRight { overflow: auto; min-height: 0; padding-right: 4px; }
+  body.lookmode #lookLeft .card { margin-bottom: 10px; }
+  body.lookmode #lookLeft .prev2 { width: 100%; max-height: calc(100vh - 260px); aspect-ratio: 16/9; margin: 0 auto; }
+  body.lookmode .sticky { position: static; box-shadow: none; }
+  body.lookmode #lookPrev { background-size: cover; background-position: center; }
+  #lookBigCard { text-align: center; padding: 26px 14px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <span class="brand"><b>CW</b> Scripture</span>
+    <span class="pill"><span class="dot" id="linkDot"></span><span id="linkTxt">Starting…</span></span>
+    <span class="grow"></span>
+    <button id="lookDone" class="acc" style="display:none;padding:7px 26px">Done</button>
+    <button id="addOverlay" class="acc" title="Adds the lower-thirds layer to the scene in Preview (ready)" disabled>+ Add to this scene</button>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-t="scripture" class="on">Scripture</button><button data-t="lyrics">Lyrics</button><button data-t="sermon">Sermon</button><button data-t="names">Names</button><button data-t="social">Social media</button><button data-t="look">Look</button><button data-t="settings">Settings</button>
+  </div>
+</header>
+
+<main>
+<!-- ======================= SCRIPTURE ======================= -->
+<section class="tab on" id="t-scripture">
+  <div class="card">
+    <div class="row">
+      <div style="position:relative;flex:1"><input type="text" id="search" autocomplete="off" placeholder="Lev 19 2 · Rom 8:28-30 · or words: “love is patient”"><div class="sugg" id="sugg"></div></div>
+      <button class="no acc" id="go">Show</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div style="position:relative;flex:1"><input type="text" id="verFind" autocomplete="off" spellcheck="false" title="Type a short name like KJV, NHEB, or a language like Spanish"><div class="sugg" id="verSugg"></div></div>
+      <select id="version" hidden></select>
+      <div class="no"><div class="seg" id="count" title="How many verses on screen at once"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
+    </div>
+    <div class="hint">The numbers choose how many verses appear together.</div>
+    <div class="msg" id="searchMsg"></div>
+  </div>
+
+  <div class="card">
+    <div id="previewWrap"><div id="air">NOT ON SCREEN</div><div id="preview"></div></div>
+    <div class="nav">
+      <button class="arrow" id="prev" title="Previous verse (←)">◀</button>
+      <span class="ref" id="navRef">—</span>
+      <button class="arrow" id="next" title="Next verse (→)">▶</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="red big" id="hide" title="Esc">Hide</button>
+      <button class="acc big" id="show" title="Enter">Show on screen</button>
+    </div>
+    <details><summary>Edit the words before showing</summary>
+      <div class="grid2">
+        <div><label>Title</label><input type="text" id="edRef"></div>
+        <div><label>Small label</label><input type="text" id="edVer"></div>
+      </div>
+      <label>Text</label><textarea id="edText"></textarea>
+      <div class="hint">Changes stay until you move to another verse.</div>
+    </details>
+    <div class="hint">Keys: <kbd>Enter</kbd> show · <kbd>Esc</kbd> hide · <kbd>←</kbd> <kbd>→</kbd> previous / next</div>
+  </div>
+
+  <div class="card">
+    <h2>Word study (Strong's)</h2>
+    <div id="words" class="empty">Load a scripture, then tap a word to see the Hebrew or Greek behind it.</div>
+    <div id="entry"></div>
+    <div class="hint">Strong's numbers follow the King James wording. Strong's Concordance (1890) is free to use.</div>
+  </div>
+
+  <div class="card">
+    <h2>Listening</h2>
+    <div id="micRow" style="display:none"><label style="margin-top:0">Microphone to listen to</label>
+      <div class="row"><select id="micSrc"></select><button class="no" id="micRefresh" title="Look again for microphones">↻</button></div>
+      <div style="height:8px;background:#101115;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:8px 0"><div id="lvlBar" style="height:100%;width:0;background:linear-gradient(90deg,#2ea043 60%,#d4a72c 85%,#e5484d);transition:width .15s"></div></div></div>
+    <button id="mic" class="big" style="width:100%">🎙️ Start listening</button>
+    <label>When a scripture is heard</label>
+    <div class="seg" id="mode"><button data-v="auto">Show at once</button><button data-v="ask">Ask me first</button></div>
+    <div id="heard"><span class="i">What the microphone hears will appear here.</span></div>
+    <div class="msg" id="micMsg"></div>
+    <h2 style="margin-top:12px">Scriptures heard</h2>
+    <div id="found"><div class="empty">None yet.</div></div>
+  </div>
+</section>
+
+<!-- ======================= LYRICS ======================= -->
+<section class="tab" id="t-lyrics">
+  <div class="card" id="songCard" style="display:none">
+    <div class="row"><b id="songTitle" style="font-size:16px"></b><span class="grow"></span><button class="no" id="songEdit">Edit</button><button class="no" id="songClose">Close</button></div>
+    <div class="row" style="margin-top:8px">
+      <span class="no" style="color:var(--muted);font-size:12.5px">Lines on screen</span>
+      <div class="seg" id="lpSeg"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="0">Whole verse</button></div>
+    </div>
+    <div class="prev2" style="margin-top:10px"><div id="lyrPrev"></div></div>
+    <div class="nav">
+      <button class="arrow" id="lyrPrevBtn" title="Previous (←)">◀</button><span class="ref" id="lyrPos">—</span><button class="arrow" id="lyrNextBtn" title="Next (→)">▶</button>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="red big" id="lyrHide">Hide</button><button class="acc big" id="lyrShow">Show on screen</button></div>
+    <label class="chk"><input type="checkbox" id="lyrTitle"> Show the song title above the words</label>
+    <div class="scroll" id="slides" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card" id="songEditor" style="display:none">
+    <h2 id="edHead">Add a song</h2>
+    <div class="grid2"><div><label>Song title</label><input type="text" id="sgTitle"></div><div><label>Singer / writer (optional)</label><input type="text" id="sgArtist"></div></div>
+    <label>Words (leave an empty line between verses)</label><textarea id="sgWords" style="min-height:220px"></textarea>
+    <div class="row" style="margin-top:8px"><button class="red no" id="sgDelete">Delete song</button><span class="grow"></span><button class="no" id="sgCancel">Cancel</button><button class="acc no" id="sgSave">Save song</button></div>
+  </div>
+
+  <div class="card">
+    <h2>My songs (work without internet)</h2>
+    <div class="row"><input type="text" id="songFilter" placeholder="Search my songs"><button class="no acc" id="songAdd">+ Add a song myself</button></div>
+    <div class="scroll" id="songList" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Download songs from the internet</h2>
+    <div class="row"><input type="text" id="netQ" placeholder="Song title, and singer if you know it"><button class="no acc" id="netGo">Search</button></div>
+    <div class="msg" id="netMsg"></div>
+    <div class="scroll" id="netList" style="margin-top:8px"></div>
+    <div class="hint">The internet is used only to download. Downloaded songs are kept in CW Studio and show without internet. Live-streaming song words usually needs a church streaming licence (for example CCLI).</div>
+  </div>
+</section>
+
+<!-- ======================= SERMON ======================= -->
+<section class="tab" id="t-sermon">
+  <div class="card">
+    <div class="prev2"><div id="smPrev"></div></div>
+    <div class="row"><span class="no" id="smAir" style="color:var(--muted)">Not on screen</span><span class="grow"></span><button class="no red" id="smHide">Hide</button><button class="no acc" id="smShow">Show on screen</button></div>
+  </div>
+  <div class="card">
+    <h2>Design</h2>
+    <div class="lay" id="smLay">
+      <button data-v="classic">Classic (TPN)</button><button data-v="split">With logo block</button><button data-v="centre">Centred</button>
+      <button data-v="ribbon">Full-width ribbon</button><button data-v="minimal">Words only</button><button data-v="card">Card</button>
+    </div>
+    <div class="hint">Colours, size, position and moving background: Look tab → Sermon.</div>
+  </div>
+  <div class="card">
+    <h2>Saved sermons — tap one to preview it</h2>
+    <div id="smList"></div>
+    <button id="smAdd">+ Save a new sermon title</button>
+  </div>
+  <div class="card" id="smEditCard">
+    <h2>Edit the chosen one</h2>
+    <label>Label on the gold tab</label>
+    <input type="text" id="smTab" placeholder="TODAY'S MESSAGE"><div class="chips" id="smTabs" style="margin-top:6px"><button>Today's message</button><button>Exposition</button><button>Sermon</button><button>Bible study</button></div>
+    <label>Title (put *stars* around words to make them gold)</label><input type="text" id="smTitle" placeholder="The Imago Dei 2">
+    <label>Line under it (optional)</label><input type="text" id="smSub" placeholder="— The PriestNation —">
+    <label class="chk"><input type="checkbox" id="smGlow"> Make a number at the end gold and glowing (like “2”)</label>
+    <label class="chk"><input type="checkbox" id="smAuto"> Show by itself every <input type="number" id="smEvery" min="1" max="120" style="width:64px;margin:0 4px"> min, for <input type="number" id="smSecs" min="3" max="120" style="width:64px;margin:0 4px"> sec</label>
+    <div class="row" style="margin-top:6px"><button class="red no" id="smDel">Delete</button></div>
+  </div>
+</section>
+
+<!-- ======================= NAMES & TITLES ======================= -->
+<section class="tab" id="t-names">
+  <div class="card">
+    <h2>Saved names — tap one to preview it</h2>
+    <div class="chips" id="quick"></div>
+    <div class="prev2" style="margin-top:10px"><div id="namePrev"></div></div>
+    <div class="row"><span class="no" id="nameAir" style="color:var(--muted)">Nothing on screen</span><span class="grow"></span><button class="no red" id="nameHide">Hide</button><button class="no acc" id="nameShow">Show on screen</button></div>
+    <div class="hint">Everything you type below is saved and stays after closing CW Studio. Names have their own layer and can show together with a scripture.</div>
+  </div>
+  <div id="autos"></div>
+  <button id="addAuto">+ Save a new name or title</button>
+  <div class="hint">Tip: several names on one bar — write them like <b>Pastor: Menorah | Sir: Jasper</b>.</div>
+</section>
+
+<!-- ======================= SOCIAL MEDIA ======================= -->
+<section class="tab" id="t-social">
+  <div class="card">
+    <div class="prev2"><div id="socPrev"></div></div>
+    <div class="row"><span class="no" id="socAir" style="color:var(--muted)">Not on screen</span><span class="grow"></span><button class="no red" id="socHide">Hide</button><button class="no acc" id="socShow">Show on screen</button></div>
+  </div>
+  <div class="card">
+    <h2>Design</h2>
+    <div class="lay" id="socLay">
+      <button data-v="row">All in one bar</button><button data-v="cycle">One at a time</button><button data-v="card">Follow-us card</button>
+      <button data-v="pills">Floating pills</button><button data-v="ticker">Scrolling strip</button><button data-v="corner">Icons + one name</button>
+    </div>
+    <div class="grid2">
+      <div><label>Heading</label><input type="text" id="socTitle" placeholder="Follow us"></div>
+      <div><label>One name for all (for “Icons + one name”)</label><input type="text" id="socCommon" placeholder="@yourname"></div>
+      <div><label>Seconds per account (one at a time)</label><input type="number" id="socEvery" min="3" max="30"></div>
+      <div><label>Hide by itself after (sec, 0 = stay)</label><input type="number" id="socSecs" min="0" max="600"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="socAuto"> Show by itself every <input type="number" id="socMins" min="1" max="120" style="width:64px;margin:0 4px"> minutes</label>
+    <div class="hint">Colours, position and size: Look tab → Social media.</div>
+  </div>
+  <div class="card">
+    <h2>My accounts (saved)</h2>
+    <div id="accts"></div>
+    <button id="acctAdd">+ Add an account</button>
+    <input type="file" id="iconFile" accept="image/*" style="display:none">
+    <div class="hint">Tick the accounts to show. “Icon” lets you use your own picture for an account.</div>
+  </div>
+</section>
+
+<!-- ======================= LOOK ======================= -->
+<section class="tab" id="t-look">
+  <div class="card" id="lookBigCard" style="display:none">
+    <div style="font-size:15px;margin-bottom:12px">Change how your lower thirds look</div>
+    <button class="acc big" id="openLook">Open the big Look editor</button>
+    <div class="hint" style="margin-top:10px">A large preview over your live camera, with all the settings beside it.</div>
+  </div>
+  <div class="card sticky" id="lookMain">
+    <label style="margin-top:0">Change the look of</label>
+    <div class="seg" id="lookFor"><button data-v="verse">Scripture</button><button data-v="name">Names</button><button data-v="sermon">Sermon</button><button data-v="social">Social</button><button data-v="lyrics">Lyrics</button></div>
+    <div class="prev2" style="margin-top:10px;margin-bottom:4px"><div id="lookPrev"></div></div>
+    <div class="hint" style="text-align:center;margin-top:0">Drag the picture left or right (or scroll on it) to make it smaller or bigger.</div>
+    <div id="lookTools" style="display:none">
+      <div class="row" style="margin-top:8px"><span class="no" style="color:var(--muted);font-size:12.5px">Preview over</span>
+        <div class="seg" id="lookBg"><button data-v="cam">Your live camera</button><button data-v="grey">Plain grey</button><button data-v="black">Black</button></div></div>
+      <div class="row" style="margin-top:8px"><button class="red big" id="lookHide">Hide</button><button class="acc big" id="lookTry">Show on screen to try it</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <div id="lyrBox"><label style="margin-top:0">Lyrics background (made for songs)</label>
+      <div class="lay" data-seg="lyrBg" style="grid-template-columns:repeat(4,1fr);margin-bottom:6px"><button data-v="stage">Stage lights</button><button data-v="waves">Sound waves</button><button data-v="bokeh">Soft lights</button><button data-v="equalizer">Music bars</button>
+        <button data-v="glow">Worship glow</button><button data-v="glass">Frosted glass</button><button data-v="none">No background</button></div></div>
+    <div id="styleBox"><label style="margin-top:0">Style</label>
+    <div class="seg" data-seg="socBg" style="margin-bottom:6px"><button data-v="box">With background</button><button data-v="none">No background (words only)</button></div>
+    <div class="seg" data-seg="template"><button data-v="lively">Lively (moving lights)</button><button data-v="plain">Plain</button></div></div>
+    <label>Colours</label>
+    <div class="sw" id="swatches"></div>
+    <div id="palName"></div>
+  </div>
+  <div class="card" id="picCard">
+    <div id="badgeBox"><label style="margin-top:0">What sits in the lower third</label>
+      <div class="seg" data-seg="badge"><button data-v="logo">Logo or picture</button><button data-v="service">Service name</button></div>
+      <div id="serviceBox" style="margin-top:8px">
+        <div class="lay" id="services" style="grid-template-columns:repeat(2,1fr)"></div>
+        <div class="row" style="margin-top:6px"><input type="text" id="svcNew" placeholder="Add a service name, e.g. Youth Service"><button class="no" id="svcAdd">Add</button></div>
+        <div class="hint">Click a name to use it. Click ✕ to remove it. The name moves and sizes like the logo.</div>
+      </div></div>
+    <div id="picOnly"><label>Picture</label>
+    <div class="picrow"><img id="picPrev" alt=""><button id="picChoose">Change picture</button><button id="picLogo">TPN logo</button><button id="picNone">No picture</button></div></div>
+    <label style="font-size:14px;color:var(--text);font-weight:700">Picture size: <span data-out="picSize"></span>%</label>
+    <div class="row"><button class="no big" id="picSmaller" title="Smaller">−</button><input type="range" min="40" max="220" step="5" data-k="picSize"><button class="no big" id="picBigger" title="Bigger">+</button></div>
+    <div class="grid2">
+      <div><label>How the picture comes in</label><select data-k="picIn"><option value="pop">Pop</option><option value="spin">Spin in</option><option value="flip">Flip</option><option value="zoom">Zoom</option><option value="drop">Drop and bounce</option><option value="fade">Fade</option></select></div>
+      <div><label>While on screen</label><select data-k="picLoop"><option value="none">Still</option><option value="glow">Glow</option><option value="shine">Shine</option><option value="coin">Turn like a coin</option><option value="float">Float</option><option value="beat">Heartbeat</option></select></div>
+    </div>
+    <input type="file" id="picFile" accept="image/*" style="display:none">
+    <div id="placeBox"><label>Where the picture sits</label>
+      <div class="seg" data-seg="picPlace"><button data-v="out">Badge beside the bar</button><button data-v="in">Inside the bar</button></div></div>
+
+    <label>Picture shape</label>
+    <div class="seg" data-seg="picShape"><button data-v="round">Round</button><button data-v="rect">Rectangle</button><button data-v="cutout">Cut-out (no frame)</button></div>
+  </div>
+  <div class="card">
+    <label style="margin-top:0">Position</label>
+    <div class="seg" data-seg="position"><button data-v="bottom">Bottom</button><button data-v="top">Top</button><button data-v="center">Middle</button></div>
+    <label>Left, middle or right</label>
+    <div class="seg" data-seg="side"><button data-v="left">Left</button><button data-v="center">Middle</button><button data-v="right">Right</button></div>
+    <div id="sideBox"><label>Icon colours</label>
+      <div class="seg" data-seg="iconColours"><button data-v="brand">Each app's colour</button><button data-v="match">Match the lower third</button></div></div>
+    <div id="alignBox"><label>Words</label>
+      <div class="seg" data-seg="align"><button data-v="left">Left</button><button data-v="center">Centre</button></div></div>
+    <label>Text size: <span data-out="textSize"></span></label><input type="range" min="22" max="64" data-k="textSize">
+    <div id="widthBox"><label>Width: <span data-out="width"></span>%</label><input type="range" min="45" max="100" data-k="width"></div>
+    <div id="lightsBox"><label>Moving background</label>
+      <div class="lay" data-seg="bgFx" style="grid-template-columns:repeat(4,1fr)"><button data-v="mix">Mix</button><button data-v="lights">Floating lights</button><button data-v="shine">Shine</button><button data-v="waves">Waves</button>
+        <button data-v="sparkle">Sparkles</button><button data-v="rays">Light rays</button><button data-v="flow">Colour flow</button><button data-v="stripes">Stripes</button></div>
+      <label>How much movement</label>
+      <div class="seg" data-seg="motion"><button data-v="0">Off</button><button data-v="1">Gentle</button><button data-v="2">Normal</button><button data-v="3">Lively</button></div></div>
+    <button id="copyLook" style="margin-top:10px">Use this look for all of them</button>
+    <details><summary>More options</summary>
+      <div class="grid2">
+        <div><label>Verse font (plain)</label><select data-k="font">
+          <option value="'Segoe UI', Arial, sans-serif">Clean</option><option value="Georgia, 'Times New Roman', serif">Classic</option>
+          <option value="'Palatino Linotype', Palatino, serif">Elegant</option><option value="'Trebuchet MS', Arial, sans-serif">Friendly</option><option value="Arial Black, Arial, sans-serif">Bold</option></select></div>
+        <div><label>Most lines</label><input type="number" min="1" max="8" data-k="maxLines"></div>
+        <div><label>Hide scripture by itself after (sec, 0 = stay)</label><input type="number" min="0" max="600" data-k="autoHide"></div>
+        <div><label>Box see-through (plain): <span data-out="bgOpacity"></span>%</label><input type="range" min="20" max="100" data-k="bgOpacity"></div>
+      </div>
+      <label class="chk"><input type="checkbox" data-k="showVersion"> Show Bible version (KJV, BSB…)</label>
+      <label class="chk"><input type="checkbox" data-k="verseNums"> Verse numbers when several verses show</label>
+      <label class="chk"><input type="checkbox" data-k="upperRef"> Capital-letter title (plain)</label>
+      <button id="resetLook" style="margin-top:6px">Back to the original look</button>
+    </details>
+  </div>
+</section>
+
+<!-- ======================= SETTINGS ======================= -->
+<section class="tab" id="t-settings">
+  <div class="card">
+    <label style="margin-top:0">Speech language</label>
+    <select id="lang"><option value="en-GH">English (Ghana)</option><option value="en-NG">English (Nigeria)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-ZA">English (South Africa)</option><option value="en-KE">English (Kenya)</option></select>
+    <label>Ignore the same scripture if heard again within (seconds)</label><input type="number" id="repeat" min="5" max="600">
+    <label class="chk"><input type="checkbox" id="follow"> When "verse 17" is said on its own, use the same chapter</label>
+    <label class="chk"><input type="checkbox" id="quotes"> Catch scriptures that are read or quoted, even without saying where they are</label>
+    <label class="chk"><input type="checkbox" id="one"> Only one lower third on screen at a time (showing one hides the others)</label>
+    <label>Every lower third hides by itself after (seconds, 0 = stays until you hide it)</label><input type="number" id="hideAll" min="0" max="600" style="width:110px">
+    <div class="hint">One setting for scripture, names, sermon titles and social media (lyrics follow the song). Names and titles set to appear "By itself every … min" use their own "for … sec".</div>
+  </div>
+  <div class="card" id="linkCard">
+    <h2>Link</h2>
+    <div class="grid2"><div><label>Port</label><input type="number" id="port"></div><div><label>Password</label><input type="text" id="pass" autocomplete="off"></div></div>
+    <button id="reconnect" style="margin-top:8px">Connect again</button>
+  </div>
+  <div class="card"><h2>Bibles</h2>
+    <div class="hint" style="margin:0 0 8px">Built in: KJV, NHEB, BSB, WEB, LEB, BBE, AKJV, UKJV, MKJV, ASV, YLT, LITV, Douay-Rheims, CPDV, ACV, Jubilee 2000, Darby, Webster, Geneva 1599. All work without internet.</div>
+    <button id="moreBibles" class="acc">Get more Bibles from the internet</button>
+    <div class="hint">More than 100 free Bibles in English, French, Spanish, Portuguese, German, Chinese, Korean and other languages. Each one downloads once and then works offline.</div>
+    <div id="dlList"></div>
+  </div>
+  <div class="card"><h2>About</h2><div class="hint" style="margin:0">Bibles are free to use (public domain or free licences). LEB: Lexham English Bible, © Faithlife, used under its free licence. Extra Bibles come from the open Bible Databases collection. Strong's Hebrew &amp; Greek dictionaries (1890).</div></div>
+</section>
+</main>
+
+<script src="tpn-lt.js"></script>
+<script src="common.js"></script>
+<script src="bibles/catalog.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const VERSIONS = { KJV: 'King James Version', NHEB: 'New Heart English Bible (easy to read)', BSB: 'Berean Standard Bible', WEB: 'World English Bible', LEB: 'Lexham English Bible', BBE: 'Bible in Basic English (simple words)', AKJV: 'American King James Version', UKJV: 'Updated King James Version', MKJV: 'Modern King James Version', ASV: 'American Standard Version', YLT: "Young's Literal Translation", LITV: "Green's Literal Translation", DRC: 'Douay-Rheims (Catholic)', CPDV: 'Catholic Public Domain Version', ACV: 'A Conservative Version', JUB: 'Jubilee Bible 2000', DBY: 'Darby Bible', WBT: 'Webster Bible', GNV: 'Geneva Bible (1599)' };
+const BUILT_IN = Object.keys(VERSIONS);
+// Bibles downloaded from the internet (kept on this computer, so they work offline)
+const downloaded = (() => { try { return JSON.parse(localStorage.getItem('cwDownloaded')) || {}; } catch (e) { return {}; } })();
+Object.entries(downloaded).forEach(([k, n]) => { VERSIONS[k] = n; });
+// versions owned by publishers: they cannot be included or downloaded for free
+const OWNED = { NIV: 'New International Version', NKJV: 'New King James Version', ESV: 'English Standard Version', NLT: 'New Living Translation', AMP: 'Amplified Bible', AMPC: 'Amplified Bible, Classic', MSG: 'The Message', NASB: 'New American Standard Bible', CSB: 'Christian Standard Bible', HCSB: 'Holman Christian Standard Bible', NRSV: 'New Revised Standard Version', RSV: 'Revised Standard Version', CEV: 'Contemporary English Version', GNT: 'Good News Translation', GNB: 'Good News Bible', TPT: 'The Passion Translation', NET: 'NET Bible', NCV: 'New Century Version', CEB: 'Common English Bible', ERV: 'Easy-to-Read Version', ICB: 'International Children’s Bible', TLB: 'The Living Bible', MEV: 'Modern English Version', NIRV: 'New International Reader’s Version', NABRE: 'New American Bible', CJB: 'Complete Jewish Bible', KJ21: '21st Century King James', EXB: 'Expanded Bible', VOICE: 'The Voice', PHILLIPS: 'J.B. Phillips New Testament', TNIV: 'Today’s New International Version', NRSVUE: 'NRSV Updated Edition', NASB1995: 'NASB 1995', AMPLIFIED: 'Amplified Bible' };
+const NEAR = { NIV: 'NHEB, BSB, WEB', NKJV: 'MKJV, UKJV, AKJV', ESV: 'BSB, LEB, WEB', NLT: 'NHEB, BBE', AMP: 'LEB, BSB', AMPC: 'LEB, BSB', MSG: 'BBE, NHEB', NASB: 'LEB, ASV, LITV', CSB: 'BSB, LEB', HCSB: 'BSB, LEB', NRSV: 'WEB, NHEB', RSV: 'ASV, WEB', CEV: 'BBE, NHEB', GNT: 'BBE, NHEB', GNB: 'BBE, NHEB', TPT: 'NHEB, BBE', NET: 'LEB, WEB', NCV: 'BBE, NHEB', CEB: 'NHEB, WEB', ERV: 'BBE, NHEB', ICB: 'BBE', TLB: 'BBE, NHEB', MEV: 'MKJV, UKJV', NIRV: 'BBE, NHEB', NABRE: 'DRC, CPDV', CJB: 'NHEB, WEB', KJ21: 'KJV, AKJV' };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------------- saved settings ---------------- */
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const stampOf = k => +(localStorage.getItem('cwT:' + k) || 0);
+const pushT = {};
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('cwT:' + k, Date.now()); } catch (e) {} clearTimeout(pushT[k]); pushT[k] = setTimeout(() => pushStore(k), 900); };
+const REALM = 'OBS_WEBSOCKET_DATA_REALM_GLOBAL', STORE_KEYS = ['cwStyle', 'cwCfg', 'cwAutos', 'cwSocial', 'cwSongs', 'cwSermons'];
+function pushStore(k) { if (!window.link || !link.ok) return; const v = load(k, null); if (v == null) return; link.request('SetPersistentData', { realm: REALM, slotName: k, slotValue: { t: stampOf(k), v } }).catch(() => {}); }
+let synced = false;
+async function syncStore() {
+  if (synced) return; synced = true;
+  for (const k of STORE_KEYS) {
+    try {
+      const r = await link.request('GetPersistentData', { realm: REALM, slotName: k }), sv = r.responseData && r.responseData.slotValue;
+      if (sv && sv.v != null && sv.t > stampOf(k)) { try { localStorage.setItem(k, JSON.stringify(sv.v)); localStorage.setItem('cwT:' + k, sv.t); } catch (e) {} adopt(k, sv.v); }
+      else pushStore(k);
+    } catch (e) {}
+  }
+}
+function adopt(k, v) {
+  if (k === 'cwStyle') { style = Object.assign({}, CW.DEFAULT_STYLE, v); syncLook(); drawPreview(); sendStyle(); }
+  else if (k === 'cwCfg') { const keep = { port: cfg.port, pass: cfg.pass }; Object.assign(cfg, v, inStudio ? keep : {}); drawMode(); drawCount(); if (!VERSIONS[cfg.version]) cfg.version = 'KJV'; $('#version').value = cfg.version; showVer();
+    $('#one').checked = cfg.one !== false; if ($('#hideAll')) $('#hideAll').value = +cfg.hideAll || 0; lookFor = cfg.lookFor || 'verse'; syncLook();
+    const r = cfg.lastRef; if (r) setRef(r.book, r.chapter, r.verse, r.count || cfg.count).then(drawCount);
+    const tb = document.querySelector('#tabs button[data-t="' + (cfg.tab || 'scripture') + '"]'); if (tb && !LOOKMODE) tb.click();
+    if (cfg.songId && songs.length) { const sg = songs.find(x => x.id === cfg.songId); if (sg) openSong(sg); } }
+  else if (k === 'cwAutos') { autos = v; drawAutos(); }
+  else if (k === 'cwSocial') { social = Object.assign(social, v); drawSocial(); }
+  else if (k === 'cwSermons') { sermons = Object.assign(sermons, v); drawSermons(); }
+  else if (k === 'cwSongs') { songs = v; drawSongs(); if (cfg.songId && !song) { const sg = songs.find(x => x.id === cfg.songId); if (sg) openSong(sg); } }
+}
+let style = Object.assign({}, CW.DEFAULT_STYLE, load('cwStyle', {}));
+if (style.template && !['lively', 'plain'].includes(style.template)) { // looks saved by the first test version
+  if (window.CWTPN && CWTPN.PALETTES[style.template]) style.palette = style.template;
+  style.template = style.template === 'simple' ? 'plain' : 'lively';
+}
+const cfg = Object.assign({ one: true, tab: 'scripture', lookFor: 'verse', lastRef: null, songId: '', mode: 'auto', lang: 'en-GH', port: 4466, pass: '', version: 'KJV', count: 1, follow: true, repeat: 45 }, load('cwCfg', {}));
+const saveCfg = () => save('cwCfg', cfg);
+const urlQ = new URLSearchParams(location.search), inStudio = urlQ.has('password'), LOOKMODE = urlQ.get('mode') === 'look';
+if (inStudio) { cfg.port = +urlQ.get('port') || 4466; cfg.pass = urlQ.get('password'); }
+
+/* ---------------- tabs ---------------- */
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + b.dataset.t));
+  curTab = b.dataset.t; if (!LOOKMODE) { cfg.tab = curTab; saveCfg(); } drawPreview(); drawLookPrev(); drawSocPrev(); drawLyrPrev(); drawSmPrev(); drawNamePrev(); };
+let curTab = 'scripture';
+
+/* ---------------- Bibles (loaded when first needed) ---------------- */
+const loading = {};
+function getScript(src, test) { if (test()) return Promise.resolve(); if (!loading[src]) loading[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not open ' + src)); document.head.appendChild(s); }); return loading[src]; }
+/* downloaded Bibles live in this computer's storage (IndexedDB), not on the internet */
+function bibleDB() { return new Promise((ok, no) => { const r = indexedDB.open('cwBibles', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+async function dbGet(k) { const db = await bibleDB(); return new Promise((ok, no) => { const q = db.transaction('b').objectStore('b').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+async function dbPut(k, v) { const db = await bibleDB(); return new Promise((ok, no) => { const t = db.transaction('b', 'readwrite'); t.objectStore('b').put(v, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); }
+async function dbDel(k) { const db = await bibleDB(); return new Promise(ok => { const t = db.transaction('b', 'readwrite'); t.objectStore('b').delete(k); t.oncomplete = ok; t.onerror = ok; }); }
+async function getBible(v) {
+  if (window.BIBLES && BIBLES[v]) return BIBLES[v];
+  if (BUILT_IN.includes(v)) return getScript('bibles/' + v + '.js', () => window.BIBLES && BIBLES[v]).then(() => BIBLES[v]);
+  const b = await dbGet(v); if (!b) throw new Error('This Bible is not on this computer any more.');
+  window.BIBLES = window.BIBLES || {}; BIBLES[v] = b; return b;
+}
+
+/* ---------------- link to CW Studio and the preview window ---------------- */
+let bc = null; try { bc = new BroadcastChannel('cwscripture'); } catch (e) {}
+const link = window.link = CW.OBSLink({ port: cfg.port, password: cfg.pass, events: 1 | 512 /* general + CW Studio's own events */ });
+link.onState = (s, why) => {
+  $('#linkDot').className = 'dot ' + (s === 'ok' ? 'ok' : s === 'error' ? 'bad' : 'warn');
+  $('#linkTxt').textContent = s === 'ok' ? 'Linked to CW Studio' : s === 'error' ? 'Link: ' + why : 'Linking…';
+  $('#addOverlay').disabled = s !== 'ok';
+  if (s === 'ok') { sendStyle(); syncStore(); if (NATIVE && !LOOKMODE) loadMics(); }
+};
+link.onEvent = m => {
+  if (m.type === 'hello') resend();
+  else if (m.type === 'style' && m.from === 'editor' && !LOOKMODE && m.style) { style = Object.assign({}, CW.DEFAULT_STYLE, m.style); try { localStorage.setItem('cwStyle', JSON.stringify(style)); } catch (e) {} syncLook(); drawPreview(); }
+  else if (m.type === 'style' && m.from === 'panel' && LOOKMODE && m.style) { style = Object.assign({}, CW.DEFAULT_STYLE, m.style); syncLook(); drawLookPrev(); }
+};
+if (bc) bc.onmessage = e => { if (e.data && e.data.type === 'hello') resend(); };
+function resend() { send({ type: 'style', style }); ['verse', 'name', 'social', 'lyrics', 'sermon'].forEach(l => { if (onAir[l]) send({ type: 'show', layer: l, data: onAir[l], style }); }); }
+const layerHideT = {};
+function layerGone(l) {
+  if (l === 'verse') { onAir.verse = null; drawPreview(); }
+  else if (l === 'name') { clearTimeout(nameHideT); nameGone(); }
+  else if (l === 'social') { clearTimeout(socHideT); socGone(); }
+  else if (l === 'sermon') { clearTimeout(smHideT); smGone(); }
+}
+function send(m) {
+  // one setting: every lower third (not lyrics) hides by itself after the set time, and the panel knows it went
+  if (m && m.type === 'show' && !LOOKMODE && m.layer !== 'lyrics') {
+    const secs = +m.secs || +cfg.hideAll || (m.layer === 'verse' ? +style.autoHide || 0 : 0);
+    clearTimeout(layerHideT[m.layer]);
+    if (secs > 0) { m = Object.assign({}, m, { secs }); const l = m.layer, d = m.data; layerHideT[l] = setTimeout(() => { if (onAir[l] === d || (l === 'name' && onAir.name)) layerGone(l); }, secs * 1000 + 300); }
+  }
+  if (m && m.type === 'hide') clearTimeout(layerHideT[m.layer]);
+  link.send(m); if (bc) bc.postMessage(m); try { localStorage.setItem('cwMsg', JSON.stringify(Object.assign({ t: Date.now() + Math.random() }, m))); } catch (e) {} }
+let styleT = 0; function sendStyle() { clearTimeout(styleT); styleT = setTimeout(() => send({ type: 'style', style, from: LOOKMODE ? 'editor' : 'panel' }), 120); }
+
+/* ---------------- what is loaded / on screen ---------------- */
+let cur = null;                 // { book, chapter, verse, count, verses:[{n,text}], label, edit }
+const onAir = { verse: null, name: null, social: null, lyrics: null, sermon: null };
+let ctx = null;                 // last book/chapter heard, for "verse 17"
+let bibleNow = null;
+
+async function setRef(book, chapter, verse, count) {
+  const bible = bibleNow = await getBible(cfg.version);
+  const b = bible.books[book]; if (!b) return { ok: false, why: 'This book is not in ' + cfg.version + '.' };
+  const c = b[chapter - 1]; if (!c) return { ok: false, why: CW.BOOKS[book] + ' has ' + b.length + ' chapters.' };
+  if (verse > c.length) return { ok: false, why: CW.BOOKS[book] + ' ' + chapter + ' has ' + c.length + ' verses.' };
+  const last = Math.min(c.length, verse + count - 1), verses = [];
+  for (let v = verse; v <= last; v++) verses.push({ n: v, text: c[v - 1] });
+  cur = { book, chapter, verse, count, verses, edit: null, label: CW.BOOKS[book] + ' ' + chapter + ':' + verse + (last > verse ? '–' + last : '') };
+  ctx = { book, chapter }; cfg.lastRef = { book, chapter, verse, count }; saveCfg();
+  fillEditor(); drawWords(); return { ok: true, label: cur.label };
+}
+function loadRef(r, how) {
+  const count = r.to ? Math.min(r.to - r.verse + 1, 6) : cfg.count;
+  return setRef(r.book, r.chapter, r.verse || 1, count).then(res => { if (res.ok && how === 'show') showNow(); markFound(); return res; });
+}
+function pageData() {
+  if (cur && cur.edit) return cur.edit;
+  if (!cur) return { kind: 'verse', ref: '', version: '', text: '' };
+  const many = cur.verses.length > 1;
+  return { kind: 'verse', ref: cur.label, version: cfg.version, text: many ? cur.verses.map(v => '[' + v.n + '] ' + v.text).join(' ') : cur.verses[0].text };
+}
+function fillEditor() {
+  const d = pageData();
+  $('#edRef').value = d.ref; $('#edVer').value = d.version; $('#edText').value = d.text;
+  $('#navRef').textContent = cur ? cur.label + '  (' + cfg.version + ')' : '—';
+  drawPreview();
+}
+function editorData() { return { kind: 'verse', ref: $('#edRef').value.trim(), version: $('#edVer').value.trim(), text: $('#edText').value.trim() }; }
+function drawPreview() {
+  if (curTab !== 'scripture') return;
+  const d = editorData(); CW.renderLT($('#preview'), d.text || d.ref ? d : null, CW.layerStyle(style, 'verse'));
+  const same = onAir.verse && onAir.verse.ref === d.ref && onAir.verse.text === d.text;
+  $('#air').className = same ? 'on' : '';
+  $('#air').textContent = same ? 'ON SCREEN' : onAir.verse ? 'ON SCREEN NOW: ' + onAir.verse.ref : 'NOT ON SCREEN';
+}
+['#edRef', '#edVer', '#edText'].forEach(s => $(s).addEventListener('input', () => { if (cur) cur.edit = editorData(); drawPreview(); }));
+
+// move through the Bible: the arrows step by the number of verses on screen, across chapters and books
+async function step(dir) {
+  if (!cur) return;
+  const bible = bibleNow || await getBible(cfg.version);
+  let b = cur.book, c = cur.chapter, v = cur.verse + dir * cur.count;
+  const len = (bb, cc) => (bible.books[bb] && bible.books[bb][cc - 1] || []).length;
+  if (dir > 0 && v > len(b, c)) { c++; v = 1; if (c > bible.books[b].length) { b++; c = 1; if (b > 65) return; } }
+  if (dir < 0 && v < 1) {
+    if (cur.verse > 1) v = 1;
+    else { c--; if (c < 1) { b--; if (b < 0) return; c = bible.books[b].length; } v = Math.max(1, len(b, c) - cur.count + 1); }
+  }
+  await setRef(b, c, v, cur.count);
+  if (onAir.verse) showNow();
+}
+function clearOthers(keep) {
+  if (cfg.one === false) return;
+  if (keep !== 'verse' && onAir.verse) { onAir.verse = null; send({ type: 'hide', layer: 'verse' }); drawPreview(); }
+  if (keep !== 'name' && onAir.name) { send({ type: 'hide', layer: 'name' }); clearTimeout(nameHideT); nameGone(); }
+  if (keep !== 'social' && onAir.social) { send({ type: 'hide', layer: 'social' }); clearTimeout(socHideT); socGone(); }
+  if (keep !== 'lyrics' && onAir.lyrics) { onAir.lyrics = null; send({ type: 'hide', layer: 'lyrics' }); drawSlides(); }
+  if (keep !== 'sermon' && onAir.sermon) { send({ type: 'hide', layer: 'sermon' }); clearTimeout(smHideT); smGone(); }
+}
+const othersOn = keep => cfg.one !== false && ['verse', 'name', 'social', 'lyrics', 'sermon'].some(l => l !== keep && onAir[l]);
+function showNow() {
+  const d = editorData(); if (!d.text && !d.ref) return;
+  clearOthers('verse'); onAir.verse = d; send({ type: 'show', layer: 'verse', data: d, style }); drawPreview(); markFound();
+  clearTimeout(window.airT); if (+style.autoHide > 0) window.airT = setTimeout(() => { onAir.verse = null; drawPreview(); }, style.autoHide * 1000);
+}
+function hideNow() { onAir.verse = null; send({ type: 'hide', layer: 'verse' }); drawPreview(); markFound(); }
+$('#show').onclick = showNow; $('#hide').onclick = hideNow;
+$('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if (e.key === 'Escape') { if (suggOpen()) { closeSugg(); return; } ({ lyrics: lyrHide, sermon: () => $('#smHide').click(), names: () => $('#nameHide').click(), social: () => $('#socHide').click() }[curTab] || hideNow)(); e.preventDefault(); }
+  else if (e.key === 'Enter' && !typing) { ({ lyrics: lyrShow, sermon: () => $('#smShow').click(), names: () => $('#nameShow').click(), social: () => $('#socShow').click() }[curTab] || showNow)(); e.preventDefault(); }
+  else if (!typing && e.key === 'ArrowRight') (curTab === 'lyrics' ? lyrStep(1) : step(1));
+  else if (!typing && e.key === 'ArrowLeft') (curTab === 'lyrics' ? lyrStep(-1) : step(-1));
+});
+
+/* ---------------- version and verses-at-once ---------------- */
+function fillVersions() { $('#version').innerHTML = ''; Object.entries(VERSIONS).forEach(([k, n]) => $('#version').insertAdjacentHTML('beforeend', '<option value="' + k + '">' + k + ' — ' + esc(n) + '</option>')); }
+fillVersions();
+if (!VERSIONS[cfg.version]) cfg.version = 'KJV';
+$('#version').value = cfg.version;
+$('#version').onchange = async () => { cfg.version = $('#version').value; saveCfg(); showVer(); if (cur) { await setRef(cur.book, cur.chapter, cur.verse, cur.count); if (onAir.verse) showNow(); } };
+async function useVersion(v) { if (!VERSIONS[v]) return false; $('#version').value = v; await $('#version').onchange(); return true; }
+
+/* version search: type KJV, NIV, nheb, "spanish"... */
+let verItems = [], verAt = 0;
+const showVer = () => { if (document.activeElement !== $('#verFind')) $('#verFind').value = cfg.version + ' — ' + (VERSIONS[cfg.version] || ''); };
+function verMatches(q) {
+  q = q.trim().toLowerCase(); const out = [], code = q.toUpperCase().replace(/\s+/g, '');
+  const score = (k, n, lang) => { const kl = k.toLowerCase(), nl = n.toLowerCase(); if (!q) return 5; if (kl === q) return 0; if (kl.startsWith(q)) return 1; if (nl.startsWith(q)) return 2; if ((lang || '').toLowerCase().startsWith(q)) return 3; if (nl.includes(q)) return 4; return -1; };
+  const mine = Object.entries(VERSIONS).map(([k, n]) => ({ kind: 'have', k, n, sc: score(k, n, 'english') })).filter(x => x.sc >= 0 && (q || true)).sort((a, b) => a.sc - b.sc);
+  out.push(...mine.slice(0, q ? 12 : 40));
+  if (OWNED[code] && !VERSIONS[code]) out.unshift({ kind: 'owned', k: code, n: OWNED[code], sc: 0 });
+  const cat = (window.BIBLE_CATALOG || []).filter(([f]) => !VERSIONS[f]).map(([f, lang, n]) => ({ kind: 'get', k: f, n, lang, sc: score(f, n, lang) })).filter(x => x.sc >= 0 && x.sc < 5).sort((a, b) => a.sc - b.sc);
+  out.push(...cat.slice(0, 30));
+  return out;
+}
+function drawVer() {
+  const box = $('#verSugg'); if (!verItems.length) { box.classList.remove('show'); return; }
+  let html = '', last = '';
+  verItems.forEach((it, i) => {
+    if (it.kind !== last) { html += `<div class="h">${it.kind === 'have' ? 'On this computer' : it.kind === 'get' ? 'Download (free, then works offline)' : 'Not available'}</div>`; last = it.kind; }
+    if (it.kind === 'owned') html += `<div class="o" data-i="${i}">${esc(it.k)} — ${esc(it.n)}<small style="white-space:normal">${esc(it.k)} belongs to its publisher, so it cannot be included or downloaded for free.${NEAR[it.k] ? ' Close free ones: ' + NEAR[it.k] + '.' : ''}</small></div>`;
+    else html += `<div class="o${i === verAt ? ' sel' : ''}" data-i="${i}"><b>${esc(it.k)}</b> — ${esc(it.n)}${it.kind === 'get' ? `<small>${esc(it.lang)} · click to download</small>` : ''}</div>`;
+  });
+  box.innerHTML = html; box.classList.add('show');
+  const sel = box.querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function verInput() { verItems = verMatches($('#verFind').value); verAt = verItems.findIndex(x => x.kind !== 'owned'); drawVer(); }
+async function verPick(it) {
+  $('#verSugg').classList.remove('show'); if (!it || it.kind === 'owned') return;
+  $('#verFind').blur();
+  if (it.kind === 'have') { await useVersion(it.k); return; }
+  await downloadBible(it.k, it.n);
+}
+$('#verFind').addEventListener('focus', () => { $('#verFind').value = ''; verInput(); });
+$('#verFind').addEventListener('input', verInput);
+$('#verFind').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'ArrowDown') { verAt = Math.min(verItems.length - 1, verAt + 1); drawVer(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { verAt = Math.max(0, verAt - 1); drawVer(); e.preventDefault(); }
+  else if (e.key === 'Enter') { e.preventDefault(); verPick(verItems[verAt]); }
+  else if (e.key === 'Escape') { $('#verFind').blur(); }
+});
+$('#verFind').addEventListener('blur', () => setTimeout(() => { $('#verSugg').classList.remove('show'); showVer(); }, 180));
+$('#verSugg').addEventListener('mousedown', e => { const o = e.target.closest('.o'); if (!o) return; e.preventDefault(); verPick(verItems[+o.dataset.i]); });
+showVer();
+
+/* download a Bible once; it is kept on this computer */
+const DL_URL = f => 'https://raw.githubusercontent.com/scrollmapper/bible_databases/master/formats/json/' + encodeURIComponent(f) + '.json';
+const CANON = ['Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', 'Ruth', 'I Samuel', 'II Samuel', 'I Kings', 'II Kings', 'I Chronicles', 'II Chronicles', 'Ezra', 'Nehemiah', 'Esther', 'Job', 'Psalms', 'Proverbs', 'Ecclesiastes', 'Song of Solomon', 'Isaiah', 'Jeremiah', 'Lamentations', 'Ezekiel', 'Daniel', 'Hosea', 'Joel', 'Amos', 'Obadiah', 'Jonah', 'Micah', 'Nahum', 'Habakkuk', 'Zephaniah', 'Haggai', 'Zechariah', 'Malachi', 'Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', 'I Corinthians', 'II Corinthians', 'Galatians', 'Ephesians', 'Philippians', 'Colossians', 'I Thessalonians', 'II Thessalonians', 'I Timothy', 'II Timothy', 'Titus', 'Philemon', 'Hebrews', 'James', 'I Peter', 'II Peter', 'I John', 'II John', 'III John', 'Jude', 'Revelation of John'];
+function convertBible(j, name) {
+  const by = {}; (j.books || []).forEach(b => { by[b.name] = b; });
+  const clean = t => String(t || '').replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/[⌞⌟]/g, '').replace(/\{([^}]{0,30})\}/g, '$1').replace(/(\w) 's\b/g, "$1's").replace(/\s+/g, ' ').trim();
+  const books = CANON.map(n => { const b = by[n]; if (!b) return []; const chs = [];
+    (b.chapters || []).forEach(c => { const vs = chs[c.chapter - 1] = chs[c.chapter - 1] || []; (c.verses || []).forEach(v => { vs[v.verse - 1] = clean(v.text); }); });
+    for (let i = 0; i < chs.length; i++) { chs[i] = chs[i] || []; for (let k = 0; k < chs[i].length; k++) chs[i][k] = chs[i][k] || ''; }
+    return chs; });
+  return { name, books };
+}
+async function downloadBible(f, name) {
+  const m = $('#searchMsg'), say = (t, cls) => { m.className = 'msg show ' + (cls || 'ok'); m.textContent = t; const d = $('#dlMsg'); if (d) d.textContent = t; };
+  say('Downloading ' + f + ' — ' + name + '…');
+  try {
+    const r = await fetch(DL_URL(f)); if (!r.ok) throw new Error('not found');
+    const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; say('Downloading ' + f + '… ' + (total ? Math.round(got * 100 / total) + '%' : Math.round(got / 1048576) + ' MB')); }
+    const text = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+    const bible = convertBible(JSON.parse(text), name);
+    if (!bible.books.some(b => b.length)) throw new Error('empty');
+    await dbPut(f, bible);
+    window.BIBLES = window.BIBLES || {}; BIBLES[f] = bible;
+    downloaded[f] = name; localStorage.setItem('cwDownloaded', JSON.stringify(downloaded)); VERSIONS[f] = name;
+    fillVersions(); await useVersion(f); drawDownloaded();
+    say(f + ' is ready and now works without internet.');
+  } catch (e) { say('Could not download ' + f + '. Check the internet connection and try again.', 'bad'); }
+}
+function drawDownloaded() {
+  const box = $('#dlList'); if (!box) return; const keys = Object.keys(downloaded);
+  box.innerHTML = '<div class="hint" id="dlMsg"></div>' + (keys.length ? '<label>Downloaded</label>' + keys.map(k => `<div class="row" style="margin:4px 0"><span style="flex:1"><b>${esc(k)}</b> — ${esc(downloaded[k])}</span><button class="no" data-del="${esc(k)}">Remove</button></div>`).join('') : '');
+}
+$('#dlList') && ($('#dlList').onclick = async e => { const k = e.target.dataset && e.target.dataset.del; if (!k) return;
+  await dbDel(k); delete downloaded[k]; delete VERSIONS[k]; if (window.BIBLES) delete BIBLES[k]; localStorage.setItem('cwDownloaded', JSON.stringify(downloaded));
+  fillVersions(); if (cfg.version === k) await useVersion('KJV'); else $('#version').value = cfg.version; drawDownloaded(); });
+$('#moreBibles') && ($('#moreBibles').onclick = () => { document.querySelector('#tabs button[data-t="scripture"]').click(); $('#verFind').focus(); $('#verFind').value = ''; verItems = verMatches('').filter(x => x.kind !== 'have'); verItems = (window.BIBLE_CATALOG || []).filter(([f]) => !VERSIONS[f]).map(([f, lang, n]) => ({ kind: 'get', k: f, n, lang })); verAt = 0; drawVer(); });
+drawDownloaded();
+function drawCount() { document.querySelectorAll('#count button').forEach(b => b.classList.toggle('on', +b.dataset.v === (cur ? cur.count : cfg.count))); }
+$('#count').onclick = async e => { const b = e.target.closest('button'); if (!b) return; cfg.count = +b.dataset.v; saveCfg();
+  if (cur) { await setRef(cur.book, cur.chapter, cur.verse, cfg.count); if (onAir.verse) showNow(); } drawCount(); };
+
+/* ---------------- search box ---------------- */
+// "John 3:16 NHEB" or "jn 3 16 web": the last word picks the version
+async function takeVersion() {
+  const v = $('#search').value.trim(), m = v.match(/^(.*\d.*?)\s+([a-z][a-z0-9]{1,11})$/i); if (!m) return;
+  const code = Object.keys(VERSIONS).find(k => k.toLowerCase() === m[2].toLowerCase());
+  if (code) { $('#search').value = m[1]; if (code !== cfg.version) await useVersion(code); }
+  else if (OWNED[m[2].toUpperCase()]) { const c = m[2].toUpperCase(); $('#search').value = m[1]; const mm = $('#searchMsg'); mm.className = 'msg show bad'; mm.textContent = c + ' belongs to its publisher, so it cannot be included. Showing ' + cfg.version + ' instead.' + (NEAR[c] ? ' Close free ones: ' + NEAR[c] + '.' : ''); }
+}
+async function doSearch() {
+  await takeVersion();
+  const s = $('#search').value.trim(); if (!s) return;
+  const r = CW.parseTyped(s), m = $('#searchMsg');
+  if (!r) { m.className = 'msg show bad'; m.textContent = 'Type a book and chapter, e.g. John 3:16 or Psalm 23'; return; }
+  if (!r.verse) r.verse = 1;
+  const res = await loadRef(r); drawCount();
+  m.className = 'msg show ' + (res.ok ? 'ok' : 'bad'); m.textContent = res.ok ? 'Ready: ' + res.label + '. Press Show on screen.' : res.why;
+  setTimeout(() => { if (res.ok) m.className = 'msg'; }, 3500);
+}
+$('#go').onclick = () => { closeSugg(); doSearch().then(() => { if (cur) showNow(); }); };
+// book names and short forms: "lev" → Leviticus, "1 cor" → 1 Corinthians
+const BOOK_KEYS = [];
+CW.BOOKS.forEach((b, i) => { BOOK_KEYS.push([b.toLowerCase(), i]); if (!/^\d/.test(b)) (CW.ALIAS[b] || []).forEach(a => BOOK_KEYS.push([a, i])); });
+Object.entries(CW.NUMBERED).forEach(([base, idx]) => [base.toLowerCase()].concat(CW.ALIAS[base] || []).forEach(a => idx.forEach((bi, n) => { BOOK_KEYS.push([(n + 1) + ' ' + a, bi]); BOOK_KEYS.push([(n + 1) + a, bi]); })));
+['1', '2', '3'].forEach(n => [['john', 60 + +n], ['jn', 60 + +n]].forEach(([a, bi]) => { BOOK_KEYS.push([n + ' ' + a, bi]); BOOK_KEYS.push([n + a, bi]); }));
+const ORD = { first: '1', second: '2', third: '3', '1st': '1', '2nd': '2', '3rd': '3', i: '1', ii: '2', iii: '3' };
+let suggItems = [], suggAt = -1, phraseT = 0;
+const suggOpen = () => $('#sugg').classList.contains('show');
+function closeSugg() { $('#sugg').classList.remove('show'); suggAt = -1; }
+function bookSuggest(q) {
+  q = q.toLowerCase().replace(/\s+/g, ' ').trim().replace(/^(first|second|third|1st|2nd|3rd|iii|ii|i)\s+/, (m, w) => ORD[w] + ' ');
+  const m = q.match(/^(\d?\s?[a-z][a-z .']*?)\s*(\d[\d\s:.,\-–]*)?$/); if (!m) return [];
+  const part = m[1].trim(), nums = (m[2] || '').trim(), out = [];
+  const score = new Map();
+  BOOK_KEYS.forEach(([key, i]) => {
+    let sc = -1;
+    if (key === part) sc = 0; else if (key.startsWith(part)) sc = 1 + key.length / 100; else if (key.replace(/ /g, '').startsWith(part.replace(/ /g, ''))) sc = 2;
+    if (sc >= 0 && (!score.has(i) || sc < score.get(i))) score.set(i, sc);
+  });
+  [...score.entries()].sort((a, b) => a[1] - b[1] || a[0] - b[0]).slice(0, 8).forEach(([i]) => {
+    const n = nums.replace(/\s+/g, ' ').replace(/^(\d+) (\d+)/, '$1:$2');
+    out.push({ kind: 'book', book: i, text: CW.BOOKS[i] + (n ? ' ' + n : ''), nums: n });
+  });
+  // book, chapter and verse typed: show that verse first, with its words
+  const top = out[0], mm = top && top.nums.match(/^(\d+)\s*[:. ]\s*(\d+)(?:\s*[-–]\s*(\d+))?/);
+  if (mm && bibleNow) {
+    const ch = (bibleNow.books[top.book] || [])[+mm[1] - 1], txt = ch && ch[+mm[2] - 1];
+    if (txt) out.unshift({ kind: 'verse', book: top.book, c: +mm[1], v: +mm[2], to: mm[3] ? +mm[3] : 0, text: CW.BOOKS[top.book] + ' ' + mm[1] + ':' + mm[2] + (mm[3] ? '–' + mm[3] : ''), snip: txt, words: [], go: true });
+  }
+  return out;
+}
+async function phraseSearch(q) {
+  const words = q.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean); if (!words.length) return [];
+  const bible = bibleNow || await getBible(cfg.version), phrase = words.join(' '), exact = [], all = [];
+  bible.books.forEach((bk, b) => (bk || []).forEach((ch, c) => (ch || []).forEach((t, v) => {
+    if (exact.length >= 40) return;
+    const low = t.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ');
+    if (low.includes(phrase)) exact.push({ b, c: c + 1, v: v + 1, t });
+    else if (all.length < 40 && words.length > 1 && words.every(w => low.includes(w))) all.push({ b, c: c + 1, v: v + 1, t });
+  })));
+  return exact.concat(all).slice(0, 40).map(x => ({ kind: 'verse', book: x.b, c: x.c, v: x.v, text: CW.BOOKS[x.b] + ' ' + x.c + ':' + x.v, snip: x.t, words }));
+}
+function hl(t, words) { let h = esc(t); words.filter(w => w.length > 2).forEach(w => { h = h.replace(new RegExp('\\b(' + w.replace(/[^a-z0-9']/g, '') + ')\\b', 'gi'), '<mark>$1</mark>'); }); return h; }
+function drawSugg() {
+  const box = $('#sugg');
+  if (!suggItems.length) { closeSugg(); return; }
+  let html = '', lastKind = '';
+  suggItems.forEach((it, i) => {
+    const kind = it.go ? 'go' : it.kind;
+    if (kind !== lastKind) { html += `<div class="h">${kind === 'go' ? 'Press Enter to show it' : kind === 'book' ? 'Books' : 'Verses with these words (' + cfg.version + ')'}</div>`; lastKind = kind; }
+    html += `<div class="o${i === suggAt ? ' sel' : ''}" data-i="${i}">${esc(it.text)}${it.snip ? `<small>${hl(it.snip, it.words)}</small>` : ''}</div>`;
+  });
+  box.innerHTML = html; box.classList.add('show');
+  const sel = box.querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+async function pickSugg(it, show) {
+  closeSugg();
+  if (it.kind === 'verse') { $('#search').value = it.text; await doSearch(); if (show || it.go) showNow(); return; }
+  if (it.nums && /^\d+/.test(it.nums)) { $('#search').value = it.text; await doSearch(); return; }
+  $('#search').value = CW.BOOKS[it.book] + ' '; $('#search').focus(); onSearchInput();
+}
+function onSearchInput() {
+  const q = $('#search').value; clearTimeout(phraseT);
+  if (!q.trim()) { suggItems = []; closeSugg(); return; }
+  const books = bookSuggest(q); suggItems = books; suggAt = books.length ? 0 : -1; drawSugg();
+  // words that are not a book: look for them in the Bible
+  const looksLikeRef = books.length && (/\d/.test(q) || q.trim().split(/\s+/).length < 2);
+  if (!looksLikeRef && q.trim().length >= 3) phraseT = setTimeout(async () => {
+    const vs = await phraseSearch(q); if ($('#search').value !== q) return;
+    suggItems = books.concat(vs); if (suggAt < 0 && suggItems.length) suggAt = 0; drawSugg();
+  }, 250);
+}
+$('#search').addEventListener('input', onSearchInput);
+$('#search').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' && suggOpen()) { suggAt = Math.min(suggItems.length - 1, suggAt + 1); drawSugg(); e.preventDefault(); e.stopPropagation(); }
+  else if (e.key === 'ArrowUp' && suggOpen()) { suggAt = Math.max(0, suggAt - 1); drawSugg(); e.preventDefault(); e.stopPropagation(); }
+  else if (e.key === 'Enter') {
+    e.stopPropagation(); e.preventDefault();
+    if (/\d.*\s[a-z][a-z0-9]{1,11}$/i.test($('#search').value.trim())) { closeSugg(); doSearch().then(() => { if (cur) showNow(); }); return; }
+    const q = $('#search').value.trim(), parsed = CW.parseTyped(q);
+    if (parsed && /\d/.test(q)) { closeSugg(); doSearch().then(() => { if (cur) showNow(); }); }
+    else if (suggOpen() && suggItems[suggAt]) pickSugg(suggItems[suggAt]);
+    else { closeSugg(); doSearch(); }
+  }
+});
+$('#sugg').addEventListener('mousedown', e => { const o = e.target.closest('.o'); if (!o) return; e.preventDefault(); pickSugg(suggItems[+o.dataset.i]); });
+$('#search').addEventListener('blur', () => setTimeout(closeSugg, 150));
+
+/* ---------------- Strong's word study ---------------- */
+let selWord = null;
+async function drawWords() {
+  const box = $('#words'); $('#entry').style.display = 'none';
+  if (!cur) return;
+  box.className = ''; box.innerHTML = '<span class="empty">Opening Strong\'s…</span>';
+  try { await getScript('bibles/KJV-STRONGS.js', () => window.KJVSTRONGS); } catch (e) { box.innerHTML = '<span class="empty">Strong\'s is not available.</span>'; return; }
+  const ch = (KJVSTRONGS[cur.book] || [])[cur.chapter - 1] || [];
+  box.innerHTML = cur.verses.map(v => {
+    const t = ch[v.n - 1] || '';
+    let html = '', last = 0; const rx = /([^\[\]]*?)((?:\[[GH]\d+\])+)/g; let m;
+    while ((m = rx.exec(t))) {
+      const nums = m[2].match(/[GH]\d+/g), words = m[1];
+      const lead = words.match(/^\s*/)[0], word = words.slice(lead.length);
+      html += esc(lead) + (word.trim() ? `<span class="w t" data-n="${nums.join(',')}" data-word="${esc(word.replace(/[,.;:!?]+$/, ''))}">${esc(word)}<sup>${nums.join(' ')}</sup></span>` : `<sup>${nums.join(' ')}</sup>`);
+      last = rx.lastIndex;
+    }
+    html += esc(t.slice(last));
+    return (cur.verses.length > 1 ? `<b style="color:var(--acc2)">${v.n}</b> ` : '') + html;
+  }).join('<br>');
+}
+$('#words').onclick = async e => {
+  const w = e.target.closest('.w.t'); if (!w) return;
+  document.querySelectorAll('.w.sel').forEach(x => x.classList.remove('sel')); w.classList.add('sel');
+  const box = $('#entry'); box.style.display = 'block'; box.innerHTML = 'Opening the dictionary…';
+  try { await getScript('bibles/STRONGS-DICT.js', () => window.STRONGSDICT); } catch (x) { box.textContent = 'The dictionary is not available.'; return; }
+  const nums = w.dataset.n.split(',').filter(n => n !== 'H853'); // H853 is a grammar marker with no English word
+  const n = nums[0] || w.dataset.n.split(',')[0], d = STRONGSDICT[n] || {};
+  selWord = { n, word: w.dataset.word, d };
+  box.innerHTML = `<div class="row"><span class="no lemma">${esc(d.w || '')}</span><span class="no" style="color:var(--muted)">${esc(d.t || '')}</span><span class="grow"></span><span class="no num">${esc(n)}</span></div>
+    <div style="margin-top:4px"><b>“${esc(w.dataset.word)}”</b> — ${esc((d.d || '').trim())}</div>
+    ${d.k ? `<div class="hint">KJV translates it: ${esc(d.k)}</div>` : ''}${d.r ? `<div class="hint">${esc(d.r)}</div>` : ''}
+    ${nums.length > 1 ? `<div class="hint">Also: ${nums.slice(1).map(esc).join(', ')}</div>` : ''}
+    <button class="acc" id="wordShow" style="margin-top:8px">Show this word on screen</button>`;
+  $('#wordShow').onclick = () => {
+    const d2 = { kind: 'verse', ref: '“' + selWord.word + '” — ' + (selWord.d.w || '') + ' (' + (selWord.d.t || '') + ')', version: "Strong's " + selWord.n, text: (selWord.d.d || '').trim() };
+    if (cur) cur.edit = d2; $('#edRef').value = d2.ref; $('#edVer').value = d2.version; $('#edText').value = d2.text; showNow();
+  };
+};
+
+/* ---------------- scriptures heard ---------------- */
+const found = [];
+function markFound() {
+  const box = $('#found');
+  if (!found.length) { box.innerHTML = '<div class="empty">None yet.</div>'; return; }
+  box.innerHTML = found.slice().reverse().map((f, i) => { const idx = found.length - 1 - i;
+    return `<div class="hit"><b>${esc(f.label)}</b><small>${new Date(f.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small><button data-load="${idx}">Load</button><button class="acc" data-show="${idx}">Show</button></div>`; }).join('');
+}
+$('#found').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = found[+(b.dataset.load ?? b.dataset.show)]; if (f) loadRef(f.r, b.dataset.show != null ? 'show' : ''); };
+const lastSeen = new Map();
+function heardRef(r) {
+  if (!r.strong) { ctx = { book: r.book, chapter: r.chapter }; return; }
+  if (r.follow && !cfg.follow) return;
+  const label = CW.refLabel(r) + (r.quoted ? ' (quoted)' : ''), now = Date.now();
+  if (r.quoted && onAir.verse && cur && cur.book === r.book && cur.chapter === r.chapter && r.verse >= cur.verse && r.verse < cur.verse + cur.count) return; // already on screen
+  if (r.quoted && lastSeen.get(CW.refLabel(r)) && now - lastSeen.get(CW.refLabel(r)) < cfg.repeat * 1000) return;
+  if (now - (lastSeen.get(label) || 0) < cfg.repeat * 1000) return;
+  lastSeen.set(label, now); ctx = { book: r.book, chapter: r.chapter };
+  found.push({ r, label, at: now }); if (found.length > 60) found.shift(); markFound();
+  if (cfg.mode === 'auto') loadRef(r, 'show');
+}
+
+/* ---------------- listening ---------------- */
+// Inside CW Studio the speech engine is built in and works offline. In an ordinary browser (for testing), the browser's own listening is used.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition, NATIVE = inStudio, VENDOR = 'cwstudio';
+let rec = null, listening = false, finals = '', lastTail = '', interimNow = '';
+function micMsg(t, kind) { const m = $('#micMsg'); m.className = 'msg ' + (t ? 'show ' + (kind || 'bad') : ''); m.textContent = t || ''; }
+function micState(on) { $('#mic').textContent = on ? '⏹ Stop listening' : '🎙️ Start listening'; $('#mic').classList.toggle('red', on); }
+function drawHeard() { $('#heard').innerHTML = esc(finals.slice(-400)) + ' <span class="i">' + esc(interimNow) + '</span>'; $('#heard').scrollTop = 1e9; }
+// --- scriptures read or quoted without the reference: compare the key words with the Bible ---
+// Uses KJV, WEB and BSB (old and modern wording) plus the version chosen. Built once, a little at a time.
+const QSTOP = new Set('the and of to that in he she it shall unto for his her a an they them be is was are were not him with all thou thee thy thine ye you your yours was which my me mine but have has hath had from said say saith will would are as by we us our this these those so their there then when what who whom whose up out at upon or if into one on also even no nor do did does let is am being been o oh lo behold shall should may might can could unto over under before after again because therefore than come came go went every each any such own same how about why where now here very much many more most some just like really well get got also things thing way'.split(' '));
+const QMAP = { thee: 'you', thou: 'you', ye: 'you', thy: 'your', thine: 'your', hath: 'has', doth: 'does', saith: 'says', unto: 'to', spake: 'spoke', shew: 'show' };
+function qStem(w) { w = QMAP[w] || w; if (w.length > 5) w = w.replace(/(eth|est|ing|edst)$/, ''); else if (w.length > 4) w = w.replace(/(ed|es)$/, ''); if (w.length > 3) w = w.replace(/s$/, ''); return w; }
+const qWords = t => String(t).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
+const qKeys = t => qWords(t).map(qStem).filter(w => w.length > 2 && !QSTOP.has(w));
+const QUOTE = { idx: null, lens: null, versions: '', building: null, lastCheck: 0 };
+function quoteIndex() {
+  const want = [...new Set(['KJV', 'WEB', 'BSB', cfg.version])];
+  if (QUOTE.versions === want.join() && (QUOTE.idx || QUOTE.building)) return QUOTE.building || Promise.resolve(QUOTE.idx);
+  QUOTE.versions = want.join(); QUOTE.idx = null;
+  const idx = new Map(), lens = new Map(), soft = new Map();
+  // a second, looser list keyed by the first three letters of each word, so a slightly misheard word
+  // ("shepard", "world" for "word") still points to the right verses
+  const addSoft = (key, id) => { const e = soft.get(key); if (e === undefined) soft.set(key, id); else if (e === -1 || e === id) return; else if (typeof e === 'number') soft.set(key, [e, id]); else if (!e.includes(id)) { if (e.length >= 40) soft.set(key, -1); else e.push(id); } };
+  QUOTE.building = (async () => {
+    for (const v of want) {
+      let bible; try { bible = await getBible(v); } catch (e) { continue; }
+      for (let b = 0; b < bible.books.length; b++) {
+        (bible.books[b] || []).forEach((C, c) => (C || []).forEach((T, vi) => {
+          const id = b * 1000000 + (c + 1) * 1000 + (vi + 1), k = qKeys(T);
+          lens.set(id, Math.max(lens.get(id) || 0, k.length));
+          for (let i = 0; i + 1 < k.length; i++) {
+            addSoft(k[i].slice(0, 3) + ' ' + k[i + 1].slice(0, 3), id);
+            const key = k[i] + ' ' + k[i + 1], e = idx.get(key);
+            if (e === undefined) idx.set(key, id);
+            else if (e === -1 || e === id) continue;
+            else if (typeof e === 'number') idx.set(key, [e, id]);
+            else if (!e.includes(id)) { if (e.length >= 40) idx.set(key, -1); else e.push(id); } // too common to help
+          }
+        }));
+        if (b % 4 === 3) await new Promise(r => setTimeout(r, 0)); // keep everything smooth while building
+      }
+    }
+    if (QUOTE.versions === want.join()) { QUOTE.idx = idx; QUOTE.lens = lens; QUOTE.soft = soft; QUOTE.building = null; }
+    return idx;
+  })();
+  return QUOTE.building;
+}
+// how many of the verse's key words were said, in the same order
+function qLcs(a, b) {
+  const dp = new Array(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) { let prev = 0; for (let j = 1; j <= b.length; j++) { const tmp = dp[j]; dp[j] = a[i - 1] === b[j - 1] ? prev + 1 : Math.max(dp[j], dp[j - 1]); prev = tmp; } }
+  return dp[b.length];
+}
+const qVerseKeys = new Map();
+function verseKeys(id) {
+  if (qVerseKeys.has(id)) return qVerseKeys.get(id);
+  const b = Math.floor(id / 1000000), c = Math.floor(id / 1000) % 1000, v = id % 1000, all = [];
+  QUOTE.versions.split(',').forEach(ver => { const t = window.BIBLES && BIBLES[ver] && ((BIBLES[ver].books[b] || [])[c - 1] || [])[v - 1]; if (t) all.push(qKeys(t)); });
+  if (qVerseKeys.size > 4000) qVerseKeys.clear();
+  qVerseKeys.set(id, all); return all;
+}
+// every word (small ones too), so a phrase said word for word can be found: "in the beginning was the word"
+const qAll = t => qWords(t).map(w => QMAP[w] || w).map(w => w.replace(/(eth|est)$/, '').replace(/s$/, ''));
+// longest run of words said in the same order as in the verse, allowing one misheard word inside the run
+// the same word, or one the listening engine misheard slightly (shepard / shepherd, begotten / forgotten)
+function qSame(a, b) {
+  if (a === b) return true;
+  if (a.length < 4 || b.length < 4 || Math.abs(a.length - b.length) > 2) return false;
+  if (SKEL(a) === SKEL(b)) return true;
+  return a.length >= 6 && lev(a, b) <= 2;
+}
+function qRun(said, verse) {
+  let best = 0, bestStart = -1;
+  for (let d = -verse.length + 1; d < said.length; d++) {
+    const i0 = Math.max(0, d), i1 = Math.min(said.length, verse.length + d), m = [];
+    for (let i = i0; i < i1; i++) m.push(qSame(said[i], verse[i - d]));
+    // longest stretch with at most one wrong word inside, counting the matching words
+    let lo = 0, miss = 0, hits = 0;
+    for (let hi = 0; hi < m.length; hi++) {
+      if (m[hi]) hits++; else miss++;
+      while (miss > 1 || (lo <= hi && !m[lo])) { if (m[lo]) hits--; else miss--; lo++; }
+      if (m[hi] && hits > best) { best = hits; bestStart = lo + i0 - d; }
+    }
+  }
+  return { n: best, start: bestStart };
+}
+function findPhrase(text, cand) {
+  const said = qAll(text).slice(-28); if (said.length < 5) return null;
+  let best = null, bn = 0, second = 0;
+  cand.forEach((_, id) => {
+    const b = Math.floor(id / 1000000), c = Math.floor(id / 1000) % 1000, v = id % 1000; let top = 0, atStart = false;
+    QUOTE.versions.split(',').forEach(ver => { const t = window.BIBLES && BIBLES[ver] && ((BIBLES[ver].books[b] || [])[c - 1] || [])[v - 1]; if (!t) return;
+      const r = qRun(said, qAll(t)); if (r.n > top) { top = r.n; atStart = r.start === 0; } });
+    const score = top + (atStart ? 1 : 0);
+    if (score > bn) { second = bn; bn = score; best = id; } else if (score > second) second = score;
+  });
+  // six words in a row (five at the start of a verse), and clearly better than any other verse
+  if (!best || bn < 6 || bn - second < 1) return null;
+  return { book: Math.floor(best / 1000000), chapter: Math.floor(best / 1000) % 1000, verse: best % 1000, to: 0, strong: true, quoted: true };
+}
+function findQuote(text) {
+  const idx = QUOTE.idx; if (!idx) return null;
+  const k = qKeys(text).slice(-30); if (k.length < 2) return null;
+  // 1) word pairs that belong to only a few verses suggest which verses these could be
+  const cand = new Map(), wide = new Map();
+  for (let i = 0; i + 1 < k.length; i++) {
+    const e = idx.get(k[i] + ' ' + k[i + 1]); if (e === undefined || e === -1) continue;
+    const ids = typeof e === 'number' ? [e] : e;
+    ids.forEach(id => wide.set(id, (wide.get(id) || 0) + 1));
+    if (ids.length <= 10) ids.forEach(id => cand.set(id, (cand.get(id) || 0) + 1));
+  }
+  if (QUOTE.soft) for (let i = 0; i + 1 < k.length; i++) {
+    const e = QUOTE.soft.get(k[i].slice(0, 3) + ' ' + k[i + 1].slice(0, 3)); if (e === undefined || e === -1) continue;
+    (typeof e === 'number' ? [e] : e).forEach(id => wide.set(id, (wide.get(id) || 0) + 1));
+  }
+  // a phrase said word for word wins first
+  const ph = findPhrase(text, wide); if (ph) return ph;
+  // 2) check each one word by word, in order, against every Bible used
+  let best = null, bl = 0, bf = 0;
+  cand.forEach((n, id) => {
+    verseKeys(id).forEach(vk => {
+      if (!vk.length) return;
+      const l = qLcs(k, vk), f = l / vk.length;
+      if (l > bl || (l === bl && f > bf)) { bl = l; bf = f; best = id; }
+    });
+  });
+  if (!best) return null;
+  // the matching words must sit close together in what was said, not scattered across a long sentence
+  const vk = verseKeys(best).reduce((a, b) => (qLcs(k, b) > qLcs(k, a) ? b : a), []);
+  let j = 0, first = -1, last = -1;
+  for (let i = 0; i < k.length && j < vk.length; i++) { const at = vk.indexOf(k[i], j); if (at >= 0) { if (first < 0) first = i; last = i; j = at + 1; } }
+  if (first >= 0 && last - first + 1 > bl * 2 + 2) return null;
+  const ok = bl >= 4 || (bl >= 3 && (bf >= 0.45 || bl === k.length)) || (bl >= 2 && bf >= 0.8 && bl === k.length);
+  if (!ok) return null;
+  return { book: Math.floor(best / 1000000), chapter: Math.floor(best / 1000) % 1000, verse: best % 1000, to: 0, strong: true, quoted: true };
+}
+/* The listening engine sometimes mishears church words: "reverse five" / "there's five" for "verse five",
+   "dennis is five" for "Genesis five". These are put right before looking for scriptures. */
+const NUMW = new Set('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred first second third fourth fifth sixth seventh eighth ninth tenth'.split(' '));
+const isNum = w => !!w && (/^\d+$/.test(w) || NUMW.has(w));
+const VERSELIKE = new Set("reverse reverses versus verses verse's birth burst worse purse nurse there's theres theirs there their weighs ways as verge vers versa vez diverse says say".split(' '));
+const SKEL = w => w.toLowerCase().replace(/[^a-z]/g, '').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/g(?=[eiy])/g, 'j').replace(/c(?=[eiy])/g, 's').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/x/g, 'ks')
+  .replace(/^[aeiouy]+/, m => 'a').replace(/(?!^)[aeiouyhw]/g, '').replace(/(.)\1+/g, '$1');
+const BOOK_SKEL = []; CW.BOOKS.forEach((b, i) => { if (!/^\d/.test(b)) BOOK_SKEL.push([SKEL(b), b]); });
+function lev(a, b) { const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) dp[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return dp[a.length][b.length]; }
+function skelDist(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; const dp = []; for (let i = 0; i <= a.length; i++) { dp[i] = [i]; for (let j = 1; j <= b.length; j++) dp[i][j] = i ? Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : j; } return dp[a.length][b.length]; }
+const SMALLW = new Set('is as the a an and he his him it its in on of to be was we us so do go no oh i my me you your this that there they them then than but for or at by with from have has had are were will shall say said see saw'.split(' '));
+function fixHeard(t) {
+  const w = String(t || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const isBookWord = x => CW.BOOKS.some(b => b.toLowerCase() === x);
+  for (let i = 0; i < w.length; i++) {
+    // a book name heard wrongly, just before a chapter number
+    if (isNum(w[i + 1]) && !isNum(w[i]) && !isBookWord(w[i]) && w[i] !== 'chapter' && w[i] !== 'verse') {
+      for (const take of [2, 1]) {
+        if (i - take + 1 < 0) continue;
+        const parts = w.slice(i - take + 1, i + 1); if (take === 1 && SMALLW.has(parts[0])) continue;
+        if (parts.some(isNum) || parts.some(isBookWord)) continue;
+        const joined = parts.join('').replace(/[^a-z]/g, ''); if (joined.length < 5) continue;
+        // closest book by sound-alike letters; it must be close and clearly closer than any other book
+        const scored = BOOK_SKEL.map(([bs, name]) => { const n = name.toLowerCase().replace(/[^a-z]/g, ''); return [lev(joined, n) / Math.max(joined.length, n.length), skelDist(SKEL(joined), bs), name]; })
+          .sort((x, y) => x[0] - y[0]);
+        const [b1, b2] = scored;
+        if (b1[0] <= 0.4 && b1[1] <= 1 && b2[0] - b1[0] >= 0.15) { w.splice(i - take + 1, take, b1[2].toLowerCase()); i -= take - 1; break; }
+      }
+    }
+    // "verse" heard as reverse / versus / there's / as … between two numbers
+    if (VERSELIKE.has(w[i]) && isNum(w[i + 1]) && isNum(w[i - 1]) && w[i] !== 'verse') w[i] = 'verse';
+    else if (VERSELIKE.has(w[i]) && isNum(w[i + 1]) && w[i - 1] === 'chapter') w[i] = 'verse';
+  }
+  return w.join(' ');
+}
+// words from the reference-only listener (it only knows book names, numbers, "chapter" and "verse")
+let refQuickT = 0;
+function heardRefWords(t, final) {
+  t = fixHeard(String(t || '').replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim()); if (!t) return;
+  const refs = CW.findRefs(t, ctx, { follow: cfg.follow }).filter(r => r.strong || !r.verse);
+  clearTimeout(refQuickT);
+  if (final) { refs.forEach(heardRef); return; }
+  const last = refs[refs.length - 1];
+  if (last && last.strong && last.verse) refQuickT = setTimeout(() => heardRef(last), 500);
+}
+function heardFinal(t) {
+  clearTimeout(quickT);
+  t = fixHeard(t);
+  finals += ' ' + t;
+  const refs = CW.findRefs(lastTail + ' ' + t, ctx, { follow: cfg.follow });
+  refs.forEach(heardRef);
+  if (cfg.quotes !== false && !refs.some(r => r.strong)) { const q = findQuote(t); if (q) heardRef(q); } // only the newest words
+  lastTail = t.split(/\s+/).slice(-4).join(' '); interimNow = '';
+  if (finals.length > 3000) finals = finals.slice(-1500); drawHeard();
+}
+let quickT = 0;
+function heardInterim(t) {
+  t = fixHeard(t); interimNow = t; const refs = CW.findRefs(t, ctx, { follow: cfg.follow });
+  refs.forEach(r => { if (r.end < refs.textLength - 8) heardRef(r); });
+  // a full reference (book, chapter and verse) at the end of what is being said: show it after a short
+  // moment if the words stay the same, instead of waiting for the speaker to pause
+  clearTimeout(quickT);
+  const last = refs[refs.length - 1];
+  if (last && last.strong && last.verse && last.end >= refs.textLength - 8) {
+    const said = t;
+    quickT = setTimeout(() => { if (interimNow === said) heardRef(last); }, 450);
+  }
+  // a verse being read: check while it is still being read (not more than about once a second)
+  const now = Date.now();
+  if (cfg.quotes !== false && QUOTE.idx && now - QUOTE.lastCheck > 1000 && (qKeys(t).length >= 5 || qWords(t).length >= 6) && !refs.some(r => r.strong)) {
+    QUOTE.lastCheck = now; const q = findQuote(t); if (q) heardRef(q);
+  }
+  drawHeard();
+}
+// --- built-in offline engine ---
+async function vreq(type, data) { const r = await link.request('CallVendorRequest', { vendorName: VENDOR, requestType: type, requestData: data || {} }); return (r.responseData && r.responseData.responseData) || {}; }
+async function loadMics() {
+  try {
+    const r = await vreq('listen_sources'), list = r.sources || [];
+    const pick = list.find(x => x.name === cfg.listenSrc) || list.find(x => /input_capture|coreaudio_input|pulse_input|alsa_input/.test(x.kind)) || list[0];
+    $('#micSrc').innerHTML = list.map(x => `<option ${pick && x.name === pick.name ? 'selected' : ''}>${esc(x.name)}</option>`).join('') || '<option value="">No microphone found</option>';
+    if (r.state === 'listening') { listening = true; micState(true); micMsg('Listening to “' + r.source + '” — works offline.', 'ok'); }
+  } catch (e) { micMsg('Offline listening needs the newest CW Studio.', 'info'); }
+}
+link.onObsEvent = (type, d) => {
+  if (type !== 'VendorEvent' || !d || d.vendorName !== VENDOR) return;
+  const ev = d.eventType, x = d.eventData || {};
+  if (ev === 'transcript') { if (x.ref) heardRefWords(x.text, x.final); else if (x.final) heardFinal(x.text); else heardInterim(x.text); }
+  else if (ev === 'level') $('#lvlBar').style.width = Math.round((x.level || 0) * 100) + '%';
+  else if (ev === 'listen_state') {
+    if (x.state === 'loading') micMsg(x.message || 'Starting…', 'info');
+    else if (x.state === 'listening') { if (cfg.quotes !== false) quoteIndex(); listening = true; micState(true); micMsg('Listening to “' + x.source + '” — works offline.', 'ok'); }
+    else if (x.state === 'error') { listening = false; micState(false); micMsg(x.message || 'Listening stopped.'); }
+    else if (x.state === 'stopped') { listening = false; micState(false); $('#lvlBar').style.width = '0'; micMsg(''); }
+  }
+};
+if (NATIVE) { $('#lang').style.display = 'none'; $('#lang').previousElementSibling.style.display = 'none'; $('#micRow').style.display = ''; $('#micRefresh').onclick = loadMics; $('#micSrc').onchange = () => { cfg.listenSrc = $('#micSrc').value; saveCfg(); if (listening) startNative(); }; }
+function startNative() {
+  const src = $('#micSrc').value; if (!src) { micMsg('Choose the microphone first.'); return; }
+  cfg.listenSrc = src; saveCfg(); micMsg('Starting…', 'info');
+  vreq('listen_start', { source: src }).then(r => { if (!r.ok) micMsg(r.message || 'Could not start listening.'); }).catch(() => micMsg('Could not start listening.'));
+}
+// --- browser engine (testing outside CW Studio) ---
+function startRec() {
+  if (cfg.quotes !== false) quoteIndex();
+  if (!SR) { listening = false; micMsg('This browser cannot listen. Use it inside CW Studio.', 'info'); return; }
+  rec = new SR(); rec.lang = cfg.lang; rec.continuous = true; rec.interimResults = true;
+  rec.onstart = () => { micState(true); micMsg(''); };
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) heardFinal(t); else interim += t; }
+    if (interim) heardInterim(interim);
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { listening = false; micMsg('The browser is not allowed to use the microphone.'); }
+    else if (e.error === 'audio-capture') { listening = false; micMsg('No microphone found.'); }
+  };
+  rec.onend = () => { if (listening) { try { rec.start(); } catch (e) { setTimeout(() => listening && startRec(), 500); } } else micState(false); };
+  try { rec.start(); } catch (e) {}
+}
+$('#mic').onclick = () => {
+  if (NATIVE) { if (listening) vreq('listen_stop').catch(() => {}); else startNative(); return; }
+  if (listening) { listening = false; rec && rec.stop(); micState(false); } else { listening = true; startRec(); }
+};
+$('#mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.mode = b.dataset.v; saveCfg(); drawMode(); };
+function drawMode() { document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.mode)); }
+
+/* ---------------- names & titles (their own layer) ---------------- */
+let autos = load('cwAutos', [
+  { on: false, small: 'Pastor', name: 'Theophilus Newman', sub: '', every: 10, secs: 12, kind: 'name' },
+  { on: false, small: 'Sermon', name: '', sub: '', every: 15, secs: 12, kind: 'title' }
+]);
+let nameHideT = 0, nameLive = -1;
+const saveAutos = () => save('cwAutos', autos);
+function drawAutos() {
+  $('#autos').innerHTML = autos.map((a, i) => `<div class="auto${i === nameLive ? ' live' : ''}" data-i="${i}">
+    <div class="grid2">
+      <div><label>${a.kind === 'title' ? 'Title' : 'Name'}</label><input type="text" data-f="name" value="${esc(a.name)}" placeholder="${a.kind === 'title' ? 'e.g. Walking in Dominion' : 'e.g. Theophilus Newman'}"></div>
+      <div><label>Small label above</label><input type="text" data-f="small" value="${esc(a.small)}" placeholder="Pastor / Sermon / Lady"></div>
+    </div>
+    <label>Line under it (optional)</label><input type="text" data-f="sub" value="${esc(a.sub)}">
+    <div class="acts">
+      <label class="chk no" style="margin:0"><input type="checkbox" data-f="on" ${a.on ? 'checked' : ''}> By itself every</label>
+      <input type="number" class="no" style="width:64px" min="1" max="120" data-f="every" value="${a.every}"> <span class="no">min, for</span>
+      <input type="number" class="no" style="width:64px" min="3" max="120" data-f="secs" value="${a.secs}"> <span class="no">sec</span>
+      <span class="nxt" data-nxt></span>
+    </div>
+    <div class="acts">
+      <select data-f="kind" class="no" style="width:auto"><option value="name" ${a.kind !== 'title' ? 'selected' : ''}>Name bar</option><option value="title" ${a.kind === 'title' ? 'selected' : ''}>Big title</option></select>
+      <span class="grow" style="flex:1"></span><button class="red no" data-del>Remove</button><button class="acc no" data-now>Show now</button>
+    </div></div>`).join('') || '<div class="empty">Nothing yet.</div>';
+  tickAutos(true); drawQuick(); drawLookPrev();
+}
+let nameSel = 0;
+function drawNamePrev() { if (curTab !== 'names') return; const a = autos[nameSel]; CW.renderLT($('#namePrev'), a && a.name.trim() ? nameData(a) : null, CW.layerStyle(style, 'name')); }
+function drawQuick() {
+  const list = autos.map((a, i) => a.name.trim() ? `<button data-q="${i}" class="${i === nameLive ? 'live' : ''}${i === nameSel ? ' sel' : ''}">${esc((a.small ? a.small + ' ' : '') + a.name)}</button>` : '').join('');
+  $('#quick').innerHTML = list || '<span class="empty">Type a name below and it will appear here.</span>';
+  drawNamePrev();
+}
+$('#quick').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; nameSel = +b.dataset.q; drawQuick(); };
+$('#nameShow').onclick = () => { if (autos[nameSel]) showName(nameSel, false); };
+$('#autos').addEventListener('input', e => {
+  const box = e.target.closest('.auto'), f = e.target.dataset.f; if (!box || !f) return;
+  const a = autos[+box.dataset.i]; a[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? Math.max(+e.target.min || 0, +e.target.value || 0) : e.target.value;
+  if (f === 'on' && a.on) a.next = Date.now() + 15000;
+  if (f === 'every') a.next = Date.now() + a.every * 60000;
+  saveAutos(); if (f === 'kind') drawAutos(); else { tickAutos(true); drawQuick(); }
+});
+$('#autos').addEventListener('click', e => {
+  const box = e.target.closest('.auto'); if (!box) return; const i = +box.dataset.i;
+  if (e.target.closest('[data-del]')) { autos.splice(i, 1); saveAutos(); drawAutos(); }
+  else if (e.target.closest('[data-now]')) showName(i, false);
+});
+$('#addAuto').onclick = () => { autos.push({ on: false, small: '', name: '', sub: '', every: 10, secs: 10, kind: 'name' }); saveAutos(); drawAutos(); };
+function nameData(a) {
+  const names = a.kind !== 'title' && a.name.includes('|') ? a.name.split('|').map(x => x.trim()).filter(Boolean).map(x => { const m = x.split(':'); return m.length > 1 ? { small: m[0].trim(), name: m[1].trim() } : { small: '', name: x }; }) : null;
+  return { kind: a.kind === 'title' ? 'title' : 'name', small: a.small, ref: a.name, sub: a.sub, names };
+}
+function showName(i, auto) {
+  const a = autos[i]; if (!a || !a.name.trim()) return;
+  clearOthers('name'); const d = nameData(a); onAir.name = d; nameLive = i;
+  send({ type: 'show', layer: 'name', data: d, style, secs: auto ? a.secs : 0 });
+  $('#nameAir').textContent = 'On screen: ' + a.name; drawAutos();
+  clearTimeout(nameHideT);
+  if (auto) nameHideT = setTimeout(() => { if (nameLive === i) nameGone(); }, (a.secs || 10) * 1000);
+  a.next = Date.now() + (a.every || 10) * 60000;
+}
+function nameGone() { onAir.name = null; nameLive = -1; $('#nameAir').textContent = 'Nothing on screen'; drawAutos(); }
+$('#nameHide').onclick = () => { send({ type: 'hide', layer: 'name' }); clearTimeout(nameHideT); nameGone(); };
+function tickAutos(labelsOnly) {
+  if (LOOKMODE) return;
+  const now = Date.now();
+  document.querySelectorAll('#autos .auto').forEach(box => {
+    const a = autos[+box.dataset.i], el = box.querySelector('[data-nxt]'); if (!el) return;
+    if (!a.on) { el.textContent = ''; return; }
+    if (!a.next) a.next = now + 15000;
+    const left = Math.max(0, Math.round((a.next - now) / 1000));
+    el.textContent = '· next in ' + (left >= 60 ? Math.floor(left / 60) + 'm ' + (left % 60) + 's' : left + 's');
+  });
+  if (!labelsOnly) { tickSocial(now); tickSermons(now); }
+  if (labelsOnly || onAir.name || othersOn('name')) return;
+  const i = autos.findIndex(a => a.on && a.name.trim() && a.next && now >= a.next);
+  if (i >= 0) showName(i, true);
+}
+setInterval(() => tickAutos(false), 1000);
+
+/* ---------------- look (each kind has its own) ---------------- */
+let lookFor = 'verse';
+const LK = new Set(CW.LAYER_KEYS);
+const curLook = () => CW.layerStyle(style, lookFor);
+function setLook(k, v) {
+  if (LK.has(k)) { style.looks = style.looks || {}; (style.looks[lookFor] = style.looks[lookFor] || {})[k] = v; }
+  else style[k] = v;
+  save('cwStyle', style); syncLook(); drawPreview(); drawLookPrev(); drawSocPrev(); drawLyrPrev(); drawSmPrev(); drawNamePrev(); sendStyle();
+}
+function syncLook() {
+  const ls = curLook();
+  document.querySelectorAll('#lookFor button').forEach(b => b.classList.toggle('on', b.dataset.v === lookFor));
+  const eff = k => k === 'side' && !ls.side ? (lookFor === 'lyrics' || (ls.template === 'plain' && lookFor !== 'social') ? 'center' : 'left') : k === 'lyrBg' && !ls.lyrBg ? (ls.socBg === 'none' ? 'none' : 'stage') : ls[k];
+  document.querySelectorAll('[data-seg]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(eff(seg.dataset.seg) ?? '') === b.dataset.v)));
+  document.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; if (el.type === 'checkbox') el.checked = !!ls[k]; else el.value = ls[k]; });
+  document.querySelectorAll('[data-out]').forEach(el => el.textContent = ls[el.dataset.out]);
+  document.querySelectorAll('#swatches button').forEach(b => b.classList.toggle('on', b.dataset.p === ls.palette));
+  const p = CWTPN.PALETTES[ls.palette]; $('#palName').textContent = p ? p.name : '';
+  const plain = ls.template === 'plain', soc = lookFor === 'social', sm = lookFor === 'sermon';
+  $('#lightsBox').style.display = plain ? 'none' : '';
+  $('#placeBox').style.display = plain || soc || sm ? 'none' : '';
+  $('#sideBox').style.display = soc ? '' : 'none';
+  $('#alignBox').style.display = lookFor === 'lyrics' ? '' : 'none';
+  $('#widthBox').style.display = soc ? 'none' : '';
+  const lyr = lookFor === 'lyrics', svc = ls.badge === 'service';
+  $('#lyrBox').style.display = lyr ? '' : 'none'; $('#styleBox').style.display = lyr ? 'none' : '';
+  if (lyr) { $('#lightsBox').style.display = 'none'; $('#placeBox').style.display = 'none'; }
+  $('#picCard').style.display = lyr ? 'none' : '';
+  $('#badgeBox').style.display = soc || sm ? 'none' : ''; $('#serviceBox').style.display = svc ? '' : 'none'; $('#picOnly').style.display = svc && !soc && !sm ? 'none' : '';
+  if (lyr && !ls.lyrBg) document.querySelectorAll('[data-seg="lyrBg"] button').forEach(b => b.classList.toggle('on', b.dataset.v === (ls.socBg === 'none' ? 'none' : 'stage')));
+  drawServices(ls);
+  $('#picPrev').src = ls.showPic === false ? '' : (ls.logo || 'tpn-logo.png'); $('#picPrev').style.visibility = ls.showPic === false ? 'hidden' : 'visible';
+}
+const SAMPLE = {
+  verse: () => { const d = editorData(); return d.text ? d : { kind: 'verse', ref: 'John 3:16', version: 'KJV', text: 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.' }; },
+  name: () => { const a = autos.find(x => x.name.trim()); return a ? nameData(a) : { kind: 'name', small: 'Pastor', ref: 'Your name here', sub: '' }; },
+  social: () => socialData(true),
+  sermon: () => smData(sermons.sel) || { kind: 'sermon', design: sermons.design, tab: "Today's message", title: 'The Imago Dei 2', sub: '— The PriestNation —' },
+  lyrics: () => lyrData() || { kind: 'lyrics', ref: 'Song title', text: 'Song words appear like this\non two lines at a time' }
+};
+function drawLookPrev() { if (curTab !== 'look') return; const d = SAMPLE[lookFor](); CW.renderLT($('#lookPrev'), d, curLook()); }
+let lookTried = '';
+$('#lookFor').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (lookTried && lookTried !== b.dataset.v) { send({ type: 'hide', layer: lookTried }); lookTried = ''; }
+  lookFor = cfg.lookFor = b.dataset.v; saveCfg(); const pv = $('#lookPrev'); pv.innerHTML = ''; pv.__tplKey = ''; syncLook(); drawLookPrev(); };
+document.querySelectorAll('[data-seg]').forEach(seg => seg.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  const k = seg.dataset.seg; if (k === 'badge' && b.dataset.v === 'service') { if (!curLook().service) setLook('service', services()[0]); setLook('showPic', true); }
+  setLook(k, k === 'motion' ? +b.dataset.v : b.dataset.v); });
+document.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => {
+  const k = el.dataset.k; setLook(k, el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? +el.value : el.value); }));
+Object.entries(CWTPN.PALETTES).forEach(([k, p]) => {
+  const b = document.createElement('button'); b.dataset.p = k; b.title = p.name;
+  b.style.background = `linear-gradient(135deg, ${p.a} 0 45%, ${p.b} 45% 80%, ${p.line} 80%)`;
+  b.onclick = () => setLook('palette', k); $('#swatches').appendChild(b);
+});
+function readPicture(file, size, done) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => { const s = Math.min(1, size / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); done(c.toDataURL('image/png')); };
+  img.src = url;
+}
+$('#picChoose').onclick = () => $('#picFile').click();
+// resize the picture right in the preview: drag it, or scroll on it
+const PIC_SEL = '.tpl-em, .cwlt-logo, .cwlt-word, .tsm-wm, .tsm-pic, .tsm-tab img, .tps-ic';
+$('#lookPrev').addEventListener('pointerdown', e => {
+  if (!e.target.closest(PIC_SEL)) return; e.preventDefault();
+  const x0 = e.clientX, s0 = +curLook().picSize || 100, pv = $('#lookPrev'); pv.classList.add('noanim');
+  const mv = ev => { const v = Math.max(40, Math.min(220, Math.round((s0 + (ev.clientX - x0) * .8) / 5) * 5)); if (v !== (+curLook().picSize || 100)) setLook('picSize', v); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); setTimeout(() => pv.classList.remove('noanim'), 50); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+});
+$('#lookPrev').addEventListener('wheel', e => {
+  if (!e.target.closest(PIC_SEL)) return; e.preventDefault(); const pv = $('#lookPrev'); pv.classList.add('noanim');
+  setLook('picSize', Math.max(40, Math.min(220, (+curLook().picSize || 100) + (e.deltaY < 0 ? 5 : -5))));
+  clearTimeout(window.wheelT); window.wheelT = setTimeout(() => pv.classList.remove('noanim'), 400);
+}, { passive: false });
+$('#picSmaller').onclick = () => setLook('picSize', Math.max(40, (+curLook().picSize || 100) - 10));
+$('#picBigger').onclick = () => setLook('picSize', Math.min(220, (+curLook().picSize || 100) + 10));
+$('#picFile').onchange = e => { const f = e.target.files[0]; if (!f) return; readPicture(f, 400, url => { setLook('logo', url); setLook('photo', url); setLook('showPic', true); }); e.target.value = ''; };
+$('#picLogo').onclick = () => { setLook('logo', ''); setLook('photo', ''); setLook('showPic', true); };
+$('#picNone').onclick = () => setLook('showPic', false);
+/* service names that can sit in the lower third instead of the logo */
+const SERVICES0 = ['Sacred Service', 'Pneumatourgia Night', 'Prophetic Convocation', 'Mid-week Service'];
+const services = () => (style.services && style.services.length ? style.services : SERVICES0);
+function drawServices(ls) {
+  const box = $('#services'); if (!box) return; ls = ls || curLook();
+  box.innerHTML = services().map((n, i) => `<button data-i="${i}" class="${ls.service === n ? 'on' : ''}" style="position:relative;padding-right:26px">${esc(n)}<span data-x="${i}" title="Remove" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);opacity:.6">✕</span></button>`).join('');
+}
+$('#services').onclick = e => { const x = e.target.closest('[data-x]'), b = e.target.closest('button'); if (!b) return;
+  const list = services().slice();
+  if (x) { const gone = list.splice(+x.dataset.x, 1)[0]; style.services = list; if (curLook().service === gone) setLook('service', list[0] || ''); else setLook('services', list); return; }
+  setLook('showPic', true); setLook('service', list[+b.dataset.i]); };
+$('#svcAdd').onclick = () => { const n = $('#svcNew').value.trim(); if (!n) return; const list = services().slice(); if (!list.includes(n)) list.push(n); style.services = list; $('#svcNew').value = ''; setLook('service', n); };
+$('#svcNew').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('#svcAdd').click(); });
+$('#copyLook').onclick = () => {
+  if (!confirm('Give scripture, sermon, names, social media and lyrics this same look?')) return;
+  const src = (style.looks || {})[lookFor] || {}, keep = ['template', 'palette', 'logo', 'photo', 'badge', 'service', 'showPic', 'picShape', 'picPlace', 'motion', 'bgFx', 'picIn', 'picLoop', 'picSize', 'socBg'];
+  ['verse', 'name', 'social', 'lyrics', 'sermon'].forEach(l => { style.looks = style.looks || {}; const t = style.looks[l] = style.looks[l] || {}; keep.forEach(k => { if (src[k] !== undefined) t[k] = src[k]; else delete t[k]; }); });
+  keep.forEach(k => { if (src[k] === undefined) return; style[k] = src[k]; });
+  save('cwStyle', style); syncLook(); drawPreview(); drawLookPrev(); sendStyle();
+};
+$('#resetLook').onclick = () => { if (!confirm('Go back to the original look for everything?')) return; style = Object.assign({}, CW.DEFAULT_STYLE, { looks: {} }); save('cwStyle', style); syncLook(); drawPreview(); drawLookPrev(); sendStyle(); };
+
+/* ---------------- sermon / message titles ---------------- */
+let sermons = Object.assign({ design: 'classic', sel: 0, items: [{ tab: "Today's message", title: '', sub: '— The PriestNation —', auto: false, every: 15, secs: 15 }] }, load('cwSermons', {}));
+const saveSermons = () => save('cwSermons', sermons);
+let smHideT = 0, smLive = -1;
+function smData(i) { const it = sermons.items[i]; return it && it.title.trim() ? { kind: 'sermon', design: sermons.design, tab: it.tab, title: it.title.trim(), sub: it.sub, glowNum: it.glow !== false } : null; }
+function drawSermons() {
+  document.querySelectorAll('#smLay button').forEach(b => b.classList.toggle('on', b.dataset.v === sermons.design));
+  if (sermons.sel >= sermons.items.length) sermons.sel = Math.max(0, sermons.items.length - 1);
+  $('#smList').innerHTML = sermons.items.map((it, i) => `<div class="smini${i === sermons.sel ? ' sel' : ''}${i === smLive ? ' live' : ''}" data-i="${i}"><b>${esc(it.title || '(no title yet)')}</b><small>${esc(it.tab || '')}${it.sub ? ' · ' + esc(it.sub) : ''}${it.auto ? ' · every ' + it.every + ' min' : ''}</small></div>`).join('') || '<div class="empty">Nothing saved yet.</div>';
+  const it = sermons.items[sermons.sel]; $('#smEditCard').style.display = it ? '' : 'none';
+  if (it) { $('#smTab').value = it.tab || ''; $('#smTitle').value = it.title || ''; $('#smSub').value = it.sub || ''; $('#smAuto').checked = !!it.auto; $('#smGlow').checked = it.glow !== false; $('#smEvery').value = it.every || 15; $('#smSecs').value = it.secs || 15; }
+  drawSmPrev();
+}
+function drawSmPrev() { if (curTab !== 'sermon') return; CW.renderLT($('#smPrev'), SAMPLE.sermon(), CW.layerStyle(style, 'sermon')); }
+$('#smLay').onclick = e => { const b = e.target.closest('button'); if (!b) return; sermons.design = b.dataset.v; saveSermons(); $('#smPrev').__tplKey = ''; drawSermons(); if (onAir.sermon) smShow(smLive, false); };
+$('#smList').onclick = e => { const d = e.target.closest('.smini'); if (!d) return; sermons.sel = +d.dataset.i; saveSermons(); drawSermons(); };
+$('#smAdd').onclick = () => { sermons.items.push({ tab: "Today's message", title: '', sub: '', auto: false, every: 15, secs: 15 }); sermons.sel = sermons.items.length - 1; saveSermons(); drawSermons(); $('#smTitle').focus(); };
+$('#smDel').onclick = () => { const it = sermons.items[sermons.sel]; if (!it || !confirm('Delete “' + (it.title || 'this one') + '”?')) return; sermons.items.splice(sermons.sel, 1); saveSermons(); drawSermons(); };
+[['#smTab', 'tab'], ['#smTitle', 'title'], ['#smSub', 'sub'], ['#smEvery', 'every', 1], ['#smSecs', 'secs', 1]].forEach(([sel, k, num]) => $(sel).addEventListener('input', () => {
+  const it = sermons.items[sermons.sel]; if (!it) return; it[k] = num ? Math.max(1, +$(sel).value || 1) : $(sel).value; if (k === 'every') it.next = Date.now() + it.every * 60000;
+  saveSermons(); const box = $('#smList .smini.sel'); if (box) box.querySelector('b').textContent = it.title || '(no title yet)'; drawSmPrev(); }));
+$('#smGlow').onchange = () => { const it = sermons.items[sermons.sel]; if (!it) return; it.glow = $('#smGlow').checked; saveSermons(); drawSmPrev(); if (onAir.sermon && smLive === sermons.sel) smShow(smLive, false); };
+$('#smAuto').onchange = () => { const it = sermons.items[sermons.sel]; if (!it) return; it.auto = $('#smAuto').checked; it.next = Date.now() + 20000; saveSermons(); drawSermons(); };
+$('#smTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#smTab').value = b.textContent; $('#smTab').dispatchEvent(new Event('input')); };
+function smShow(i, auto) {
+  const d = smData(i); if (!d) { $('#smAir').textContent = 'Type a title first.'; return; }
+  clearOthers('sermon'); onAir.sermon = d; smLive = i; const it = sermons.items[i], secs = auto ? (it.secs || 15) : 0;
+  send({ type: 'show', layer: 'sermon', data: d, style, secs });
+  $('#smAir').textContent = 'On screen: ' + it.title; clearTimeout(smHideT);
+  if (secs) smHideT = setTimeout(() => { if (smLive === i) smGone(); }, secs * 1000);
+  it.next = Date.now() + (it.every || 15) * 60000; drawSermons();
+}
+function smGone() { onAir.sermon = null; smLive = -1; $('#smAir').textContent = 'Not on screen'; drawSermons(); }
+$('#smShow').onclick = () => smShow(sermons.sel, false);
+$('#smHide').onclick = () => { send({ type: 'hide', layer: 'sermon' }); clearTimeout(smHideT); smGone(); };
+function tickSermons(now) {
+  if (LOOKMODE) return;
+  if (onAir.sermon || othersOn('sermon')) return;
+  const i = sermons.items.findIndex(it => it.auto && it.title.trim() && (it.next || (it.next = now + 20000)) && now >= it.next);
+  if (i >= 0) smShow(i, true);
+}
+
+/* ---------------- social media ---------------- */
+const PF = CWTPN.PLATFORMS;
+let social = Object.assign({ layout: 'row', title: 'Follow us', common: '', every: 5, secs: 20, auto: false, mins: 15, next: 0,
+  accounts: [{ p: 'youtube', handle: '', on: true }, { p: 'facebook', handle: '', on: true }, { p: 'instagram', handle: '', on: true }, { p: 'tiktok', handle: '', on: true }] }, load('cwSocial', {}));
+const saveSocial = () => save('cwSocial', social);
+let iconFor = -1, socHideT = 0;
+function socialData(sample) {
+  let acc = social.accounts.filter(a => a.on && a.handle.trim());
+  if (!acc.length && sample) acc = [{ p: 'youtube', handle: '@yourname' }, { p: 'facebook', handle: 'Your Page' }, { p: 'instagram', handle: '@yourname' }];
+  return acc.length ? { kind: 'social', layout: social.layout, title: social.title, common: social.common, every: social.every, accounts: acc.map(a => ({ p: a.p, handle: a.handle.trim(), icon: a.icon || '' })) } : null;
+}
+function drawSocial() {
+  document.querySelectorAll('#socLay button').forEach(b => b.classList.toggle('on', b.dataset.v === social.layout));
+  $('#socTitle').value = social.title; $('#socCommon').value = social.common; $('#socEvery').value = social.every; $('#socSecs').value = social.secs;
+  $('#socAuto').checked = social.auto; $('#socMins').value = social.mins;
+  const opts = Object.entries(PF).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+  $('#accts').innerHTML = social.accounts.map((a, i) => `<div class="acct" data-i="${i}">
+    <select data-a="p">${opts.replace(`value="${a.p}"`, `value="${a.p}" selected`)}</select>
+    <input type="text" data-a="handle" value="${esc(a.handle)}" placeholder="${a.p === 'website' ? 'www.yoursite.org' : a.p === 'phone' ? '+233 …' : '@yourname'}">
+    <span class="no" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-a="on" ${a.on ? 'checked' : ''} title="Show this one" style="width:18px;height:18px">${a.icon ? `<img src="${esc(a.icon)}" alt="">` : ''}</span>
+    <span class="no" style="display:flex;gap:4px"><button data-icon title="Use your own picture">Icon</button><button class="red" data-del title="Remove">✕</button></span></div>`).join('') || '<div class="empty">No accounts yet.</div>';
+  drawSocPrev();
+}
+function drawSocPrev() { if (curTab !== 'social') return; CW.renderLT($('#socPrev'), socialData(true), CW.layerStyle(style, 'social')); }
+$('#socLay').onclick = e => { const b = e.target.closest('button'); if (!b) return; social.layout = b.dataset.v; saveSocial(); drawSocial(); if (onAir.social) socShow(); };
+[['#socTitle', 'title'], ['#socCommon', 'common'], ['#socEvery', 'every', 1], ['#socSecs', 'secs', 1], ['#socMins', 'mins', 1]].forEach(([sel, k, num]) =>
+  $(sel).addEventListener('input', () => { social[k] = num ? Math.max(0, +$(sel).value || 0) : $(sel).value; if (k === 'mins') social.next = Date.now() + social.mins * 60000; saveSocial(); drawSocPrev(); }));
+$('#socAuto').onchange = () => { social.auto = $('#socAuto').checked; social.next = Date.now() + 20000; saveSocial(); };
+$('#accts').addEventListener('input', e => { const r = e.target.closest('.acct'), f = e.target.dataset.a; if (!r || !f) return;
+  const a = social.accounts[+r.dataset.i]; a[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; saveSocial(); if (f === 'p') drawSocial(); else drawSocPrev(); });
+$('#accts').addEventListener('click', e => { const r = e.target.closest('.acct'); if (!r) return; const i = +r.dataset.i;
+  if (e.target.closest('[data-del]')) { social.accounts.splice(i, 1); saveSocial(); drawSocial(); }
+  else if (e.target.closest('[data-icon]')) { if (social.accounts[i].icon && confirm('Go back to the built-in icon?')) { social.accounts[i].icon = ''; saveSocial(); drawSocial(); return; } iconFor = i; $('#iconFile').click(); } });
+$('#iconFile').onchange = e => { const f = e.target.files[0]; if (!f || iconFor < 0) return; readPicture(f, 160, url => { social.accounts[iconFor].icon = url; saveSocial(); drawSocial(); }); e.target.value = ''; };
+$('#acctAdd').onclick = () => { const used = new Set(social.accounts.map(a => a.p)); const p = Object.keys(PF).find(k => !used.has(k)) || 'website'; social.accounts.push({ p, handle: '', on: true }); saveSocial(); drawSocial(); };
+function socShow(auto) {
+  const d = socialData(false); if (!d) { $('#socAir').textContent = 'Type at least one account below first.'; return; }
+  clearOthers('social'); onAir.social = d; const secs = +social.secs || 0;
+  send({ type: 'show', layer: 'social', data: d, style, secs });
+  $('#socAir').textContent = 'On screen'; clearTimeout(socHideT);
+  if (secs > 0) socHideT = setTimeout(socGone, secs * 1000);
+  social.next = Date.now() + (social.mins || 15) * 60000;
+}
+function socGone() { onAir.social = null; $('#socAir').textContent = 'Not on screen'; }
+$('#socShow').onclick = () => socShow(false);
+$('#socHide').onclick = () => { send({ type: 'hide', layer: 'social' }); clearTimeout(socHideT); socGone(); };
+function tickSocial(now) { if (LOOKMODE) return; if (!social.auto || onAir.social || othersOn('social')) return; if (!social.next) social.next = now + 20000; if (now >= social.next) socShow(true); }
+
+/* ---------------- lyrics (kept inside CW Studio, work without internet) ---------------- */
+let songs = load('cwSongs', []), song = null, slideAt = 0, editing = null;
+const saveSongs = () => save('cwSongs', songs);
+cfg.lpl = cfg.lpl == null ? 2 : cfg.lpl; cfg.lyrTitle = !!cfg.lyrTitle;
+function slidesOf(sg) {
+  const out = [], per = +cfg.lpl;
+  String(sg.words || '').replace(/\r/g, '').split(/\n\s*\n/).forEach(block => {
+    let lines = block.split('\n').map(x => x.trim()).filter(Boolean), label = '';
+    if (lines.length && /^[\[(]?(verse|chorus|refrain|bridge|pre-chorus|tag|intro|outro|ending|coda)\b[^\n]{0,12}[\])]?:?$/i.test(lines[0])) label = lines.shift().replace(/[\[\]():]/g, '');
+    if (!lines.length) return;
+    if (!per) out.push({ label, lines });
+    else for (let i = 0; i < lines.length; i += per) out.push({ label: i ? '' : label, lines: lines.slice(i, i + per) });
+  });
+  return out;
+}
+function lyrData() { if (!song) return null; const sl = slidesOf(song)[slideAt]; return sl ? { kind: 'lyrics', ref: cfg.lyrTitle ? song.title : '', text: sl.lines.join('\n') } : null; }
+function drawSongs() {
+  const f = $('#songFilter').value.trim().toLowerCase();
+  const list = songs.map((sg, i) => [sg, i]).filter(([sg]) => !f || (sg.title + ' ' + (sg.artist || '') + ' ' + sg.words).toLowerCase().includes(f))
+    .sort((a, b) => a[0].title.localeCompare(b[0].title));
+  $('#songList').innerHTML = list.map(([sg, i]) => `<div class="song${song === sg ? ' on' : ''}" data-s="${i}"><b>${esc(sg.title)}</b><small>${esc(sg.artist || '')}</small></div>`).join('') ||
+    `<div class="empty">${songs.length ? 'No song matches.' : 'No songs yet. Download one below, or add one yourself.'}</div>`;
+}
+function openSong(sg) {
+  song = sg; slideAt = 0; cfg.songId = sg ? sg.id : ''; saveCfg(); $('#songCard').style.display = sg ? '' : 'none'; $('#songEditor').style.display = 'none';
+  if (sg) $('#songTitle').textContent = sg.title + (sg.artist ? ' — ' + sg.artist : '');
+  drawSlides(); drawSongs();
+}
+function drawSlides() {
+  if (!song) return;
+  document.querySelectorAll('#lpSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === +cfg.lpl));
+  $('#lyrTitle').checked = cfg.lyrTitle;
+  const sl = slidesOf(song), liveTxt = onAir.lyrics && onAir.lyrics.text;
+  if (slideAt >= sl.length) slideAt = Math.max(0, sl.length - 1);
+  $('#slides').innerHTML = sl.map((x, i) => `<div class="slide${i === slideAt ? ' cur' : ''}${liveTxt && i === slideAt && liveTxt === x.lines.join('\n') ? ' live' : ''}" data-i="${i}"><span class="n">${i + 1}${x.label ? ' · ' + esc(x.label) : ''}</span>${esc(x.lines.join('\n'))}</div>`).join('');
+  $('#lyrPos').textContent = sl.length ? (slideAt + 1) + ' of ' + sl.length : 'No words';
+  const cur = $('#slides .cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  drawLyrPrev();
+}
+function drawLyrPrev() { if (curTab !== 'lyrics' || !song) return; CW.renderLT($('#lyrPrev'), lyrData(), CW.layerStyle(style, 'lyrics')); }
+function lyrShow() { const d = lyrData(); if (!d) return; clearOthers('lyrics'); onAir.lyrics = d; send({ type: 'show', layer: 'lyrics', data: d, style }); drawSlides(); }
+function lyrHide() { onAir.lyrics = null; send({ type: 'hide', layer: 'lyrics' }); drawSlides(); }
+function lyrStep(dir) { if (!song) return; const n = slidesOf(song).length; const to = Math.max(0, Math.min(n - 1, slideAt + dir)); if (to === slideAt) return; slideAt = to; if (onAir.lyrics) lyrShow(); else drawSlides(); }
+$('#slides').onclick = e => { const d = e.target.closest('.slide'); if (!d) return; slideAt = +d.dataset.i; lyrShow(); };
+$('#lyrShow').onclick = lyrShow; $('#lyrHide').onclick = lyrHide;
+$('#lyrPrevBtn').onclick = () => lyrStep(-1); $('#lyrNextBtn').onclick = () => lyrStep(1);
+$('#lpSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.lpl = +b.dataset.v; saveCfg(); slideAt = 0; drawSlides(); };
+$('#lyrTitle').onchange = () => { cfg.lyrTitle = $('#lyrTitle').checked; saveCfg(); if (onAir.lyrics) lyrShow(); else drawLyrPrev(); };
+$('#songList').onclick = e => { const d = e.target.closest('.song'); if (d) openSong(songs[+d.dataset.s]); };
+$('#songFilter').oninput = drawSongs;
+$('#songClose').onclick = () => openSong(null);
+function editSong(sg) {
+  editing = sg; $('#songEditor').style.display = ''; $('#edHead').textContent = sg ? 'Edit song' : 'Add a song';
+  $('#sgTitle').value = sg ? sg.title : ''; $('#sgArtist').value = sg ? sg.artist || '' : ''; $('#sgWords').value = sg ? sg.words : '';
+  $('#sgDelete').style.display = sg ? '' : 'none'; $('#songEditor').scrollIntoView({ behavior: 'smooth' }); $('#sgTitle').focus();
+}
+$('#songAdd').onclick = () => editSong(null);
+$('#songEdit').onclick = () => editSong(song);
+$('#sgCancel').onclick = () => { $('#songEditor').style.display = 'none'; editing = null; };
+$('#sgSave').onclick = () => {
+  const title = $('#sgTitle').value.trim(), words = $('#sgWords').value.trim();
+  if (!title || !words) { alert('Please type the song title and the words.'); return; }
+  let sg = editing; if (!sg) { sg = { id: 'u' + Date.now() }; songs.push(sg); }
+  Object.assign(sg, { title, artist: $('#sgArtist').value.trim(), words, source: sg.source || 'typed' });
+  saveSongs(); editing = null; openSong(sg);
+};
+$('#sgDelete').onclick = () => { if (!editing || !confirm('Delete “' + editing.title + '” from your songs?')) return; songs = songs.filter(x => x !== editing); saveSongs(); editing = null; openSong(null); };
+// download from the free LRCLIB song-words library (internet only for this step)
+let netHits = [];
+async function netSearch() {
+  const q = $('#netQ').value.trim(), m = $('#netMsg'); if (!q) return;
+  m.className = 'msg show info'; m.textContent = 'Searching…'; $('#netList').innerHTML = '';
+  try {
+    const r = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q));
+    if (!r.ok) throw new Error('The song library answered ' + r.status);
+    netHits = (await r.json()).filter(x => !x.instrumental && (x.plainLyrics || x.syncedLyrics)).slice(0, 25);
+    m.className = netHits.length ? 'msg' : 'msg show bad'; m.textContent = netHits.length ? '' : 'No songs found. Try other words, or add the song yourself.';
+    $('#netList').innerHTML = netHits.map((x, i) => { const have = songs.some(sg => sg.netId === x.id);
+      return `<div class="song" style="cursor:default"><b>${esc(x.trackName)}<br><small>${esc(x.artistName)}${x.albumName ? ' · ' + esc(x.albumName) : ''}</small></b><button class="no${have ? '' : ' acc'}" data-dl="${i}" ${have ? 'disabled' : ''}>${have ? 'Saved' : 'Download'}</button></div>`; }).join('');
+  } catch (e) { m.className = 'msg show bad'; m.textContent = 'Could not reach the song library. Check the internet connection, then try again. (' + (e.message || e) + ')'; }
+}
+$('#netGo').onclick = netSearch; $('#netQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); netSearch(); } });
+$('#netList').onclick = e => {
+  const b = e.target.closest('[data-dl]'); if (!b) return; const x = netHits[+b.dataset.dl];
+  const words = (x.plainLyrics || x.syncedLyrics.replace(/^\[[^\]]*\]\s?/gm, '')).trim();
+  const sg = { id: 'n' + x.id, netId: x.id, title: x.trackName, artist: x.artistName, words, source: 'lrclib' };
+  songs.push(sg); saveSongs(); b.textContent = 'Saved'; b.disabled = true; b.classList.remove('acc'); drawSongs();
+};
+
+/* ---------------- one click: add the lower-thirds layer to the current scene ---------------- */
+function overlayUrl() {
+  const dir = decodeURIComponent(location.pathname).replace(/[^/]*$/, '');
+  return 'http://absolute' + encodeURI(dir) + 'overlay.html?port=' + cfg.port + '&password=' + encodeURIComponent(cfg.pass || '');
+}
+$('#addOverlay').onclick = async () => {
+  const b = $('#addOverlay'); b.disabled = true; const name = 'CW Lower Thirds';
+  try {
+    // the scene in Preview (ready) when Preview/LIVE is on, otherwise the scene on screen
+    let sc = await link.request('GetCurrentPreviewScene').catch(() => null);
+    if (!sc || !sc.responseData || !(sc.responseData.currentPreviewSceneName || sc.responseData.sceneName)) sc = await link.request('GetCurrentProgramScene');
+    const scene = sc.responseData.currentPreviewSceneName || sc.responseData.currentProgramSceneName || sc.responseData.sceneName;
+    try {
+      await link.request('CreateInput', { sceneName: scene, inputName: name, inputKind: 'browser_source', sceneItemEnabled: true,
+        inputSettings: { is_local_file: false, url: overlayUrl(), width: 1920, height: 1080, shutdown: false, restart_when_active: false, reroute_audio: false, css: '' } });
+    } catch (e) {
+      await link.request('SetInputSettings', { inputName: name, inputSettings: { url: overlayUrl(), is_local_file: false } }).catch(() => {});
+      await link.request('CreateSceneItem', { sceneName: scene, sourceName: name, sceneItemEnabled: true });
+    }
+    const items = await link.request('GetSceneItemList', { sceneName: scene });
+    const it = items.responseData.sceneItems.find(x => x.sourceName === name);
+    if (it) await link.request('SetSceneItemIndex', { sceneName: scene, sceneItemId: it.sceneItemId, sceneItemIndex: items.responseData.sceneItems.length - 1 }).catch(() => {});
+    flash('Added to “' + scene + '”.', true);
+  } catch (e) { flash('Could not add it: ' + ((e && e.requestStatus && e.requestStatus.comment) || 'unknown problem') + '.', false); }
+  b.disabled = !link.ok;
+};
+function flash(t, ok) { const m = $('#searchMsg'); m.className = 'msg show ' + (ok ? 'ok' : 'bad'); m.textContent = t; clearTimeout(window.flashT); window.flashT = setTimeout(() => { m.className = 'msg'; }, 6000); }
+
+/* ---------------- settings ---------------- */
+$('#lang').value = cfg.lang; $('#lang').onchange = () => { cfg.lang = $('#lang').value; saveCfg(); if (listening && rec) rec.stop(); };
+$('#repeat').value = cfg.repeat; $('#repeat').onchange = () => { cfg.repeat = Math.max(5, +$('#repeat').value || 45); saveCfg(); };
+$('#quotes').checked = cfg.quotes !== false; $('#quotes').onchange = () => { cfg.quotes = $('#quotes').checked; saveCfg(); if (cfg.quotes) quoteIndex(); };
+$('#one').checked = cfg.one !== false; $('#one').onchange = () => { cfg.one = $('#one').checked; saveCfg(); };
+$('#hideAll').value = +cfg.hideAll || 0; $('#hideAll').oninput = () => { cfg.hideAll = Math.max(0, Math.min(600, +$('#hideAll').value || 0)); saveCfg(); };
+$('#follow').checked = cfg.follow; $('#follow').onchange = () => { cfg.follow = $('#follow').checked; saveCfg(); };
+$('#linkCard').style.display = inStudio ? 'none' : '';
+$('#port').value = cfg.port; $('#pass').value = cfg.pass;
+$('#reconnect').onclick = () => { cfg.port = +$('#port').value || 4466; cfg.pass = $('#pass').value; saveCfg(); link.reconnect({ port: cfg.port, password: cfg.pass }); };
+
+/* ---------------- start ---------------- */
+/* ---------------- the big Look editor ---------------- */
+$('#openLook').onclick = () => vreq('open_look_editor').catch(() => flash('Could not open the Look editor.', false));
+if (inStudio && !LOOKMODE) document.querySelectorAll('#t-look > .card').forEach(c => { c.style.display = c.id === 'lookBigCard' ? '' : 'none'; });
+let lookShotT = 0, lookCam = { name: '', at: 0 }, lookBusy = false;
+// the picture behind the preview: the main camera of the LIVE scene, without the lower thirds that are on screen
+async function lookCamera() {
+  if (lookCam.name && Date.now() - lookCam.at < 5000) return lookCam.name;
+  const sc = await link.request('GetCurrentProgramScene'), scene = sc.responseData.currentProgramSceneName || sc.responseData.sceneName;
+  let pick = scene;
+  try {
+    const items = (await link.request('GetSceneItemList', { sceneName: scene })).responseData.sceneItems || [];
+    const vis = items.filter(it => it.sceneItemEnabled && it.sourceName !== 'CW Lower Thirds' && it.inputKind !== 'browser_source' && it.inputKind !== 'text_gdiplus_v3' && it.inputKind !== 'text_gdiplus_v2' && it.inputKind !== 'image_source' && it.inputKind !== 'color_source_v3');
+    const cam = vis.find(it => /dshow|ffmpeg|vlc|ndi|capture|av_capture|v4l2|decklink/.test(it.inputKind || '')) || vis[vis.length - 1];
+    if (cam) pick = cam.sourceName;
+  } catch (e) {}
+  lookCam = { name: pick, at: Date.now() }; return pick;
+}
+async function lookShot() {
+  clearTimeout(lookShotT);
+  const pv = $('#lookPrev').parentElement;
+  if (!(LOOKMODE || curTab === 'look')) return;
+  if ((cfg.lookBg || 'cam') === 'cam' && link.ok) {
+    if (lookBusy) return; lookBusy = true;
+    const t0 = performance.now();
+    try {
+      const name = await lookCamera();
+      const r = await link.request('GetSourceScreenshot', { sourceName: name, imageFormat: 'jpg', imageWidth: 640, imageCompressionQuality: 62 });
+      const url = r.responseData.imageData, img = new Image();
+      await new Promise(ok => { img.onload = ok; img.onerror = ok; img.src = url; });
+      if ((cfg.lookBg || 'cam') === 'cam') pv.style.background = `center/cover no-repeat url(${url})`;
+    } catch (e) { lookCam.at = 0; }
+    lookBusy = false;
+    // about 8 pictures a second, slower if the computer is busy, and paused while the window is hidden
+    const took = performance.now() - t0, wait = document.hidden ? 1500 : Math.max(120, took * 1.5);
+    lookShotT = setTimeout(lookShot, wait);
+  } else pv.style.background = cfg.lookBg === 'black' ? '#000' : '';
+}
+function drawLookBg() { document.querySelectorAll('#lookBg button').forEach(b => b.classList.toggle('on', b.dataset.v === (cfg.lookBg || 'cam'))); lookShot(); }
+$('#lookBg').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.lookBg = b.dataset.v; saveCfg(); drawLookBg(); };
+$('#lookTry').onclick = () => { const d = SAMPLE[lookFor](); if (d) { clearOthers(lookFor); ['verse', 'name', 'sermon', 'social', 'lyrics'].forEach(l => { if (l !== lookFor) send({ type: 'hide', layer: l }); }); send({ type: 'show', layer: lookFor, data: d, style }); lookTried = lookFor; } };
+$('#lookHide').onclick = () => { send({ type: 'hide', layer: lookFor }); lookTried = ''; };
+$('#lookDone').onclick = () => { if (lookTried) send({ type: 'hide', layer: lookTried }); vreq('close_look_editor').catch(() => {}); setTimeout(() => window.close(), 300); };
+if (LOOKMODE) {
+  document.body.classList.add('lookmode');
+  $('#lookDone').style.display = ''; $('#lookTools').style.display = '';
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === 't-look'));
+  curTab = 'look';
+  const sec = $('#t-look'), left = document.createElement('div'), right = document.createElement('div');
+  left.id = 'lookLeft'; right.id = 'lookRight';
+  [...sec.children].forEach(c => { if (c.id === 'lookBigCard') c.remove(); else if (c.id === 'lookMain') left.appendChild(c); else right.appendChild(c); });
+  const main = document.querySelector('main'); sec.style.display = 'none'; main.appendChild(left); main.appendChild(right); // the other tabs stay hidden
+  left.querySelector('#lookMain').style.display = ''; right.querySelectorAll('.card').forEach(c => c.style.display = '');
+  setTimeout(() => { drawLookBg(); drawLookPrev(); }, 300);
+  window.addEventListener('resize', () => { const pv = $('#lookPrev'); pv.__tplKey = ''; drawLookPrev(); });
+}
+const setHdr = () => document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px'); setHdr(); window.addEventListener('resize', setHdr);
+syncLook(); drawAutos(); drawMode(); drawCount(); drawSocial(); drawSongs(); drawSermons();
+if (cfg.lookFor) { lookFor = cfg.lookFor; syncLook(); }
+if (cfg.songId) { const sg = songs.find(x => x.id === cfg.songId); if (sg) openSong(sg); }
+if (!LOOKMODE && cfg.tab && cfg.tab !== 'scripture') { const tb = document.querySelector('#tabs button[data-t="' + cfg.tab + '"]'); if (tb) tb.click(); }
+getBible(cfg.version).then(async () => { if (cur) return; const r = cfg.lastRef;
+    if (r) { const res = await setRef(r.book, r.chapter, r.verse, r.count || cfg.count); drawCount(); if (res.ok) return; }
+    $('#search').value = 'John 3:16'; doSearch(); })
+  .catch(e => { $('#searchMsg').className = 'msg show bad'; $('#searchMsg').textContent = e.message; });
+window.addEventListener('resize', drawPreview);
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+name: CW Studio for Windows
+run-name: CW Studio Windows build (${{ github.ref_name }})
+on:
+  push:
+    branches:
+      - master
+      - 'claude/**'
+      - 'cw/**'
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cw-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    name: Build CW Studio (Windows 64-bit)
+    runs-on: windows-2025-vs2026
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      # Version numbers come from git tags; the copy we work from has none, so fetch OBS's own tags
+      - name: Get version tags
+        run: |
+          git remote add upstream https://github.com/obsproject/obs-studio.git
+          git fetch upstream --tags --no-recurse-submodules -q
+
+      # CW Studio's own fixes to the built-in link (obs-websocket is a separate copy, so its fixes are applied here)
+      - name: Apply CW Studio fixes to the built-in link
+        run: |
+          git -C plugins/obs-websocket apply --whitespace=nowarn "$env:GITHUB_WORKSPACE/.github/cw-patches/obs-websocket.patch"
+          if ($LASTEXITCODE -ne 0) { throw "could not apply the link fixes" }
+          git -C plugins/obs-websocket diff --stat
+
+      # The light offline listening engine (Vosk, Apache 2.0) and its English word model (en-us 0.22 lgraph, Apache 2.0: more accurate than the small one, still light)
+      - name: Get the offline listening engine
+        shell: pwsh
+        run: |
+          $dir = "frontend/data/cw-vosk"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/alphacep/vosk-api/releases/download/v0.3.45/vosk-win64-0.3.45.zip" -OutFile vosk.zip
+          Expand-Archive vosk.zip -DestinationPath vosk-tmp -Force
+          Get-ChildItem vosk-tmp -Recurse -Filter *.dll | ForEach-Object { Copy-Item $_.FullName $dir }
+          Invoke-WebRequest -Uri "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip" -OutFile model.zip
+          Expand-Archive model.zip -DestinationPath model-tmp -Force
+          Move-Item (Get-ChildItem model-tmp -Directory | Select-Object -First 1).FullName "$dir/model"
+          Get-ChildItem $dir -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
+          if (!(Test-Path "$dir/libvosk.dll") -or !(Test-Path "$dir/model/conf/model.conf")) { throw "listening engine files missing" }
+
+      - name: Build CW Studio
+        uses: ./.github/actions/build-obs
+        with:
+          target: x64
+          config: RelWithDebInfo
+
+      - name: Package CW Studio
+        uses: ./.github/actions/package-obs
+        with:
+          target: x64
+          config: RelWithDebInfo
+          package: true
+
+      - name: Name the download CW Studio
+        run: |
+          $zip = Get-ChildItem -Path build_x64 -Filter "obs-studio-*-windows-x64.zip" | Select-Object -First 1
+          Rename-Item -Path $zip.FullName -NewName "CW-Studio-Windows-x64.zip"
+
+      - name: Make the CW Studio installer
+        run: |
+          $stage = Join-Path $env:GITHUB_WORKSPACE "stage"
+          Expand-Archive -Path (Join-Path $env:GITHUB_WORKSPACE "build_x64/CW-Studio-Windows-x64.zip") -DestinationPath $stage
+          $src = $stage
+          if (-not (Test-Path (Join-Path $src "bin"))) { $src = (Get-ChildItem $stage -Directory | Select-Object -First 1).FullName }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          $out = Join-Path $env:GITHUB_WORKSPACE "installer-out"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Write-Host "App files from: $src"
+          Get-ChildItem $src | Select-Object -First 10 | ForEach-Object { Write-Host "  $($_.Name)" }
+          Push-Location (Join-Path $env:GITHUB_WORKSPACE ".github/cw-installer")
+          & $iscc "/DSourceDir=$src" "/DAppVersion=1.0.${{ github.run_number }}" "/O$out" "cw-studio.iss"
+          $code = $LASTEXITCODE
+          Pop-Location
+          if ($code -ne 0) { throw "Installer build failed" }
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: CW-Studio-Setup
+          path: ${{ github.workspace }}/installer-out/CW-Studio-Setup.exe
+          retention-days: 30
+
+      - name: Upload the portable version
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: CW-Studio-Windows-x64-portable
+          path: ${{ github.workspace }}/build_x64/CW-Studio-Windows-x64.zip
+          retention-days: 30

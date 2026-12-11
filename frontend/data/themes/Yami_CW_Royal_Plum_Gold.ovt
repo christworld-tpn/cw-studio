@@ -1,0 +1,37 @@
+/* CW Studio — Royal Plum & Gold (design D). A variant of OBS's Yami theme. */
+
+@OBSThemeMeta {
+    name: 'CW Royal Plum & Gold';
+    id: 'org.thepriestnation.CW.Royal_Plum_Gold';
+    extends: 'com.obsproject.Yami';
+    author: 'The PriestNation';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    --blue1: #F0D890;
+    --blue2: #E2BF6A;
+    --blue3: #D8A848;
+    --blue4: #B88A30;
+    --blue5: #8E6820;
+    --blue6: #3A2C12;
+    --grey1: #55445D;
+    --grey2: #493452;
+    --grey3: #40294B;
+    --grey4: #381E43;
+    --grey5: #291333;
+    --grey6: #200F28;
+    --grey7: #170A1D;
+    --grey8: #0E0612;
+
+    --bg_window: var(--grey7);
+    --bg_base: var(--grey6);
+    --bg_preview: var(--grey8);
+
+    --primary: var(--blue3);
+    --primary_light: var(--blue2);
+    --primary_lighter: var(--blue1);
+    --primary_dark: var(--blue4);
+    --primary_darker: var(--blue5);
+    --highlight_color: var(--blue2);
+}

@@ -1,0 +1,37 @@
+/* CW Studio — Deep Wine & Gold (design B). A variant of OBS's Yami theme. */
+
+@OBSThemeMeta {
+    name: 'CW Deep Wine & Gold';
+    id: 'org.thepriestnation.CW.Deep_Wine_Gold';
+    extends: 'com.obsproject.Yami';
+    author: 'The PriestNation';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    --blue1: #F0D890;
+    --blue2: #E2BF6A;
+    --blue3: #D8A848;
+    --blue4: #B88A30;
+    --blue5: #8E6820;
+    --blue6: #3A2C12;
+    --grey1: #5C4149;
+    --grey2: #51313A;
+    --grey3: #492630;
+    --grey4: #411A26;
+    --grey5: #32101A;
+    --grey6: #270C14;
+    --grey7: #1C080E;
+    --grey8: #120509;
+
+    --bg_window: var(--grey7);
+    --bg_base: var(--grey6);
+    --bg_preview: var(--grey8);
+
+    --primary: var(--blue3);
+    --primary_light: var(--blue2);
+    --primary_lighter: var(--blue1);
+    --primary_dark: var(--blue4);
+    --primary_darker: var(--blue5);
+    --highlight_color: var(--blue2);
+}

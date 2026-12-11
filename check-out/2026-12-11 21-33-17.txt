@@ -1,0 +1,304 @@
+21:33:17.603: Command Line Arguments: --portable --multi --disable-updater --disable-shutdown-check
+21:33:17.607: CPU Name: INTEL(R) XEON(R) PLATINUM 8573C
+21:33:17.607: CPU Speed: 2300MHz
+21:33:17.607: Physical Cores: 2, Logical Cores: 4
+21:33:17.607: Physical Memory: 16378MB Total, 13653MB Free
+21:33:17.607: Windows Version: 10.0 Build 20348 (release: 21H2; revision: 5870; 64-bit)
+21:33:17.607: Running as administrator: true
+21:33:17.607: Windows 10/11 Gaming Features:
+21:33:17.607: 	Game Mode: Probably On (no reg key set)
+21:33:17.608: Current Date/Time: 2026-12-11, 21:33:17
+21:33:17.608: Browser Hardware Acceleration: true
+21:33:17.608: Hide OBS windows from screen capture: false
+21:33:17.608: Qt Version: 6.11.1 (runtime), 6.11.1 (compiled)
+21:33:17.608: Portable mode: true
+21:33:20.039: CW Studio (based on OBS 33.0.1-109-g57a2b8b09-modified (64-bit, windows))
+21:33:20.039: ---------------------------------
+21:33:20.042: ---------------------------------
+21:33:20.042: audio settings reset:
+21:33:20.042: 	samples per sec: 48000
+21:33:20.042: 	speakers:        2
+21:33:20.042: 	max buffering:   960 milliseconds
+21:33:20.042: 	buffering type:  dynamically increasing
+21:33:20.044: ---------------------------------
+21:33:20.044: Initializing D3D11...
+21:33:20.044: Available Video Adapters: 
+21:33:20.047: Loading up D3D11 on adapter Microsoft Basic Render Driver (0)
+21:33:20.049: D3D11 loaded successfully, feature level used: b000
+21:33:20.049: DXGI increase maximum frame latency success
+21:33:21.574: ---------------------------------
+21:33:21.574: video settings reset:
+21:33:21.574: 	base resolution:   1920x1080
+21:33:21.574: 	output resolution: 1280x720
+21:33:21.574: 	downscale filter:  Bicubic
+21:33:21.574: 	fps:               30/1
+21:33:21.574: 	format:            NV12
+21:33:21.574: 	YUV mode:          Rec. 709/Partial
+21:33:21.575: NV12 texture support not available
+21:33:21.575: P010 texture support not available
+21:33:21.575: Audio monitoring device:
+21:33:21.575: 	name: Default
+21:33:21.575: 	id: default
+21:33:21.587: No AJA devices found, skipping loading AJA plugin
+21:33:21.587: Failed to initialize module 'aja.dll'
+21:33:21.589: No AJA devices found, skipping loading AJA UI plugin
+21:33:21.589: Failed to initialize module 'aja-output-ui.dll'
+21:33:21.591: [CoreAudio encoder]: CoreAudio AAC encoder not installed on the system or couldn't be loaded
+21:33:21.595: A DeckLink iterator could not be created.  The DeckLink drivers may not be installed
+21:33:21.595: Failed to initialize module 'decklink.dll'
+21:33:21.596: Failed to load 'en-US' text for module: 'decklink-captions.dll'
+21:33:21.597: Failed to load 'en-US' text for module: 'decklink-output-ui.dll'
+21:33:21.610: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Audio Effects SDK\NVAudioEffects.dll version info size
+21:33:21.610: [NVIDIA Audio Effects:] NVIDIA denoiser disabled, redistributable not found or could not be loaded.
+21:33:21.610: Failed to get C:\Program Files\NVIDIA Corporation\NVIDIA Video Effects\NVVideoEffects.dll version info size
+21:33:21.610: [NVIDIA VIDEO FX]: FX disabled, redistributable not found or could not be loaded.
+21:33:21.650: [obs-browser]: Version 2.27.6
+21:33:21.650: [obs-browser]: CEF Version 150.0.7871.287 (runtime), 150.0.30-7871_obsproject.3563+gabc1ece+chromium-150.0.7871.287 (compiled)
+21:33:21.651: [obs-browser]: Blacklisted device detected, disabling browser source hardware acceleration.
+21:33:21.680: LoadLibrary failed for 'nvEncodeAPI64.dll': The specified module could not be found.
+21:33:21.680:  (126)
+21:33:21.680: NVENC not supported
+21:33:21.680: Failed to initialize module 'obs-nvenc.dll'
+21:33:21.733: OBS-VST3: install VST3s before using this plugin.
+21:33:21.733: OBS-VST3: no VST3 found or scanner could not be started.
+21:33:21.733: OBS-VST3 filter loaded successfully (version 1.0.0)
+21:33:21.736: [obs-websocket] [obs_module_load] you can haz websockets (Version: 5.7.6 | RPC Version: 1)
+21:33:21.736: [obs-websocket] [obs_module_load] Qt version (compile-time): 6.11.1 | Qt version (run-time): 6.11.1
+21:33:21.736: [obs-websocket] [obs_module_load] Linked ASIO Version: 103200
+21:33:21.746: [obs-websocket] [obs_module_load] Module loaded.
+21:33:21.751: [vlc-video]: Couldn't find VLC installation, VLC video source disabled
+21:33:21.751: [ASIO] Failed to open registry key SOFTWARE\ASIO (error code: 2)
+21:33:21.751: ASIO plugin loaded successfully (version 1.0.0)
+21:33:21.780: ---------------------------------
+21:33:21.780: ---------------------------------
+21:33:21.780:   Loaded Modules:
+21:33:21.780:     win-wasapi.dll
+21:33:21.780:     win-dshow.dll
+21:33:21.780:     win-capture.dll
+21:33:21.780:     win-asio.dll
+21:33:21.780:     vlc-video.dll
+21:33:21.780:     text-freetype2.dll
+21:33:21.780:     rtmp-services.dll
+21:33:21.780:     obs-x264.dll
+21:33:21.780:     obs-websocket.dll
+21:33:21.780:     obs-webrtc.dll
+21:33:21.780:     obs-vst3.dll
+21:33:21.780:     obs-vst.dll
+21:33:21.780:     obs-transitions.dll
+21:33:21.780:     obs-text.dll
+21:33:21.780:     obs-qsv11.dll
+21:33:21.780:     obs-outputs.dll
+21:33:21.780:     obs-filters.dll
+21:33:21.781:     obs-ffmpeg.dll
+21:33:21.781:     obs-browser.dll
+21:33:21.781:     nv-filters.dll
+21:33:21.781:     image-source.dll
+21:33:21.781:     frontend-tools.dll
+21:33:21.781:     decklink-output-ui.dll
+21:33:21.781:     decklink-captions.dll
+21:33:21.781:     coreaudio-encoder.dll
+21:33:21.781:     asio-output-ui.dll
+21:33:21.781: ---------------------------------
+21:33:21.786: [obs-websocket] [obs_module_post_load] WebSocket server is enabled, starting...
+21:33:21.786: [obs-websocket] [WebSocketServer::Start] Not locked to IPv4 bindings
+21:33:21.787: [obs-websocket] [WebSocketServer::ServerRunner] IO thread started.
+21:33:21.790: [obs-websocket] [WebSocketServer::Start] Server started successfully on port 4466. Possible connect address: 10.1.0.9
+21:33:21.791: ---------------------------------
+21:33:21.791: Available Encoders:
+21:33:21.791:   Video Encoders:
+21:33:21.791: 	- ffmpeg_svt_av1 (SVT-AV1)
+21:33:21.791: 	- ffmpeg_aom_av1 (AOM AV1)
+21:33:21.791: 	- obs_x264 (x264)
+21:33:21.791:   Audio Encoders:
+21:33:21.791: 	- ffmpeg_aac (FFmpeg AAC)
+21:33:21.791: 	- ffmpeg_opus (FFmpeg Opus)
+21:33:21.791: 	- ffmpeg_pcm_s16le (FFmpeg PCM (16-bit))
+21:33:21.791: 	- ffmpeg_pcm_s24le (FFmpeg PCM (24-bit))
+21:33:21.791: 	- ffmpeg_pcm_f32le (FFmpeg PCM (32-bit float))
+21:33:21.791: 	- ffmpeg_alac (FFmpeg ALAC (24-bit))
+21:33:21.791: 	- ffmpeg_flac (FFmpeg FLAC (16-bit))
+21:33:21.791: ==== Startup complete ===============================================
+21:33:21.828: All scene data cleared
+21:33:21.828: ------------------------------------------------
+21:33:21.847: [Media Source 'PULPIT CAM']: settings:
+21:33:21.847: 	input:                   D:/a/cw-studio/cw-studio/.github/cw-check/test.mp4
+21:33:21.847: 	input_format:            (null)
+21:33:21.847: 	speed:                   100
+21:33:21.847: 	is_looping:              yes
+21:33:21.847: 	is_linear_alpha:         no
+21:33:21.847: 	is_hw_decoding:          no
+21:33:21.847: 	is_clear_on_media_end:   yes
+21:33:21.847: 	restart_on_activate:     no
+21:33:21.847: 	close_when_inactive:     no
+21:33:21.847: 	full_decode:             no
+21:33:21.847: 	ffmpeg_options:          
+21:33:21.848: [Media Source 'CONGREGATION CAM']: settings:
+21:33:21.848: 	input:                   D:/a/cw-studio/cw-studio/.github/cw-check/test.mp4
+21:33:21.848: 	input_format:            (null)
+21:33:21.848: 	speed:                   100
+21:33:21.848: 	is_looping:              yes
+21:33:21.848: 	is_linear_alpha:         no
+21:33:21.848: 	is_hw_decoding:          no
+21:33:21.848: 	is_clear_on_media_end:   yes
+21:33:21.848: 	restart_on_activate:     no
+21:33:21.848: 	close_when_inactive:     no
+21:33:21.848: 	full_decode:             no
+21:33:21.848: 	ffmpeg_options:          
+21:33:21.853: Switched to scene 'Pulpit'
+21:33:21.854: ------------------------------------------------
+21:33:21.854: Loaded scenes:
+21:33:21.854: - scene 'Pulpit':
+21:33:21.854:     - source: 'PULPIT CAM' (ffmpeg_source)
+21:33:21.854: - scene 'Wide':
+21:33:21.854:     - source: 'CONGREGATION CAM' (ffmpeg_source)
+21:33:21.854: - scene 'Altar':
+21:33:21.854:     - source: 'PULPIT CAM' (ffmpeg_source)
+21:33:21.854: ------------------------------------------------
+21:33:22.022: Switched to Preview/Program mode
+21:33:22.022: ------------------------------------------------
+21:33:22.054: [CW Studio] Offline listening ready
+21:33:22.065: [CW Studio] Live: Start Streaming now goes to rtmp://127.0.0.1:1935/live
+21:33:22.075: [CW Studio] Live to CW Studios: here
+21:33:22.076: [CW Studio] Version 1.0.42
+21:33:22.997: [rtmp-services plugin] Successfully updated file 'services.json' (version 296)
+21:33:22.997: [rtmp-services plugin] Successfully updated package (version 296)
+21:33:23.404: adding 128 milliseconds of audio buffering, total audio buffering is now 128 milliseconds (source: CONGREGATION CAM)
+21:33:23.404: 
+21:33:24.568: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from [::ffff:127.0.0.1]:61820
+21:33:28.494: [CW Studio] Live: smaller copies made by the processor
+21:33:34.904: [CW Studio] Live: tunnel ready at https://softball-subscriptions-losing-impossible.trycloudflare.com
+21:34:06.253: [obs-websocket] [WebSocketServer::onOpen] New WebSocket client has connected from [::ffff:127.0.0.1]:61862
+21:34:06.314: User added scene 'CW Test Scene'
+21:34:07.871: User added source 'Test Colour' (color_source_v3) to scene 'CW Test Scene'
+21:34:07.877: User added source 'Test Text' (text_gdiplus_v3) to scene 'CW Test Scene'
+21:34:07.880: [Media Source 'Test Video']: settings:
+21:34:07.880: 	input:                   D:\a\cw-studio\cw-studio\.github\cw-check\test.mp4
+21:34:07.880: 	input_format:            (null)
+21:34:07.880: 	speed:                   100
+21:34:07.880: 	is_looping:              yes
+21:34:07.880: 	is_linear_alpha:         no
+21:34:07.880: 	is_hw_decoding:          no
+21:34:07.880: 	is_clear_on_media_end:   yes
+21:34:07.880: 	restart_on_activate:     yes
+21:34:07.880: 	close_when_inactive:     no
+21:34:07.880: 	full_decode:             no
+21:34:07.880: 	ffmpeg_options:          
+21:34:07.908: User added source 'Test Video' (ffmpeg_source) to scene 'CW Test Scene'
+21:34:07.910: User added source 'Test Image' (image_source) to scene 'CW Test Scene'
+21:34:08.083: User switched to scene 'CW Test Scene'
+21:34:09.080: User switched Program to scene 'CW Test Scene'
+21:34:09.391: User switched to scene 'Pulpit'
+21:34:11.143: ---------------------------------
+21:34:11.143: [x264 encoder: 'simple_video_stream'] preset: veryfast
+21:34:11.144: [x264 encoder: 'simple_video_stream'] settings:
+21:34:11.144: 	rate_control: CBR
+21:34:11.144: 	bitrate:      6000
+21:34:11.144: 	buffer size:  6000
+21:34:11.144: 	crf:          23
+21:34:11.144: 	fps_num:      30
+21:34:11.144: 	fps_den:      1
+21:34:11.144: 	width:        1280
+21:34:11.144: 	height:       720
+21:34:11.144: 	keyint:       250
+21:34:11.144: 
+21:34:11.146: ---------------------------------
+21:34:11.146: [FFmpeg aac encoder: 'simple_aac'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+21:34:11.146: 
+21:34:11.157: ==== Recording Start ===============================================
+21:34:11.157: [mp4 output: 'simple_file_output'] Writing Hybrid MP4/MOV file 'C:/Users/runneradmin/Videos/2026-12-11 21-34-11.mp4'...
+21:34:13.049: adding 21 milliseconds of audio buffering, total audio buffering is now 149 milliseconds (source: Test Video)
+21:34:13.049: 
+21:34:15.037: adding 21 milliseconds of audio buffering, total audio buffering is now 170 milliseconds (source: Test Video)
+21:34:15.037: 
+21:34:22.012: [mp4 muxer: 'simple_file_output'] Flushing final fragment...
+21:34:22.013: [mp4 muxer: 'simple_file_output'] Number of fragments: 2
+21:34:22.013: [mp4 muxer: 'simple_file_output'] Full moov size: 6 KiB
+21:34:22.013: [mp4 muxer: 'simple_file_output'] Final mdat size: 7470 KiB
+21:34:22.013: Output 'simple_file_output': stopping
+21:34:22.013: Output 'simple_file_output': Total frames output: 302
+21:34:22.013: Output 'simple_file_output': Total drawn frames: 182 (325 attempted)
+21:34:22.013: Output 'simple_file_output': Number of lagged frames due to rendering lag/stalls: 143 (44.0%)
+21:34:22.013: [mp4 output: 'simple_file_output'] Waiting for file writer to finish...
+21:34:22.014: [mp4 output: 'simple_file_output'] File output complete. Finalization took 2 ms.
+21:34:22.014: ==== Recording Stop ================================================
+21:34:24.165: ---------------------------------
+21:34:24.165: [x264 encoder: 'simple_video_stream'] preset: veryfast
+21:34:24.165: [x264 encoder: 'simple_video_stream'] settings:
+21:34:24.165: 	rate_control: CBR
+21:34:24.165: 	bitrate:      6000
+21:34:24.165: 	buffer size:  6000
+21:34:24.165: 	crf:          23
+21:34:24.165: 	fps_num:      30
+21:34:24.165: 	fps_den:      1
+21:34:24.165: 	width:        1280
+21:34:24.165: 	height:       720
+21:34:24.165: 	keyint:       250
+21:34:24.165: 
+21:34:24.168: ---------------------------------
+21:34:24.168: [FFmpeg aac encoder: 'simple_aac'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+21:34:24.168: 
+21:34:24.173: ==== Recording Start ===============================================
+21:34:24.173: [mp4 output: 'simple_file_output'] Writing Hybrid MP4/MOV file 'C:/Users/runneradmin/Videos/2026-12-11 21-34-24.mp4'...
+21:34:33.067: [mp4 muxer: 'simple_file_output'] Flushing final fragment...
+21:34:33.073: [mp4 muxer: 'simple_file_output'] Number of fragments: 1
+21:34:33.074: [mp4 muxer: 'simple_file_output'] Full moov size: 5 KiB
+21:34:33.074: [mp4 muxer: 'simple_file_output'] Final mdat size: 5972 KiB
+21:34:33.074: Output 'simple_file_output': stopping
+21:34:33.074: Output 'simple_file_output': Total frames output: 242
+21:34:33.074: Output 'simple_file_output': Total drawn frames: 150 (267 attempted)
+21:34:33.074: Output 'simple_file_output': Number of lagged frames due to rendering lag/stalls: 117 (43.8%)
+21:34:33.074: [mp4 output: 'simple_file_output'] Waiting for file writer to finish...
+21:34:33.075: ==== Recording Stop ================================================
+21:34:33.076: [mp4 output: 'simple_file_output'] File output complete. Finalization took 8 ms.
+21:34:34.947: ---------------------------------
+21:34:34.947: [x264 encoder: 'simple_video_stream'] preset: veryfast
+21:34:34.947: [x264 encoder: 'simple_video_stream'] settings:
+21:34:34.947: 	rate_control: CBR
+21:34:34.947: 	bitrate:      6000
+21:34:34.947: 	buffer size:  6000
+21:34:34.947: 	crf:          23
+21:34:34.947: 	fps_num:      30
+21:34:34.947: 	fps_den:      1
+21:34:34.947: 	width:        1280
+21:34:34.947: 	height:       720
+21:34:34.947: 	keyint:       250
+21:34:34.947: 
+21:34:34.949: ---------------------------------
+21:34:34.949: [FFmpeg aac encoder: 'simple_aac'] bitrate: 160, channels: 2, channel_layout: stereo, track: 1
+21:34:34.949: 
+21:34:34.950: [rtmp stream: 'simple_stream'] Connecting to RTMP URL rtmp://127.0.0.1:1935/live...
+21:34:34.970: [rtmp stream: 'simple_stream'] Interface: Software Loopback Interface 1 (type 0, 1073↓/1073↑ mbps)
+21:34:34.980: [rtmp stream: 'simple_stream'] Connection to rtmp://127.0.0.1:1935/live (127.0.0.1) successful
+21:34:34.981: [rtmp stream: 'simple_stream'] Socket send buffer is 131072 bytes
+21:34:34.986: ==== Streaming Start ===============================================
+21:34:37.159: [CW Studio] Live: receiving the stream (1280x720)
+21:34:41.516: adding 42 milliseconds of audio buffering, total audio buffering is now 213 milliseconds (source: PULPIT CAM)
+21:34:41.516: 
+21:34:53.433: adding 64 milliseconds of audio buffering, total audio buffering is now 277 milliseconds (source: Test Video)
+21:34:53.433: 
+21:34:57.614: Max audio buffering reached!
+21:34:57.614: adding 682 milliseconds of audio buffering, total audio buffering is now 960 milliseconds (source: PULPIT CAM)
+21:34:57.614: 
+21:34:57.637: Source PULPIT CAM audio is lagging (over by 1327.39 ms) at max audio buffering. Restarting source audio.
+21:34:57.934: Source Test Video audio is lagging (over by 1265.39 ms) at max audio buffering. Restarting source audio.
+21:34:57.934: Source CONGREGATION CAM audio is lagging (over by 666.06 ms) at max audio buffering. Restarting source audio.
+21:35:16.529: [rtmp stream: 'simple_stream'] User stopped the stream
+21:35:16.529: [rtmp stream: 'simple_stream'] Socket send buffer is 131072 bytes
+21:35:16.529: Output 'simple_stream': stopping
+21:35:16.529: Output 'simple_stream': Total frames output: 1213
+21:35:16.529: Output 'simple_stream': Total drawn frames: 654 (1247 attempted)
+21:35:16.529: Output 'simple_stream': Number of lagged frames due to rendering lag/stalls: 593 (47.6%)
+21:35:16.530: [rtmp stream: 'simple_stream'] Freeing 3 remaining packets
+21:35:16.535: ==== Streaming Stop ================================================
+21:35:19.549: [CW Studio] Live: the stream stopped
+21:35:19.549: QProcess: Destroyed while process ("..\\..\\data\\obs-studio\\cw-live\\ffmpeg.exe") is still running.
+21:35:21.380: [CW Studio] Listening engine loaded from 'D:\a\cw-studio\cw-studio\stage\data\obs-studio\cw-vosk\libvosk.dll'
+21:35:21.381: [CW Studio] Opening listening words from 'D:\a\cw-studio\cw-studio\stage\data\obs-studio\cw-vosk\model'
+21:35:23.607: [CW Studio] Reference listener ready
+21:35:48.365: User switched Program to scene 'Pulpit'
+21:35:48.780: User switched to scene 'CW Test Scene'
+21:35:49.387: Switched to scene 'Wide'
+21:35:49.393: User Removed scene 'CW Test Scene'
+21:35:49.690: Tried to sort VolumeControl for 'Test Video' but source is null
+21:35:49.692: Tried to sort VolumeControl for 'Test Video' but source is null
+21:35:51.516: [obs-websocket] [WebSocketServer::onClose] WebSocket client `[::ffff:127.0.0.1]:61862` has disconnected with code `1006` and reason: End of File
