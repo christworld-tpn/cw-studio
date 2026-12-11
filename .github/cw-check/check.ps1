@@ -55,7 +55,7 @@ function Run-CW([string]$name, [string]$program, [switch]$tests, [switch]$maximi
   Start-Sleep -Seconds 5
 }
 function Set-Res([int]$w, [int]$h) { $r = [CWShot]::Res($w, $h); Add-Content (Join-Path $check "screens.txt") "${w}x${h}: result $r"; return $r }
-python -m pip install --quiet websocket-client 2>&1 | Out-Null
+cmd /c "python -m pip install --quiet websocket-client >nul 2>&1"
 
 # Service checks on a full-HD screen
 Set-Res 1920 1080 | Out-Null
