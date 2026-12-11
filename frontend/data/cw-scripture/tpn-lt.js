@@ -93,6 +93,7 @@
   .tps{position:absolute;pointer-events:none;display:flex}
   .tps-box{position:relative;overflow:hidden;display:flex;align-items:center}
   .tps-ic{flex:0 0 auto;display:grid;place-items:center;border-radius:50%;overflow:hidden}
+  .tps.in .tps-pop{animation:tpsPop .55s cubic-bezier(.2,1.4,.4,1) both}@keyframes tpsPop{0%{opacity:0;transform:scale(.4) translateY(10px)}100%{opacity:1;transform:none}}
   .tps-ic svg{width:58%;height:58%}
   .tps-ic img{width:100%;height:100%;object-fit:cover}
   .tps-ic.logo img{width:82%;height:82%;object-fit:contain}
@@ -268,7 +269,7 @@
 
     const shadow = darkText(p) ? 'none' : noBg ? `0 ${2 * k}px ${4 * k}px #000, 0 0 ${14 * k}px #000d` : `0 ${2 * k}px ${8 * k}px #0007`;
     const body = bar.querySelector('.tpl-body'), small = (s, size) => `<div class="tpl-small" style="font-size:${size * k}px;color:${p.small};margin-bottom:${5 * k}px">${esc(s)}</div>`;
-    const main = (s, size) => `<div class="tpl-main" style="font-size:${size * k}px;color:${p.text};text-shadow:${shadow}">${esc(s)}</div>`;
+    const main = (s, size) => `<div class="tpl-main" style="font-size:${size * k}px;color:${p.text};text-shadow:${shadow};text-transform:${capsCss(data.caps)}">${lines(s)}</div>`;
     if (verse) {
       const head = data.ref ? `<div class="tpl-small" style="font-size:${28 * k}px;color:${p.small};margin-bottom:${8 * k}px;font-variant:normal;letter-spacing:.04em;font-weight:700">${esc(data.ref)}${data.small ? ` <span style="font-size:.6em;letter-spacing:.14em;opacity:.8">${esc(data.small)}</span>` : ''}</div>` : '';
       body.innerHTML = head + `<div class="tpl-text" style="color:${p.text};text-shadow:${shadow};${data.kind === 'lyrics' && st.align === 'center' ? 'text-align:center' : ''}"></div>`;
@@ -295,20 +296,24 @@
   }
   /* ---------------- social media ---------------- */
   // simple symbols (not the companies' own logos); a picture can be chosen for any account instead
+  const BRAND = d => `<svg viewBox="0 0 24 24" fill="#fff"><path d="${d}"/></svg>`;
   const SV = (inner, fill) => `<svg viewBox="0 0 24 24" fill="${fill === false ? 'none' : '#fff'}" stroke="${fill === false ? '#fff' : 'none'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
   const PLATFORMS = {
-    youtube:   { name: 'YouTube', color: '#e62117', svg: SV('<path d="M9 7.2l8 4.8-8 4.8z"/>') },
-    facebook:  { name: 'Facebook', color: '#1877f2', svg: SV('<circle cx="12" cy="8.3" r="3.6"/><path d="M4.5 20c.6-4.2 3.8-6.2 7.5-6.2s6.9 2 7.5 6.2z"/>') },
-    instagram: { name: 'Instagram', color: 'linear-gradient(45deg,#f9a03f,#e1306c 50%,#833ab4)', svg: SV('<rect x="4.5" y="6.5" width="15" height="12" rx="3"/><circle cx="12" cy="12.5" r="3.2"/><path d="M9 6.5l1.2-2h3.6l1.2 2"/>', false) },
-    tiktok:    { name: 'TikTok', color: '#111111', svg: SV('<path d="M14 4h2.5c.3 1.8 1.6 3 3.5 3.2v2.6c-1.4 0-2.7-.4-3.6-1.1v6.1a4.8 4.8 0 1 1-4.8-4.8v2.7a2.1 2.1 0 1 0 2.4 2.1z"/>') },
-    x:         { name: 'X', color: '#111111', svg: SV('<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5V16.5h0a2 2 0 0 1-2-2z"/>') },
-    telegram:  { name: 'Telegram', color: '#229ed9', svg: SV('<path d="M3.5 11.5l16.5-6.8-3.2 15-5-3.9-2.6 2.4.3-3.8 6.8-6.3-8.6 5.1z"/>') },
-    whatsapp:  { name: 'WhatsApp', color: '#1fa855', svg: SV('<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-5 3.5V16.5h0A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/>') },
+    youtube:   { name: 'YouTube', color: '#ff0000', svg: BRAND('M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z') },
+    facebook:  { name: 'Facebook', color: '#0866ff', svg: BRAND('M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z') },
+    instagram: { name: 'Instagram', color: 'radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)', svg: BRAND('M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077') },
+    tiktok:    { name: 'TikTok', color: '#000000', svg: BRAND('M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z') },
+    x:         { name: 'X', color: '#000000', svg: BRAND('M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z') },
+    telegram:  { name: 'Telegram', color: '#26a5e4', svg: BRAND('M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z') },
+    whatsapp:  { name: 'WhatsApp', color: '#25d366', svg: BRAND('M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z') },
     website:   { name: 'Website', color: '#334155', svg: SV('<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>', false) },
-    email:     { name: 'Email', color: '#b45309', svg: SV('<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M4 7l8 6 8-6"/>', false) },
-    phone:     { name: 'Phone', color: '#15803d', svg: SV('<path d="M7 4l3 3-1.6 2.2a11 11 0 0 0 6.4 6.4L17 14l3 3-2 3c-7.5-.4-13.6-6.5-14-14z"/>') },
+    email:     { name: 'Email', contact: true, color: '#ea4335', svg: SV('<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M4 7l8 6 8-6"/>', false) },
+    phone:     { name: 'Phone', contact: true, color: '#15803d', svg: SV('<path d="M7 4l3 3-1.6 2.2a11 11 0 0 0 6.4 6.4L17 14l3 3-2 3c-7.5-.4-13.6-6.5-14-14z"/>') },
     cwstudios: { name: 'CW Studios', color: '#0b1a40', logo: true }
   };
+  // the words above an account: email and phone say "Contact us", the platforms "Follow us" (or your own heading)
+  const isContact = a => !!(PLATFORMS[a.p] || {}).contact;
+  const headOf = (a, title) => isContact(a) ? 'Contact us' : (title || 'Follow us');
   function iconHTML(a, size, p, st) {
     const pf = PLATFORMS[a.p] || PLATFORMS.website, match = st.iconColours === 'match';
     const bg = match ? `radial-gradient(circle at 40% 35%, ${p.b}, ${p.a} 80%)` : pf.color;
@@ -327,6 +332,7 @@
     if (!acc.length) return;
     el = doc.createElement('div'); el.className = 'tps in'; root.appendChild(el);
     place(el, root, st, k);
+    if (acc.every(isContact)) data = Object.assign({}, data, { title: 'Contact us' });
     const side = st.side || 'left', layout = data.layout || 'row';
     if (layout === 'ticker') { el.style.left = '0'; el.style.right = '0'; }
     else if (side === 'right') el.style.right = '4%';
@@ -358,8 +364,38 @@
       }
       el.innerHTML = box(`<div class="tps-cyc" style="position:relative;z-index:2">${acc.map((a, i) => {
         const pf = PLATFORMS[a.p] || PLATFORMS.website;
-        return `<div class="tps-it" style="gap:${16 * k}px;animation:${N > 1 ? `${id} ${N * D}s ${i * D}s linear infinite` : 'none'};${N > 1 ? '' : 'opacity:1'}">${iconHTML(a, 64 * k * ps, p, st)}<span style="display:flex;flex-direction:column;gap:${4 * k}px">${label(data.title ? data.title + ' · ' + pf.name : pf.name, 17)}${handle(a, 34)}</span></div>`;
+        return `<div class="tps-it" style="gap:${16 * k}px;animation:${N > 1 ? `${id} ${N * D}s ${i * D}s linear infinite` : 'none'};${N > 1 ? '' : 'opacity:1'}">${iconHTML(a, 64 * k * ps, p, st)}<span style="display:flex;flex-direction:column;gap:${4 * k}px">${label(isContact(a) ? 'Contact us · ' + pf.name : data.title ? data.title + ' · ' + pf.name : pf.name, 17)}${handle(a, 34)}</span></div>`;
       }).join('')}</div>`, `${14 * k}px ${40 * k}px ${14 * k}px ${18 * k}px`);
+    } else if (layout === 'glass') { // a frosted glass row with the platforms' own colours
+      el.innerHTML = `<div class="tps-box" style="background:#ffffff1c;backdrop-filter:blur(${14 * k}px);-webkit-backdrop-filter:blur(${14 * k}px);border:${1.5 * k}px solid #ffffff40;border-radius:${26 * k}px;padding:${14 * k}px ${30 * k}px;gap:${22 * k}px;box-shadow:0 ${10 * k}px ${34 * k}px #0005">
+        ${data.title ? `<span class="tps-title" style="font-size:${22 * k}px;color:#f3d891;letter-spacing:.24em;text-shadow:0 ${2 * k}px ${6 * k}px #000,0 0 ${14 * k}px #000a">${esc(data.title)}</span>` : ''}
+        ${acc.map((a, i) => `<span class="tps-it tps-pop" style="gap:${12 * k}px;animation-delay:${.15 + i * .12}s">${iconHTML(a, 46 * k * ps, p, Object.assign({}, st, { iconColours: 'brand' }))}<span style="display:flex;flex-direction:column">${isContact(a) && data.title !== 'Contact us' ? label('Contact us', 13) : ''}<span class="tps-h" style="font-size:${26 * k * fs}px;color:#fff;text-shadow:0 ${2 * k}px ${8 * k}px #000a">${esc(a.handle)}</span></span></span>`).join('')}</div>`;
+      el.querySelectorAll('.tps-ic').forEach(x => x.style.borderRadius = 14 * k + 'px');
+    } else if (layout === 'spotlight') { // one at a time: a big glowing icon tile and a bar that slides out of it
+      const D = Math.max(3, +data.every || 5), N = acc.length, id = 'tpss' + N + '_' + D;
+      if (!doc.getElementById(id)) {
+        const a1 = 100 / N, s = doc.createElement('style'); s.id = id;
+        s.textContent = `@keyframes ${id}{0%{opacity:0;transform:translateX(-${30 * k}px) scale(.96)}${(a1 * .1).toFixed(2)}%{opacity:1;transform:none}${(a1 * .9).toFixed(2)}%{opacity:1;transform:none}${a1.toFixed(2)}%{opacity:0;transform:translateX(${20 * k}px)}100%{opacity:0}}`;
+        doc.head.appendChild(s);
+      }
+      const T = 110 * k * ps;
+      el.innerHTML = `<div style="position:relative;height:${T}px;min-width:${640 * k}px">${acc.map((a, i) => {
+        const pf = PLATFORMS[a.p] || PLATFORMS.website, head = (headOf(a, data.title) + (isContact(a) ? '' : ' on ' + pf.name)).toUpperCase();
+        return `<div style="position:absolute;left:0;top:0;display:flex;align-items:center;animation:${N > 1 ? `${id} ${N * D}s ${i * D}s linear infinite` : 'none'};opacity:${N > 1 ? 0 : 1}">
+          <span style="position:relative;z-index:2;filter:drop-shadow(0 ${8 * k}px ${18 * k}px ${pf.color.startsWith('#') ? pf.color + '88' : '#d6249f66'})">${iconHTML(a, T, p, Object.assign({}, st, { iconColours: 'brand' }))}</span>
+          <div style="margin-left:${-16 * k}px;padding:${16 * k}px ${70 * k}px ${16 * k}px ${38 * k}px;background:${none ? 'transparent' : `linear-gradient(100deg, ${p.a}f2, ${p.b}ee)`};clip-path:polygon(0 0,100% 0,calc(100% - ${26 * k}px) 100%,0 100%);border-bottom:${trim}">
+            <div style="font:900 ${16 * k}px 'Arial Black',Arial;letter-spacing:.3em;color:${p.line};white-space:nowrap">${esc(head)}</div>${handle(a, 42)}</div></div>`;
+      }).join('')}</div>`;
+      el.querySelectorAll('.tps-ic').forEach(x => x.style.borderRadius = 26 * k + 'px');
+      const wrap = el.firstElementChild; let mw = 0; wrap.querySelectorAll(':scope > div').forEach(c => { mw = Math.max(mw, c.scrollWidth); }); wrap.style.width = mw + 'px';
+    } else if (layout === 'gold') { // a gold-trimmed card: your name once, then every platform's icon
+      const contactOnly = acc.every(isContact);
+      el.innerHTML = `<div class="tps-box" style="background:linear-gradient(135deg,#1b1406f2,#3a2a0af2);border:${2.5 * k}px solid ${p.line === '#ffffff' ? '#d6ad4a' : '#d6ad4a'};border-radius:${26 * k}px;padding:${20 * k}px ${32 * k}px;gap:${30 * k}px;box-shadow:0 ${10 * k}px ${34 * k}px #0007, inset 0 0 ${30 * k}px #d6ad4a22">${fx}
+        <span style="display:flex;flex-direction:column;position:relative;z-index:2;gap:${2 * k}px"><span style="font:900 ${17 * k}px 'Arial Black',Arial;letter-spacing:.3em;color:#f3d891">${esc((contactOnly ? 'Contact us' : data.title || 'Follow us').toUpperCase())}</span>
+          <span class="tps-h" style="font-size:${38 * k * fs}px;color:#fff;font-family:Georgia,'Times New Roman',serif;font-weight:700">${esc(data.common || acc[0].handle)}</span>
+          ${contactOnly ? '' : `<span style="font:600 ${18 * k}px Arial;color:#e6d6ad">on all platforms</span>`}</span>
+        <span style="display:flex;gap:${12 * k}px;position:relative;z-index:2">${acc.map((a, i) => `<span class="tps-pop" style="animation-delay:${.3 + i * .1}s">${iconHTML(a, 52 * k * ps, p, Object.assign({}, st, { iconColours: 'brand' }))}</span>`).join('')}</span></div>`;
+      el.querySelectorAll('.tps-ic').forEach(x => x.style.borderRadius = 14 * k + 'px');
     } else if (layout === 'card') {
       el.innerHTML = box(`<div style="position:relative;z-index:2;display:flex;flex-direction:column;gap:${12 * k}px">${title(data.title || 'Follow us', 26)}
         <span style="height:${2 * k}px;background:linear-gradient(90deg,${p.line},${p.line}00)"></span>
@@ -386,11 +422,19 @@
   /* ---------------- sermon / message title (from the TPN samples) ----------------
      data: {kind:'sermon', design:'classic'|'centre'|'split'|'ribbon'|'minimal'|'card', tab, title, sub}
      In the title, *words* are shown in the gold colour; a number at the end glows. */
+  // capital letters: 'upper' (ALL CAPITALS, the old way), 'title' (First Letters Capital) or 'as' (exactly as typed)
+  const capsCss = c => c === 'as' ? 'none' : c === 'title' ? 'capitalize' : 'uppercase';
+  const lines = t => esc(t).replace(/\r?\n/g, '<br>');
   function titleHTML(t, p, k, glow) {
+    const L = String(t || '').split(/\r?\n/);
+    if (L.length > 1) return L.map((x, i) => i === L.length - 1 ? titleLine(x, p, k, glow) : titleLine(x, p, k, false, true)).join('<br>');
+    return titleLine(t, p, k, glow);
+  }
+  function titleLine(t, p, k, glow, noNum) {
     const parts = String(t || '').split(/(\*[^*]+\*)/g).map(x => /^\*[^*]+\*$/.test(x) ? `<span style="color:${p.line}">${esc(x.slice(1, -1))}</span>` : esc(x)).join('');
     // the number at the end keeps its gold colour; the glow around it is optional
     const glowCss = glow === false ? '' : `;text-shadow:0 0 ${18 * k}px ${p.glow}, 0 0 ${36 * k}px ${p.glow}aa`;
-    return parts.replace(/(\s)(\d+)\s*$/, `$1<span style="color:${p.line}${glowCss}">$2</span>`);
+    return noNum ? parts : parts.replace(/(\s)(\d+)\s*$/, `$1<span style="color:${p.line}${glowCss}">$2</span>`);
   }
   function renderSermon(root, data, st) {
     const doc = root.ownerDocument; ensureCSS(doc);
@@ -420,8 +464,8 @@
         <i style="position:absolute;inset:-10%;border-radius:50%;background:radial-gradient(circle at 50% 45%,${p.glow}50,${p.glow}00 60%)"></i>
         <img src="${esc(pic)}" style="height:100%;width:auto;position:relative;opacity:.5;mix-blend-mode:screen">${st.motion == 0 ? '' : flick()}</div></div>` : '';
     const fx = noBg ? '' : fxLayer(st, p, k);
-    const title = (size, align) => `<div class="tsm-title" style="${align === 'center' ? 'margin:0 auto;' : ''}font-size:${size * k * fs}px;color:${p.text};text-shadow:${shadow};text-align:${align || 'left'}">${titleHTML(data.title, p, k, data.glowNum)}</div>`;
-    const sub = (size, align) => data.sub ? `<div class="tsm-sub" style="max-width:${(design === 'card' ? 560 : 1000) * k}px;${align === 'center' ? 'margin-left:auto;margin-right:auto;' : ''}font-size:${size * k * fs}px;color:${p.small};margin-top:${8 * k}px;text-shadow:${noBg ? shadow : 'none'};text-align:${align || 'left'}">${esc(data.sub)}</div>` : '';
+    const title = (size, align) => `<div class="tsm-title" style="${align === 'center' ? 'margin:0 auto;' : ''}font-size:${size * k * fs}px;color:${p.text};text-shadow:${shadow};text-align:${align || 'left'};text-transform:${capsCss(data.caps)}">${titleHTML(data.title, p, k, data.glowNum)}</div>`;
+    const sub = (size, align) => data.sub ? `<div class="tsm-sub" style="max-width:${(design === 'card' ? 560 : 1000) * k}px;${align === 'center' ? 'margin-left:auto;margin-right:auto;' : ''}font-size:${size * k * fs}px;color:${p.small};margin-top:${8 * k}px;text-shadow:${noBg ? shadow : 'none'};text-align:${align || 'left'}">${lines(data.sub)}</div>` : '';
     const maxW = (full ? 100 : (st.width || 70)) / 100 * W;
     let html = '';
     if (design === 'classic' || design === 'split') {
@@ -455,7 +499,7 @@
       html = `<div style="position:relative;padding-top:${data.tab ? tabH : 0}px;width:${Math.min(maxW, 640 * k)}px">${tab('left:0;top:0')}
         <div class="tsm-panel" style="background:${panelBg};border-left:${noBg ? 0 : 6 * k + 'px solid ' + p.line};border-top:${noBg ? 0 : 2 * k + 'px solid ' + p.line};padding:${26 * k}px ${34 * k}px ${30 * k}px">
           ${fx}${wm(`right:${-60 * k}px;top:50%;height:${170 * ps}%;transform:translateY(-50%)`, '90deg')}
-          <div class="tsm-title" style="font-size:${50 * k * fs}px;color:${p.text};text-shadow:${shadow};white-space:normal">${titleHTML(data.title, p, k, data.glowNum)}</div>${sub(24)}</div>
+          <div class="tsm-title" style="font-size:${50 * k * fs}px;color:${p.text};text-shadow:${shadow};white-space:normal;text-transform:${capsCss(data.caps)}">${titleHTML(data.title, p, k, data.glowNum)}</div>${sub(24)}</div>
         ${rail(`position:relative;margin:${-6 * k}px ${-10 * k}px 0`)}</div>`;
     }
     el.innerHTML = html;
@@ -549,5 +593,66 @@
     requestAnimationFrame(() => el.classList.add('in'));
   }
 
-  g.CWTPN = { renderLyrics, LYR_BGS, wordmark, splitName, picFx, sideOf, render, renderSocial, renderSermon, PALETTES, PLATFORMS };
+  /* ---------------- the live screen made from a picture (shown full screen before or during a service) ----------------
+     data: {kind:'screen', pic (picture), cut (true = background already removed), brand, big, script, withLbl, name, day, date, timeLbl, time, place, live} */
+  const SCR_CSS = `
+  .tscr{position:absolute;inset:0;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#fff;background:#1a0f0b}
+  .tscr.in{animation:scrIn .9s ease both}.tscr.out{animation:scrOut .7s ease both}
+  @keyframes scrIn{from{opacity:0}to{opacity:1}}@keyframes scrOut{to{opacity:0}}
+  .tscr-bg{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(28px) saturate(1.15) brightness(.78);animation:scrZoom 26s ease-in-out infinite alternate}
+  @keyframes scrZoom{from{transform:scale(1.08)}to{transform:scale(1.2) translate(-1.5%,-1%)}}
+  .tscr-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 72% 40%,#0000 25%,#000a 100%),linear-gradient(90deg,#140905d9 0,#14090566 46%,#0000 72%)}
+  .tscr-dot{position:absolute;border-radius:50%;background:radial-gradient(circle,#ffe7a8,#ffd27a88 45%,#ffd27a00 70%);animation:scrFloat linear infinite}
+  @keyframes scrFloat{0%{transform:translateY(0);opacity:0}15%{opacity:.85}85%{opacity:.7}100%{transform:translateY(-140px);opacity:0}}
+  .tscr .rise{opacity:0;animation:scrRise .9s cubic-bezier(.2,.9,.3,1) both}
+  @keyframes scrRise{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+  .tscr .slide{opacity:0;animation:scrSlide 1.1s cubic-bezier(.2,.9,.3,1) both}
+  @keyframes scrSlide{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:none}}
+  .tscr-pic{position:absolute;animation-delay:.5s}
+  .tscr-pic.cut img{height:100%;width:auto;filter:drop-shadow(0 30px 50px #000a)}
+  .tscr-pic.frame{border-radius:28px;overflow:hidden;box-shadow:0 30px 80px #000c,0 0 0 3px #f3d89155}
+  .tscr-pic.frame img{width:100%;height:100%;object-fit:cover;animation:scrZoom 30s ease-in-out infinite alternate}
+  .tscr-float{animation:scrBob 7s ease-in-out infinite}@keyframes scrBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+  .tscr-big,.tscr-script{width:max-content}
+  .tscr-big{font-family:Impact,'Arial Black','Haettenschweiler',Arial,sans-serif;font-weight:900;line-height:.9;letter-spacing:-.01em;background:linear-gradient(180deg,#fff7de 0%,#f1cf7c 45%,#c4902e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 14px #0008);white-space:nowrap}
+  .tscr-script{font-family:'Brush Script MT','Segoe Script','Lucida Handwriting',Georgia,serif;font-style:italic;color:#fff;text-shadow:0 4px 14px #000a;white-space:nowrap}
+  .tscr-box{border:2px solid #f3d89199;border-radius:16px;background:#2a160dcc;display:inline-flex;flex-direction:column;justify-content:center}
+  .tscr-live{position:absolute;display:flex;align-items:center;background:#d7192b;font-weight:900;border-radius:12px}
+  .tscr-live i{border-radius:50%;background:#fff;animation:scrBlink 1.4s ease-in-out infinite}@keyframes scrBlink{50%{opacity:.25}}
+  `;
+  function renderScreen(root, data) {
+    const doc = root.ownerDocument;
+    if (!doc.getElementById('tscr-css')) { const c = doc.createElement('style'); c.id = 'tscr-css'; c.textContent = SCR_CSS; doc.head.appendChild(c); }
+    let el = root.querySelector('.tscr');
+    if (!data) { if (el && !el.classList.contains('out')) { el.classList.remove('in'); el.classList.add('out'); setTimeout(() => el.remove(), 700); } return; }
+    const W = root.clientWidth || 1920, H = root.clientHeight || W * 9 / 16, k = Math.min(W / 1920, H / 1080);
+    const fresh = !el; if (el) el.remove();
+    el = doc.createElement('div'); el.className = 'tscr' + (fresh ? ' in' : ''); root.appendChild(el);
+    const pic = data.pic || '', x0 = 120 * k, d = (s) => `animation-delay:${s}s`;
+    let dots = ''; for (let i = 0; i < 22; i++) { const z = (6 + Math.random() * 16) * k;
+      dots += `<i class="tscr-dot" style="left:${Math.random() * 100}%;top:${20 + Math.random() * 80}%;width:${z}px;height:${z}px;animation-duration:${9 + Math.random() * 10}s;animation-delay:${-Math.random() * 15}s"></i>`; }
+    const big = String(data.big || ''), bigSize = Math.min(210, 1250 / Math.max(3, big.length * .62)) * k;
+    const picHtml = !pic ? '' : data.cut
+      ? `<div class="tscr-pic cut slide" style="right:${150 * k}px;bottom:0;height:${H * .86}px;${d(.45)}"><div class="tscr-float" style="height:100%"><img src="${esc(pic)}" alt=""></div></div>`
+      : `<div class="tscr-pic slide" style="right:${120 * k}px;top:${170 * k}px;width:${640 * k}px;height:${760 * k}px;${d(.45)}"><div class="tscr-pic frame tscr-float" style="position:relative;width:100%;height:100%"><img src="${esc(pic)}" alt=""></div></div>`;
+    el.innerHTML = `<div class="tscr-bg" style="background-image:${pic ? `url('${esc(data.bg || pic)}')` : 'radial-gradient(circle at 60% 40%,#6b4a2e,#1a0f0b)'}"></div><div class="tscr-shade"></div>${dots}${picHtml}
+      <div class="rise" style="position:absolute;left:${x0}px;top:${80 * k}px;display:flex;align-items:center;gap:${16 * k}px;font:800 ${34 * k}px Arial;${d(.2)}"><img src="${esc(data.logo || 'tpn-logo.png')}" style="height:${62 * k}px" alt="">${esc(data.brand || '')}</div>
+      ${data.live !== false ? `<div class="tscr-live rise" style="right:${120 * k}px;top:${80 * k}px;font-size:${28 * k}px;padding:${12 * k}px ${30 * k}px;gap:${14 * k}px;${d(.3)}"><i style="width:${18 * k}px;height:${18 * k}px"></i>LIVE</div>` : ''}
+      <div style="position:absolute;left:${x0 - 5 * k}px;top:${190 * k}px">
+        <div class="tscr-big rise" style="font-size:${bigSize}px;${d(.55)}">${esc(big)}</div>
+        ${data.script ? `<div class="tscr-script rise" style="font-size:${118 * k}px;margin:${-40 * k}px 0 0 ${Math.min(360, big.length * 46) * k}px;${d(.85)}">${esc(data.script)}</div>` : ''}
+      </div>
+      <div class="rise" style="position:absolute;left:${x0}px;top:${560 * k}px;${d(1.1)}">${data.withLbl ? `<div style="font:800 ${22 * k}px Arial;letter-spacing:.3em;color:#f3d891">${esc(data.withLbl)}</div>` : ''}<div style="font:900 ${52 * k}px Arial;margin-top:${4 * k}px;text-shadow:0 3px 10px #0008;white-space:nowrap">${esc(data.name || '')}</div></div>
+      <div style="position:absolute;left:${x0}px;top:${690 * k}px;display:flex;gap:${26 * k}px">
+        ${data.date ? `<div class="tscr-box rise" style="padding:${14 * k}px ${26 * k}px;${d(1.35)}"><small style="font:800 ${18 * k}px Arial;letter-spacing:.1em;color:#f3d891">${esc(data.day || '')}</small><b style="font:900 ${32 * k}px Arial">${esc(data.date)}</b></div>` : ''}
+        ${data.time ? `<div class="tscr-box rise" style="padding:${14 * k}px ${26 * k}px;${d(1.5)}"><small style="font:800 ${18 * k}px Arial;letter-spacing:.1em;color:#f3d891">${esc(data.timeLbl || 'TIME')}</small><b style="font:900 ${32 * k}px Arial">${esc(data.time)}</b></div>` : ''}
+      </div>
+      ${data.place ? `<div class="rise tscr-place" style="position:absolute;left:${x0}px;top:${830 * k}px;background:linear-gradient(#f6dd9b,#d2a647);color:#2a1a05;font:900 ${28 * k}px Arial;padding:${18 * k}px ${34 * k}px;border-radius:${16 * k}px;max-width:${900 * k}px;${d(1.7)}">${esc(data.place)}</div>` : ''}`;
+    // long words: shrink them so they never run into the picture
+    const room = (pic ? W * .55 : W * .86) - x0;
+    const fit = (sel, min) => { const t = el.querySelector(sel); if (!t) return; const r = room - (parseFloat(t.style.marginLeft) || 0); let z = parseFloat(t.style.fontSize || getComputedStyle(t).fontSize), g = 60; while (t.scrollWidth > r && z > min && g--) { z *= .95; t.style.fontSize = z + 'px'; } };
+    fit('.tscr-big', 60 * k); fit('.tscr-script', 40 * k);
+    el.querySelectorAll('.rise > div:last-child').forEach(t => { if (t.scrollWidth > room) { let z = parseFloat(getComputedStyle(t).fontSize), g = 40; while (t.scrollWidth > room && g--) { z *= .95; t.style.fontSize = z + 'px'; } } });
+  }
+  g.CWTPN = { renderScreen, renderLyrics, LYR_BGS, wordmark, splitName, picFx, sideOf, render, renderSocial, renderSermon, PALETTES, PLATFORMS };
 })(window);

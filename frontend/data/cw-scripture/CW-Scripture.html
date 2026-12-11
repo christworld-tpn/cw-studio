@@ -15,6 +15,7 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; } .dot.ok { background: var(--green); } .dot.warn { background: #d4a72c; } .dot.bad { background: var(--red); }
   .grow { flex: 1; }
   .tabs { display: flex; gap: 2px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+  .tabs { flex-wrap: wrap; }
   .tabs button { flex: 1 0 auto; white-space: nowrap; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 8px 4px; color: var(--muted); font-weight: 600; }
   .tabs button.on { color: var(--text); border-bottom-color: var(--acc); }
   main { padding: 12px; }
@@ -30,6 +31,19 @@
   button:disabled { opacity: .45; cursor: default; }
   input[type=text], input[type=number], select, textarea { background: #101115; border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; width: 100%; }
   textarea { resize: vertical; min-height: 84px; }
+  textarea.two { min-height: 58px; }
+  .ppl { display: grid; grid-template-columns: 110px 1fr 30px; gap: 6px; align-items: center; margin-top: 6px; }
+  .ppl button { padding: 6px 0; color: #ffadb6; }
+  .refrow { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; margin-top: 6px; background: #17181d; }
+  .refrow b { min-width: 20px; color: var(--muted); font-weight: 600; }
+  .refrow span { flex: 1; }
+  .refrow button { padding: 5px 9px; font-size: 12.5px; }
+  .refrow.live { border-color: var(--acc); }
+  #recent button.back { border-color: var(--acc); }
+  #scrEd { position: relative; display: none; margin-top: 10px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: repeating-conic-gradient(#2a2c33 0 25%, #1c1d22 0 50%) 0 0/18px 18px; touch-action: none; cursor: crosshair; }
+  #scrEd canvas { display: block; width: 100%; height: auto; }
+  .scrpic { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  .scrpic img { width: 74px; height: 74px; object-fit: contain; border-radius: 10px; border: 1px solid var(--line); background: repeating-conic-gradient(#2a2c33 0 25%, #1c1d22 0 50%) 0 0/12px 12px; }
   label { display: block; font-size: 12.5px; color: var(--muted); margin: 8px 0 4px; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .row > * { flex: 1; } .row > .no { flex: 0 0 auto; }
@@ -138,7 +152,7 @@
     <button id="addOverlay" class="acc" title="Adds the lower-thirds layer to the scene in Preview (ready)" disabled>+ Add to this scene</button>
   </div>
   <div class="tabs" id="tabs">
-    <button data-t="scripture" class="on">Scripture</button><button data-t="lyrics">Lyrics</button><button data-t="sermon">Sermon</button><button data-t="names">Names</button><button data-t="social">Social media</button><button data-t="look">Look</button><button data-t="settings">Settings</button>
+    <button data-t="scripture" class="on">Scripture</button><button data-t="lyrics">Lyrics</button><button data-t="sermon">Sermon</button><button data-t="names">Names</button><button data-t="social">Social media</button><button data-t="screen">Live screen</button><button data-t="look">Look</button><button data-t="settings">Settings</button>
   </div>
 </header>
 
@@ -182,6 +196,18 @@
     <div class="hint">Keys: <kbd>Enter</kbd> show · <kbd>Esc</kbd> hide · <kbd>←</kbd> <kbd>→</kbd> previous / next</div>
   </div>
 
+  <div class="card">
+    <h2>Just shown — tap one to go back to it</h2>
+    <div class="chips" id="recent"><span class="empty">Scriptures you show appear here.</span></div>
+    <div class="hint">Keys: <kbd>Ctrl</kbd> + <kbd>←</kbd> goes back to the one shown before.</div>
+  </div>
+  <div class="card">
+    <h2>Saved for the service</h2>
+    <div class="row"><button class="no" id="refSave">☆ Save the one above</button><button class="no" id="refPasteBtn">＋ Paste a list</button><span class="grow"></span><button class="no acc" id="refNext" title="Ctrl + →">▶ Next saved</button></div>
+    <div id="refPaste" style="display:none;margin-top:8px"><textarea id="refPasteTx" placeholder="One per line, or separated by commas — e.g.&#10;Gen 1:26-27&#10;Psalm 82:6, John 10:34-35"></textarea><div class="row"><span class="grow"></span><button class="no" id="refPasteNo">Cancel</button><button class="no acc" id="refPasteOk">Add them</button></div></div>
+    <div id="saved"></div>
+    <div class="row" style="margin-top:8px"><span class="hint" style="margin:0">They stay until you clear them, even after closing CW Studio.</span><span class="grow"></span><button class="no red" id="refClear">Clear the list</button></div>
+  </div>
   <div class="card">
     <h2>Word study (Strong's)</h2>
     <div id="words" class="empty">Load a scripture, then tap a word to see the Hebrew or Greek behind it.</div>
@@ -267,8 +293,9 @@
     <h2>Edit the chosen one</h2>
     <label>Label on the gold tab</label>
     <input type="text" id="smTab" placeholder="TODAY'S MESSAGE"><div class="chips" id="smTabs" style="margin-top:6px"><button>Today's message</button><button>Exposition</button><button>Sermon</button><button>Bible study</button></div>
-    <label>Title (put *stars* around words to make them gold)</label><input type="text" id="smTitle" placeholder="The Imago Dei 2">
-    <label>Line under it (optional)</label><input type="text" id="smSub" placeholder="— The PriestNation —">
+    <label>Title — press Enter for a new line (put *stars* around words to make them gold)</label><textarea class="two" id="smTitle" rows="2" placeholder="The Imago Dei 2"></textarea>
+    <label>Smaller words under it (optional) — press Enter for a new line</label><textarea class="two" id="smSub" rows="2" placeholder="— The PriestNation —"></textarea>
+    <label>Capital letters in the title</label><div class="seg" id="smCaps"><button data-v="as">As I type it</button><button data-v="upper">ALL CAPITALS</button><button data-v="title">First Letters Capital</button></div>
     <label class="chk"><input type="checkbox" id="smGlow"> Make a number at the end gold and glowing (like “2”)</label>
     <label class="chk"><input type="checkbox" id="smAuto"> Show by itself every <input type="number" id="smEvery" min="1" max="120" style="width:64px;margin:0 4px"> min, for <input type="number" id="smSecs" min="3" max="120" style="width:64px;margin:0 4px"> sec</label>
     <div class="row" style="margin-top:6px"><button class="red no" id="smDel">Delete</button></div>
@@ -287,7 +314,7 @@
   </div>
   <div id="autos"></div>
   <button id="addAuto">+ Save a new name or title</button>
-  <div class="hint">Tip: several names on one bar — write them like <b>Pastor: Menorah | Sir: Jasper</b>.</div>
+  <div class="hint">Tip: for several people on one bar, tap <b>＋ Add a person</b> on that name.</div>
 </section>
 
 <!-- ======================= SOCIAL MEDIA ======================= -->
@@ -301,6 +328,7 @@
     <div class="lay" id="socLay">
       <button data-v="row">All in one bar</button><button data-v="cycle">One at a time</button><button data-v="card">Follow-us card</button>
       <button data-v="pills">Floating pills</button><button data-v="ticker">Scrolling strip</button><button data-v="corner">Icons + one name</button>
+      <button data-v="glass">Glass row</button><button data-v="spotlight">One at a time · big icon</button><button data-v="gold">Gold card · all platforms</button>
     </div>
     <div class="grid2">
       <div><label>Heading</label><input type="text" id="socTitle" placeholder="Follow us"></div>
@@ -317,6 +345,45 @@
     <button id="acctAdd">+ Add an account</button>
     <input type="file" id="iconFile" accept="image/*" style="display:none">
     <div class="hint">Tick the accounts to show. “Icon” lets you use your own picture for an account.</div>
+  </div>
+</section>
+
+<!-- ======================= LIVE SCREEN (from a picture) ======================= -->
+<section class="tab" id="t-screen">
+  <div class="card">
+    <div class="prev2"><div id="scrPrev"></div></div>
+    <div class="row"><span class="no" id="scrAir" style="color:var(--muted)">Not on screen</span><span class="grow"></span><button class="no red" id="scrHide">Hide</button><button class="no acc" id="scrShow">Show full screen</button></div>
+    <div class="hint">It fills the whole screen (for before the service or a break). Lower thirds can still show on top of it.</div>
+  </div>
+  <div class="card">
+    <h2>Saved services — tap one</h2>
+    <div class="chips" id="scrList"></div>
+    <div class="row" style="margin-top:8px"><button class="no" id="scrAdd">＋ New one</button><span class="grow"></span><button class="no red" id="scrDel">Delete this one</button></div>
+  </div>
+  <div class="card">
+    <h2>The picture</h2>
+    <div class="scrpic"><img id="scrThumb" alt=""><div style="flex:1"><button class="no acc" id="scrPick">Choose a picture</button> <button class="no" id="scrCut">✂ Remove background</button> <button class="no" id="scrUncut" style="display:none">Undo</button> <button class="no" id="scrTidy" style="display:none">🧽 Rub out bits</button><div class="hint" id="scrPicMsg" style="margin-top:6px">Any picture: the minister, a flyer, the church. It is arranged on the screen by itself.</div></div></div>
+    <input type="file" id="scrFile" accept="image/*" style="display:none">
+    <div id="scrEd"><canvas id="scrCv"></canvas></div>
+    <div class="row" id="scrEdBar" style="display:none;margin-top:8px"><label style="margin:0">Brush</label><input type="range" id="scrBrush" min="6" max="120" value="40" style="flex:1"><button class="no" id="scrEdNo">Cancel</button><button class="no acc" id="scrEdOk">Done</button></div>
+  </div>
+  <div class="card">
+    <h2>Words on the screen (all can be changed)</h2>
+    <div class="grid2">
+      <div><label>Name of this saved one</label><input type="text" id="scr_label" placeholder="Sacred Service"></div>
+      <div><label>Top left</label><input type="text" id="scr_brand" placeholder="The PriestNation"></div>
+      <div><label>Big word</label><input type="text" id="scr_big" placeholder="SACRED"></div>
+      <div><label>Flowing word under it</label><input type="text" id="scr_script" placeholder="Service"></div>
+      <div><label>Small word above the name</label><input type="text" id="scr_withLbl" placeholder="WITH"></div>
+      <div><label>Name</label><input type="text" id="scr_name" placeholder="SIR THEOPHILUS NEWMAN"></div>
+      <div><label>Day</label><input type="text" id="scr_day" placeholder="SATURDAY"></div>
+      <div><label>Date</label><div class="row" style="margin:0"><input type="text" id="scr_date" placeholder="05 DECEMBER"><button class="no" id="scrNextDate" title="Put in the next date for this day">↻</button></div></div>
+      <div><label>Label for the time</label><input type="text" id="scr_timeLbl" placeholder="TIME"></div>
+      <div><label>Time</label><input type="text" id="scr_time" placeholder="9:00 AM"></div>
+    </div>
+    <label>Place</label><input type="text" id="scr_place" placeholder="TPN SANCTUARY · OYARIFA NEW YORK 1ST, ACCRA">
+    <label class="chk"><input type="checkbox" id="scr_live"> Show the red LIVE sign</label>
+    <div class="hint">↻ puts in the next date for the day typed above (e.g. the next Saturday). Leave any box empty to leave it off the screen.</div>
   </div>
 </section>
 
@@ -490,7 +557,7 @@ if (inStudio) { cfg.port = +urlQ.get('port') || 4466; cfg.pass = urlQ.get('passw
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === 't-' + b.dataset.t));
-  curTab = b.dataset.t; if (!LOOKMODE) { cfg.tab = curTab; saveCfg(); } drawPreview(); drawLookPrev(); drawSocPrev(); drawLyrPrev(); drawSmPrev(); drawNamePrev(); };
+  curTab = b.dataset.t; if (!LOOKMODE) { cfg.tab = curTab; saveCfg(); } drawPreview(); drawLookPrev(); drawSocPrev(); drawLyrPrev(); drawSmPrev(); drawNamePrev(); drawScrPrev(); };
 let curTab = 'scripture';
 
 /* ---------------- Bibles (loaded when first needed) ---------------- */
@@ -524,13 +591,14 @@ link.onEvent = m => {
   else if (m.type === 'style' && m.from === 'panel' && LOOKMODE && m.style) { style = Object.assign({}, CW.DEFAULT_STYLE, m.style); syncLook(); drawLookPrev(); }
 };
 if (bc) bc.onmessage = e => { if (e.data && e.data.type === 'hello') resend(); };
-function resend() { send({ type: 'style', style }); ['verse', 'name', 'social', 'lyrics', 'sermon'].forEach(l => { if (onAir[l]) send({ type: 'show', layer: l, data: onAir[l], style }); }); }
+function resend() { send({ type: 'style', style }); ['screen', 'verse', 'name', 'social', 'lyrics', 'sermon'].forEach(l => { if (onAir[l]) send({ type: 'show', layer: l, data: onAir[l], style }); }); }
 const layerHideT = {};
 function layerGone(l) {
   if (l === 'verse') { onAir.verse = null; drawPreview(); }
   else if (l === 'name') { clearTimeout(nameHideT); nameGone(); }
   else if (l === 'social') { clearTimeout(socHideT); socGone(); }
   else if (l === 'sermon') { clearTimeout(smHideT); smGone(); }
+  else if (l === 'screen') scrGone();
 }
 function send(m) {
   // each lower third (not lyrics) hides by itself after its own set time, and the panel knows it went
@@ -613,15 +681,62 @@ function clearOthers(keep) {
 const othersOn = keep => cfg.one !== false && ['verse', 'name', 'social', 'lyrics', 'sermon'].some(l => l !== keep && onAir[l]);
 function showNow() {
   const d = editorData(); if (!d.text && !d.ref) return;
-  clearOthers('verse'); onAir.verse = d; send({ type: 'show', layer: 'verse', data: d, style }); drawPreview(); markFound();
+  clearOthers('verse'); onAir.verse = d; send({ type: 'show', layer: 'verse', data: d, style }); drawPreview(); markFound(); addRecent();
 }
+/* ---- scriptures shown recently, and scriptures saved ahead for the service ---- */
+let recent = load('cwRecent', []), savedRefs = load('cwSavedRefs', []), savedAt = -1;
+const refOf = () => cur ? { book: cur.book, chapter: cur.chapter, verse: cur.verse, count: cur.count, label: cur.label } : null;
+const sameRef = (a, b) => a && b && a.book === b.book && a.chapter === b.chapter && a.verse === b.verse && a.count === b.count;
+function addRecent() {
+  const r = refOf(); if (!r) return;
+  recent = [r].concat(recent.filter(x => !sameRef(x, r))).slice(0, 10); save('cwRecent', recent); drawRecent();
+}
+function drawRecent() {
+  $('#recent').innerHTML = recent.length ? recent.map((r, i) => `<button data-rc="${i}" class="${i === 0 && onAir.verse ? 'live' : i === 1 ? 'back' : ''}">${i === 1 ? '◀ ' : ''}${esc(r.label)}</button>`).join('') : '<span class="empty">Scriptures you show appear here.</span>';
+}
+async function goRef(r, show) { if (!r) return; const res = await setRef(r.book, r.chapter, r.verse, r.count); if (res.ok && show) showNow(); markFound(); drawCount(); }
+$('#recent').onclick = e => { const b = e.target.closest('[data-rc]'); if (b) goRef(recent[+b.dataset.rc], true); };
+function drawSaved() {
+  $('#saved').innerHTML = savedRefs.map((r, i) => `<div class="refrow${i === savedAt ? ' live' : ''}" data-sv="${i}"><b>${i + 1}</b><span>${esc(r.label)}</span><button class="no acc" data-svshow>Show</button><button class="no" data-svup title="Move up">↑</button><button class="no" data-svdn title="Move down">↓</button><button class="no" data-svx title="Remove" style="color:#ffadb6">✕</button></div>`).join('') || '<div class="empty" style="margin-top:6px">Nothing saved yet. Find a scripture above and tap ☆ Save, or paste a list.</div>';
+}
+const saveSaved = () => save('cwSavedRefs', savedRefs);
+$('#refSave').onclick = () => { const r = refOf(); if (!r) return flash('Find a scripture first.'); if (!savedRefs.some(x => sameRef(x, r))) { savedRefs.push(r); saveSaved(); } drawSaved(); flash('Saved: ' + r.label, true); };
+$('#refPasteBtn').onclick = () => { $('#refPaste').style.display = ''; $('#refPasteTx').focus(); };
+$('#refPasteNo').onclick = () => { $('#refPaste').style.display = 'none'; };
+$('#refPasteOk').onclick = async () => {
+  const parts = $('#refPasteTx').value.split(/[\n;]+|,(?!\s*\d+\s*(?:[-–]|$))/).map(x => x.trim()).filter(Boolean); let added = 0, bad = [];
+  const bible = bibleNow || await getBible(cfg.version);
+  for (const t of parts) {
+    const r = CW.parseTyped(t); if (!r || !bible.books[r.book] || !bible.books[r.book][r.chapter - 1]) { bad.push(t); continue; }
+    const verse = r.verse || 1, count = r.to ? Math.min(r.to - verse + 1, 6) : cfg.count, last = Math.min(bible.books[r.book][r.chapter - 1].length, verse + count - 1);
+    const ref = { book: r.book, chapter: r.chapter, verse, count, label: CW.BOOKS[r.book] + ' ' + r.chapter + ':' + verse + (last > verse ? '–' + last : '') };
+    if (!savedRefs.some(x => sameRef(x, ref))) { savedRefs.push(ref); added++; }
+  }
+  saveSaved(); drawSaved(); $('#refPasteTx').value = ''; $('#refPaste').style.display = bad.length ? '' : 'none';
+  if (bad.length) $('#refPasteTx').value = bad.join('\n');
+  flash('Added ' + added + (bad.length ? '. Not understood (left in the box): ' + bad.join(', ') : '.'), !bad.length);
+};
+$('#saved').onclick = e => {
+  const row = e.target.closest('[data-sv]'); if (!row) return; const i = +row.dataset.sv;
+  if (e.target.closest('[data-svshow]')) { savedAt = i; drawSaved(); goRef(savedRefs[i], true); }
+  else if (e.target.closest('[data-svup]') && i > 0) { [savedRefs[i - 1], savedRefs[i]] = [savedRefs[i], savedRefs[i - 1]]; saveSaved(); drawSaved(); }
+  else if (e.target.closest('[data-svdn]') && i < savedRefs.length - 1) { [savedRefs[i + 1], savedRefs[i]] = [savedRefs[i], savedRefs[i + 1]]; saveSaved(); drawSaved(); }
+  else if (e.target.closest('[data-svx]')) { savedRefs.splice(i, 1); if (savedAt >= savedRefs.length) savedAt = -1; saveSaved(); drawSaved(); }
+  else { savedAt = i; drawSaved(); goRef(savedRefs[i], false); }
+};
+function nextSaved() { if (!savedRefs.length) return flash('Nothing saved yet.'); savedAt = (savedAt + 1) % savedRefs.length; drawSaved(); goRef(savedRefs[savedAt], true); }
+$('#refNext').onclick = nextSaved;
+$('#refClear').onclick = () => { if (!savedRefs.length || !confirm('Clear all ' + savedRefs.length + ' saved scriptures?')) return; savedRefs = []; savedAt = -1; saveSaved(); drawSaved(); };
+setTimeout(() => { drawRecent(); drawSaved(); }, 0);
 function hideNow() { onAir.verse = null; send({ type: 'hide', layer: 'verse' }); drawPreview(); markFound(); }
 $('#show').onclick = showNow; $('#hide').onclick = hideNow;
 $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
 document.addEventListener('keydown', e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-  if (e.key === 'Escape') { if (suggOpen()) { closeSugg(); return; } ({ lyrics: lyrHide, sermon: () => $('#smHide').click(), names: () => $('#nameHide').click(), social: () => $('#socHide').click() }[curTab] || hideNow)(); e.preventDefault(); }
-  else if (e.key === 'Enter' && !typing) { ({ lyrics: lyrShow, sermon: () => $('#smShow').click(), names: () => $('#nameShow').click(), social: () => $('#socShow').click() }[curTab] || showNow)(); e.preventDefault(); }
+  if (e.key === 'Escape') { if (suggOpen()) { closeSugg(); return; } ({ lyrics: lyrHide, sermon: () => $('#smHide').click(), names: () => $('#nameHide').click(), social: () => $('#socHide').click(), screen: () => $('#scrHide').click() }[curTab] || hideNow)(); e.preventDefault(); }
+  else if (e.key === 'Enter' && !typing) { ({ lyrics: lyrShow, sermon: () => $('#smShow').click(), names: () => $('#nameShow').click(), social: () => $('#socShow').click(), screen: () => $('#scrShow').click() }[curTab] || showNow)(); e.preventDefault(); }
+  else if (!typing && e.ctrlKey && e.key === 'ArrowLeft' && curTab === 'scripture') { if (recent[1]) goRef(recent[1], true); e.preventDefault(); }
+  else if (!typing && e.ctrlKey && e.key === 'ArrowRight' && curTab === 'scripture') { nextSaved(); e.preventDefault(); }
   else if (!typing && e.key === 'ArrowRight') (curTab === 'lyrics' ? lyrStep(1) : step(1));
   else if (!typing && e.key === 'ArrowLeft') (curTab === 'lyrics' ? lyrStep(-1) : step(-1));
 });
@@ -1160,12 +1275,27 @@ let autos = load('cwAutos', [
 ]);
 let nameHideT = 0, nameLive = -1;
 const saveAutos = () => save('cwAutos', autos);
+// the people on one name bar (left to right). Stored the old way too, so older saves keep working:
+// one person = small + name; several = "Role: Name | Role: Name"
+function peopleOf(a) {
+  if (a.name.includes('|')) return a.name.split('|').map(x => { const m = x.split(':'); return m.length > 1 ? { small: m[0].trim(), name: m.slice(1).join(':').trim() } : { small: '', name: x.trim() }; });
+  return [{ small: a.small || '', name: a.name || '' }];
+}
+function setPeople(a, ppl) {
+  const clean = ppl.map(x => ({ small: (x.small || '').replace(/[|:]/g, ' '), name: (x.name || '').replace(/[|:]/g, ' ') }));
+  if (clean.length > 1) { a.small = ''; a.name = clean.map(x => (x.small ? x.small + ': ' : '') + x.name).join(' | '); }
+  else { a.small = clean[0] ? clean[0].small : ''; a.name = clean[0] ? clean[0].name : ''; }
+}
+const capsSeg = (a, i) => `<label>Capital letters</label><div class="seg" data-caps="${i}">${[['as', 'As I type it'], ['upper', 'ALL CAPITALS'], ['title', 'First Letters Capital']].map(([v, t]) => `<button data-v="${v}" class="${(a.caps || 'upper') === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 function drawAutos() {
   $('#autos').innerHTML = autos.map((a, i) => `<div class="auto${i === nameLive ? ' live' : ''}" data-i="${i}">
-    <div class="grid2">
-      <div><label>${a.kind === 'title' ? 'Title' : 'Name'}</label><input type="text" data-f="name" value="${esc(a.name)}" placeholder="${a.kind === 'title' ? 'e.g. Walking in Dominion' : 'e.g. Theophilus Newman'}"></div>
-      <div><label>Small label above</label><input type="text" data-f="small" value="${esc(a.small)}" placeholder="Pastor / Sermon / Lady"></div>
-    </div>
+    ${a.kind === 'title' ? `<div class="grid2">
+      <div><label>Title — press Enter for a new line</label><textarea class="two" data-f="name" rows="2" placeholder="e.g. Walking in Dominion">${esc(a.name)}</textarea></div>
+      <div><label>Small label above</label><input type="text" data-f="small" value="${esc(a.small)}" placeholder="Sermon"></div>
+    </div>` : `<label>People on this bar — in the order they sit (left to right)</label>
+      ${peopleOf(a).map((pp, j) => `<div class="ppl" data-p="${j}"><input type="text" data-pf="small" value="${esc(pp.small)}" placeholder="Pastor / Sir / Lady"><input type="text" data-pf="name" value="${esc(pp.name)}" placeholder="Name, e.g. Theophilus Newman"><button class="no" data-pdel title="Remove this person">✕</button></div>`).join('')}
+      <button class="no" data-padd style="margin-top:6px">＋ Add a person</button>`}
+    ${capsSeg(a, i)}
     <label>Line under it (optional)</label><input type="text" data-f="sub" value="${esc(a.sub)}">
     <div class="acts">
       <label class="chk no" style="margin:0"><input type="checkbox" data-f="on" ${a.on ? 'checked' : ''}> By itself every</label>
@@ -1182,14 +1312,19 @@ function drawAutos() {
 let nameSel = 0;
 function drawNamePrev() { if (curTab !== 'names') return; const a = autos[nameSel]; CW.renderLT($('#namePrev'), a && a.name.trim() ? nameData(a) : null, CW.layerStyle(style, 'name')); }
 function drawQuick() {
-  const list = autos.map((a, i) => a.name.trim() ? `<button data-q="${i}" class="${i === nameLive ? 'live' : ''}${i === nameSel ? ' sel' : ''}">${esc((a.small ? a.small + ' ' : '') + a.name)}</button>` : '').join('');
+  const list = autos.map((a, i) => a.name.trim() ? `<button data-q="${i}" class="${i === nameLive ? 'live' : ''}${i === nameSel ? ' sel' : ''}">${esc(peopleOf(a).map(x => (x.small ? x.small + ' ' : '') + x.name).join(' · '))}</button>` : '').join('');
   $('#quick').innerHTML = list || '<span class="empty">Type a name below and it will appear here.</span>';
   drawNamePrev();
 }
 $('#quick').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; nameSel = +b.dataset.q; drawQuick(); };
 $('#nameShow').onclick = () => { if (autos[nameSel]) showName(nameSel, false); };
 $('#autos').addEventListener('input', e => {
-  const box = e.target.closest('.auto'), f = e.target.dataset.f; if (!box || !f) return;
+  const box = e.target.closest('.auto'); if (!box) return;
+  if (e.target.dataset.pf) { // a person's role or name on a bar with several people
+    const a = autos[+box.dataset.i], ppl = peopleOf(a), j = +e.target.closest('.ppl').dataset.p; ppl[j][e.target.dataset.pf] = e.target.value; setPeople(a, ppl);
+    saveAutos(); tickAutos(true); drawQuick(); if (nameLive === +box.dataset.i && onAir.name) showName(nameLive, false); return;
+  }
+  const f = e.target.dataset.f; if (!f) return;
   const a = autos[+box.dataset.i]; a[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? Math.max(+e.target.min || 0, +e.target.value || 0) : e.target.value;
   if (f === 'on' && a.on) a.next = Date.now() + 15000;
   if (f === 'every') a.next = Date.now() + a.every * 60000;
@@ -1197,13 +1332,17 @@ $('#autos').addEventListener('input', e => {
 });
 $('#autos').addEventListener('click', e => {
   const box = e.target.closest('.auto'); if (!box) return; const i = +box.dataset.i;
+  const cs = e.target.closest('[data-caps] button'); if (cs) { autos[i].caps = cs.dataset.v; saveAutos(); drawAutos(); if (nameLive === i && onAir.name) showName(i, false); return; }
+  if (e.target.closest('[data-padd]')) { const ppl = peopleOf(autos[i]); ppl.push({ small: '', name: '' }); setPeople(autos[i], ppl); if (!autos[i].name.includes('|')) autos[i].name = ppl.map(x => (x.small ? x.small + ': ' : '') + x.name).join(' | '); saveAutos(); drawAutos(); return; }
+  if (e.target.closest('[data-pdel]')) { const ppl = peopleOf(autos[i]); if (ppl.length > 1) { ppl.splice(+e.target.closest('.ppl').dataset.p, 1); setPeople(autos[i], ppl); saveAutos(); drawAutos(); } return; }
   if (e.target.closest('[data-del]')) { autos.splice(i, 1); saveAutos(); drawAutos(); }
   else if (e.target.closest('[data-now]')) showName(i, false);
 });
-$('#addAuto').onclick = () => { autos.push({ on: false, small: '', name: '', sub: '', every: 10, secs: 10, kind: 'name' }); saveAutos(); drawAutos(); };
+$('#addAuto').onclick = () => { autos.push({ on: false, small: '', name: '', sub: '', every: 10, secs: 10, kind: 'name', caps: 'as' }); saveAutos(); drawAutos(); };
 function nameData(a) {
   const names = a.kind !== 'title' && a.name.includes('|') ? a.name.split('|').map(x => x.trim()).filter(Boolean).map(x => { const m = x.split(':'); return m.length > 1 ? { small: m[0].trim(), name: m[1].trim() } : { small: '', name: x }; }) : null;
-  return { kind: a.kind === 'title' ? 'title' : 'name', small: a.small, ref: a.name, sub: a.sub, names };
+  if (names) names.forEach(n => { n.name = n.name.trim(); }); const nm = names ? names.filter(n => n.name) : null;
+  return { kind: a.kind === 'title' ? 'title' : 'name', small: a.small, ref: a.name.replace(/^\s+|\s+$/g, ''), sub: a.sub, names: nm && nm.length ? nm : null, caps: a.caps || 'upper' };
 }
 function showName(i, auto) {
   const a = autos[i]; if (!a || !a.name.trim()) return;
@@ -1338,23 +1477,104 @@ $('#copyLook').onclick = () => {
 };
 $('#resetLook').onclick = () => { if (!confirm('Go back to the original look for everything?')) return; style = Object.assign({}, CW.DEFAULT_STYLE, { looks: {} }); save('cwStyle', style); syncLook(); drawPreview(); drawLookPrev(); sendStyle(); };
 
+/* ---------------- live screen made from a picture ---------------- */
+const SCR_FIELDS = ['label', 'brand', 'big', 'script', 'withLbl', 'name', 'day', 'date', 'timeLbl', 'time', 'place'];
+const SCR0 = { label: 'Sacred Service', brand: 'The PriestNation', big: 'SACRED', script: 'Service', withLbl: 'WITH', name: 'SIR THEOPHILUS NEWMAN', day: 'SATURDAY', date: '', timeLbl: 'TIME', time: '9:00 AM', place: 'TPN SANCTUARY · OYARIFA NEW YORK 1ST, ACCRA', live: true, cut: false };
+let screens = Object.assign({ sel: 0, items: [Object.assign({ id: 's' + Date.now() }, SCR0)] }, load('cwScreens', {}));
+const saveScreens = () => save('cwScreens', screens);
+const scrPics = {}; // id -> picture (kept in the panel's own storage, not in the settings)
+let scrLive = -1;
+const curScr = () => screens.items[screens.sel];
+const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'], MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+function nextDateFor(day) {
+  const i = DAYS.indexOf(String(day || '').trim().toUpperCase()); if (i < 0) return '';
+  const d = new Date(); d.setHours(12); d.setDate(d.getDate() + ((i - d.getDay() + 7) % 7));
+  return String(d.getDate()).padStart(2, '0') + ' ' + MONTHS[d.getMonth()];
+}
+async function scrPic(id) { if (!(id in scrPics)) { try { scrPics[id] = (await dbGet('scrpic:' + id)) || ''; } catch (e) { scrPics[id] = ''; } } return scrPics[id]; }
+async function setScrPic(id, url, orig) { scrPics[id] = url; try { await dbPut('scrpic:' + id, url); if (orig !== undefined) await dbPut('scrpic0:' + id, orig); } catch (e) { flash('The picture is too big to keep. Try a smaller one.'); } }
+async function scrData(i) {
+  const it = screens.items[i]; if (!it) return null;
+  const d = { kind: 'screen', live: it.live !== false, cut: !!it.cut, pic: await scrPic(it.id) };
+  if (it.cut) { try { d.bg = (await dbGet('scrpic0:' + it.id)) || ''; } catch (e) {} } // the full picture, softly blurred behind
+  SCR_FIELDS.forEach(f => { if (f !== 'label') d[f] = (it[f] || '').trim(); }); return d;
+}
+async function drawScreens() {
+  if (screens.sel >= screens.items.length) screens.sel = Math.max(0, screens.items.length - 1);
+  $('#scrList').innerHTML = screens.items.map((it, i) => `<button data-sc="${i}" class="${i === scrLive ? 'live' : ''}" style="${i === screens.sel ? 'outline:2px solid var(--acc)' : ''}">${esc(it.label || it.big || 'Untitled')}</button>`).join('');
+  const it = curScr(); if (!it) return;
+  SCR_FIELDS.forEach(f => { const x = $('#scr_' + f); if (document.activeElement !== x) x.value = it[f] || ''; });
+  $('#scr_live').checked = it.live !== false;
+  const pic = await scrPic(it.id); $('#scrThumb').src = pic || 'tpn-logo.png';
+  $('#scrCut').style.display = pic && !it.cut ? '' : 'none'; $('#scrUncut').style.display = it.cut ? '' : 'none'; $('#scrTidy').style.display = it.cut ? '' : 'none';
+  drawScrPrev();
+}
+async function drawScrPrev() { if (curTab !== 'screen') return; CW.renderLT($('#scrPrev'), await scrData(screens.sel), {}); }
+SCR_FIELDS.forEach(f => $('#scr_' + f).addEventListener('input', e => { const it = curScr(); if (!it) return; it[f] = e.target.value; saveScreens(); if (f === 'label') { const b = $('#scrList [data-sc="' + screens.sel + '"]'); if (b) b.textContent = it.label || 'Untitled'; } clearTimeout(window.scrT); window.scrT = setTimeout(() => { drawScrPrev(); if (scrLive === screens.sel && onAir.screen) scrShow(); }, 350); }));
+$('#scr_live').onchange = () => { const it = curScr(); if (!it) return; it.live = $('#scr_live').checked; saveScreens(); drawScrPrev(); if (scrLive === screens.sel && onAir.screen) scrShow(); };
+$('#scrNextDate').onclick = () => { const it = curScr(); if (!it) return; const d = nextDateFor(it.day); if (!d) return flash('Type a day first, e.g. SATURDAY.'); it.date = d; saveScreens(); drawScreens(); };
+$('#scrList').onclick = e => { const b = e.target.closest('[data-sc]'); if (!b) return; screens.sel = +b.dataset.sc; const it = curScr(); if (it && it.day && !it.keepDate) { const d = nextDateFor(it.day); if (d) it.date = d; } saveScreens(); drawScreens(); };
+$('#scrAdd').onclick = () => { const base = curScr() || SCR0; const it = Object.assign({}, base, { id: 's' + Date.now(), label: '', cut: false }); screens.items.push(it); screens.sel = screens.items.length - 1; saveScreens(); drawScreens(); $('#scr_label').focus(); };
+$('#scrDel').onclick = () => { const it = curScr(); if (!it || !confirm('Delete “' + (it.label || it.big || 'this one') + '”?')) return; screens.items.splice(screens.sel, 1); if (!screens.items.length) screens.items.push(Object.assign({ id: 's' + Date.now() }, SCR0)); saveScreens(); drawScreens(); };
+$('#scrPick').onclick = () => $('#scrFile').click();
+$('#scrFile').onchange = e => { const f = e.target.files[0], it = curScr(); e.target.value = ''; if (!f || !it) return;
+  readPicture(f, 1600, async url => { it.cut = false; saveScreens(); await setScrPic(it.id, url, url); $('#scrPicMsg').textContent = 'Picture added. Tap ✂ Remove background if you want the person to stand on their own.'; drawScreens(); if (scrLive === screens.sel && onAir.screen) scrShow(); }); };
+// remove the background on this computer (no internet): a small built-in AI model, loaded the first time
+$('#scrCut').onclick = async () => {
+  const it = curScr(); if (!it) return; const src = await scrPic(it.id); if (!src) return;
+  const b = $('#scrCut'); b.disabled = true; $('#scrPicMsg').textContent = 'Removing the background… (a few seconds; the first time takes a little longer)';
+  try {
+    await getScript('cut.js', () => window.CWCut);
+    const img = new Image(); img.src = src; await img.decode();
+    const cv = await CWCut.cut(img, ''); it.cut = true; saveScreens(); await setScrPic(it.id, cv.toDataURL('image/png'));
+    $('#scrPicMsg').textContent = 'Done. If any writing or bits are left, tap 🧽 Rub out bits. Undo brings the full picture back.';
+  } catch (x) { $('#scrPicMsg').textContent = 'Could not remove the background: ' + (x && x.message || x); }
+  b.disabled = false; drawScreens(); if (scrLive === screens.sel && onAir.screen) scrShow();
+};
+$('#scrUncut').onclick = async () => { const it = curScr(); if (!it) return; let o = ''; try { o = await dbGet('scrpic0:' + it.id); } catch (e) {} if (o) await setScrPic(it.id, o); it.cut = false; saveScreens(); drawScreens(); if (scrLive === screens.sel && onAir.screen) scrShow(); };
+// rub out bits left after removing the background (e.g. writing that was on the flyer)
+let scrEdUndo = null;
+$('#scrTidy').onclick = async () => {
+  const it = curScr(); if (!it) return; const src = await scrPic(it.id); const img = new Image(); img.src = src; await img.decode();
+  const cv = $('#scrCv'); cv.width = img.naturalWidth; cv.height = img.naturalHeight; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0);
+  scrEdUndo = src; $('#scrEd').style.display = 'block'; $('#scrEdBar').style.display = ''; $('#scrPicMsg').textContent = 'Drag over the bits to rub them out, then tap Done.';
+};
+(() => { const cv = $('#scrCv'); let on = false;
+  const rub = e => { const r = cv.getBoundingClientRect(), sx = cv.width / r.width, x = cv.getContext('2d'); x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc((e.clientX - r.left) * sx, (e.clientY - r.top) * sx, (+$('#scrBrush').value) * sx / 2, 0, 7); x.fill(); x.restore(); };
+  cv.addEventListener('pointerdown', e => { on = true; cv.setPointerCapture(e.pointerId); rub(e); });
+  cv.addEventListener('pointermove', e => { if (on) rub(e); });
+  cv.addEventListener('pointerup', () => { on = false; });
+})();
+$('#scrEdNo').onclick = () => { $('#scrEd').style.display = 'none'; $('#scrEdBar').style.display = 'none'; };
+$('#scrEdOk').onclick = async () => { const it = curScr(); if (!it) return; await setScrPic(it.id, $('#scrCv').toDataURL('image/png')); $('#scrEd').style.display = 'none'; $('#scrEdBar').style.display = 'none'; $('#scrPicMsg').textContent = 'Saved.'; drawScreens(); if (scrLive === screens.sel && onAir.screen) scrShow(); };
+async function scrShow() {
+  const d = await scrData(screens.sel); if (!d) return;
+  onAir.screen = d; scrLive = screens.sel; send({ type: 'show', layer: 'screen', data: d, style });
+  $('#scrAir').textContent = 'On screen: ' + (curScr().label || d.big || 'live screen'); drawScreens();
+}
+function scrGone() { onAir.screen = null; scrLive = -1; $('#scrAir').textContent = 'Not on screen'; drawScreens(); }
+$('#scrShow').onclick = scrShow;
+$('#scrHide').onclick = () => { send({ type: 'hide', layer: 'screen' }); scrGone(); };
+setTimeout(() => { const it = curScr(); if (it && it.day && !it.date) { it.date = nextDateFor(it.day); saveScreens(); } drawScreens(); }, 0);
+
 /* ---------------- sermon / message titles ---------------- */
 let sermons = Object.assign({ design: 'classic', sel: 0, items: [{ tab: "Today's message", title: '', sub: '— The PriestNation —', auto: false, every: 15, secs: 15 }] }, load('cwSermons', {}));
 const saveSermons = () => save('cwSermons', sermons);
 let smHideT = 0, smLive = -1;
-function smData(i) { const it = sermons.items[i]; return it && it.title.trim() ? { kind: 'sermon', design: sermons.design, tab: it.tab, title: it.title.trim(), sub: it.sub, glowNum: it.glow !== false } : null; }
+function smData(i) { const it = sermons.items[i]; return it && it.title.trim() ? { kind: 'sermon', design: sermons.design, tab: it.tab, title: it.title.replace(/^\s+|\s+$/g, ''), sub: (it.sub || '').replace(/\s+$/, ''), glowNum: it.glow !== false, caps: it.caps || 'upper' } : null; }
 function drawSermons() {
   document.querySelectorAll('#smLay button').forEach(b => b.classList.toggle('on', b.dataset.v === sermons.design));
   if (sermons.sel >= sermons.items.length) sermons.sel = Math.max(0, sermons.items.length - 1);
   $('#smList').innerHTML = sermons.items.map((it, i) => `<div class="smini${i === sermons.sel ? ' sel' : ''}${i === smLive ? ' live' : ''}" data-i="${i}"><b>${esc(it.title || '(no title yet)')}</b><small>${esc(it.tab || '')}${it.sub ? ' · ' + esc(it.sub) : ''}${it.auto ? ' · every ' + it.every + ' min' : ''}</small></div>`).join('') || '<div class="empty">Nothing saved yet.</div>';
   const it = sermons.items[sermons.sel]; $('#smEditCard').style.display = it ? '' : 'none';
-  if (it) { $('#smTab').value = it.tab || ''; $('#smTitle').value = it.title || ''; $('#smSub').value = it.sub || ''; $('#smAuto').checked = !!it.auto; $('#smGlow').checked = it.glow !== false; $('#smEvery').value = it.every || 15; $('#smSecs').value = it.secs || 15; }
+  if (it) { $('#smTab').value = it.tab || ''; $('#smTitle').value = it.title || ''; $('#smSub').value = it.sub || ''; $('#smAuto').checked = !!it.auto; $('#smGlow').checked = it.glow !== false; $('#smEvery').value = it.every || 15; $('#smSecs').value = it.secs || 15; document.querySelectorAll('#smCaps button').forEach(b => b.classList.toggle('on', b.dataset.v === (it.caps || 'upper'))); }
   drawSmPrev();
 }
 function drawSmPrev() { if (curTab !== 'sermon') return; CW.renderLT($('#smPrev'), SAMPLE.sermon(), CW.layerStyle(style, 'sermon')); }
 $('#smLay').onclick = e => { const b = e.target.closest('button'); if (!b) return; sermons.design = b.dataset.v; saveSermons(); $('#smPrev').__tplKey = ''; drawSermons(); if (onAir.sermon) smShow(smLive, false); };
 $('#smList').onclick = e => { const d = e.target.closest('.smini'); if (!d) return; sermons.sel = +d.dataset.i; saveSermons(); drawSermons(); };
-$('#smAdd').onclick = () => { sermons.items.push({ tab: "Today's message", title: '', sub: '', auto: false, every: 15, secs: 15 }); sermons.sel = sermons.items.length - 1; saveSermons(); drawSermons(); $('#smTitle').focus(); };
+$('#smCaps').onclick = e => { const b = e.target.closest('button'), it = sermons.items[sermons.sel]; if (!b || !it) return; it.caps = b.dataset.v; saveSermons(); drawSermons(); if (onAir.sermon && smLive === sermons.sel) smShow(smLive, false); };
+$('#smAdd').onclick = () => { sermons.items.push({ tab: "Today's message", title: '', sub: '', auto: false, every: 15, secs: 15, caps: 'as' }); sermons.sel = sermons.items.length - 1; saveSermons(); drawSermons(); $('#smTitle').focus(); };
 $('#smDel').onclick = () => { const it = sermons.items[sermons.sel]; if (!it || !confirm('Delete “' + (it.title || 'this one') + '”?')) return; sermons.items.splice(sermons.sel, 1); saveSermons(); drawSermons(); };
 [['#smTab', 'tab'], ['#smTitle', 'title'], ['#smSub', 'sub'], ['#smEvery', 'every', 1], ['#smSecs', 'secs', 1]].forEach(([sel, k, num]) => $(sel).addEventListener('input', () => {
   const it = sermons.items[sermons.sel]; if (!it) return; it[k] = num ? Math.max(1, +$(sel).value || 1) : $(sel).value; if (k === 'every') it.next = Date.now() + it.every * 60000;

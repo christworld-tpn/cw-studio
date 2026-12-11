@@ -183,6 +183,12 @@
   function renderLT(root, data, st, scale) {
     st = Object.assign({}, DEFAULT_STYLE, st || {}); scale = scale || 1;
     // the animated TPN designs (tpn-lt.js)
+    // the full-screen live screen made from a picture (tpn-lt.js)
+    if ((data && data.kind === 'screen') || (!data && root.querySelector('.tscr'))) {
+      const key = data ? JSON.stringify([Object.assign({}, data, { pic: (data.pic || '').length + ':' + (data.pic || '').slice(-40) }), root.clientWidth, root.clientHeight]) : '';
+      if (key && root.__tplKey === key) return; root.__tplKey = key;
+      if (g.CWTPN && g.CWTPN.renderScreen) g.CWTPN.renderScreen(root, data); return;
+    }
     // sermon / message titles (tpn-lt.js)
     if ((data && data.kind === 'sermon') || (!data && root.querySelector('.tsm'))) {
       const old = root.querySelector('.cwlt'); if (old) old.remove();

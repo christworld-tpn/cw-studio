@@ -11,6 +11,7 @@
 </head>
 <body>
 <!-- separate layers: scriptures, lyrics, names & titles, social media. Each shows and hides on its own. -->
+<div id="screenLayer" class="layer"></div>
 <div id="verseLayer" class="layer"></div>
 <div id="lyricsLayer" class="layer"></div>
 <div id="sermonLayer" class="layer"></div>
@@ -23,7 +24,7 @@
   'use strict';
   const q = new URLSearchParams(location.search);
   const note = document.getElementById('note');
-  const LAYERS = ['verse', 'lyrics', 'sermon', 'name', 'social'], el = {};
+  const LAYERS = ['screen', 'verse', 'lyrics', 'sermon', 'name', 'social'], el = {};
   LAYERS.forEach(l => el[l] = document.getElementById(l + 'Layer'));
   let style = {}; try { style = JSON.parse(localStorage.getItem('cwStyle') || '{}'); } catch (e) {}
   const now = {}, hideT = {};
@@ -36,7 +37,7 @@
       LAYERS.forEach(l => {
         const pos = CW.layerStyle(style, l).position || 'bottom', box = el[l].querySelector('.tpl, .tps, .tsm, .tly.in, .tly:not(.out), .cwlt[aria-hidden="false"]');
         el[l].style.transform = '';
-        if (!now[l] || !box || pos === 'center') return;
+        if (!now[l] || !box || pos === 'center' || l === 'screen') return;
         const lift = used[pos];
         if (lift) el[l].style.transform = `translateY(${pos === 'top' ? lift : -lift}px)`;
         used[pos] += box.getBoundingClientRect().height + 18 * k;
