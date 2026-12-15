@@ -65,8 +65,9 @@
     if (!listP) listP = (async () => { try { const p = await puter(); return (await p.ai.listModels()).map(m => String(m.id || '')).filter(id => /^claude-(opus|sonnet)-\d/.test(id)); } catch (e) { listP = null; return []; } })();
     const ids = await listP, fam = kind === 'fast' ? 'sonnet' : 'opus';
     const ver = id => { const m = id.match(/-(\d+)(?:-(\d{1,2}))?(?:-|$)/); return m ? +m[1] + (m[2] ? +m[2] / 10 : 0) : 0; };
-    const c = ids.filter(id => id.includes(fam)).sort((a, b) => ver(b) - ver(a));
-    return c[0] || (kind === 'fast' ? 'claude-sonnet-4-6' : 'claude-opus-4-6');
+    const newest = f => ids.filter(id => id.includes(f)).sort((a, b) => ver(b) - ver(a))[0];
+    // if a family is retired, use the other one; if the list can't be read, ask for any Claude
+    return newest(fam) || newest(fam === 'opus' ? 'sonnet' : 'opus') || 'claude-sonnet-5-5';
   }
   async function design(messages, o = {}) {
     if (S.demo && g.DEMO_DESIGN) return g.DEMO_DESIGN(messages, o);
