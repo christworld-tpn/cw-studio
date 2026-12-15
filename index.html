@@ -125,10 +125,10 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
   #strip button{width:80px}
   #insp{width:350px;border-radius:22px;overflow:hidden}
   .pane{flex:1}
-  #ed .phonly{display:none}
+  .phonly{display:none!important}
 }
 @media (max-width:899px){
-  #ed .pconly{display:none}
+  .pconly{display:none!important}
   .edbody{flex-direction:column}
   #insp{max-height:44vh;border-radius:24px 24px 0 0;border-bottom:0}
   #insp.min .pane{display:none}
@@ -157,6 +157,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px}
 <script src="app.js"></script>
 <script src="editor.js"></script>
 <script src="picture.js"></script>
+<script src="design.js"></script>
 <script>App.start()</script>
 </body>
 </html>

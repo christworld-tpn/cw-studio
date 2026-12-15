@@ -53,7 +53,7 @@
     toast('Saved to Downloads');
   }
   const when = t => { const d = new Date(t), s = (Date.now() - t) / 1000; if (s < 60) return 'Just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
-  const KIND = { flyer: 'Flyer', carousel: 'Carousel', picture: 'Picture', video: 'Sermon video', caption: 'Caption' };
+  const KIND = { flyer: 'Flyer', design: 'Design', carousel: 'Carousel', picture: 'Picture', video: 'Sermon video', caption: 'Caption' };
   g.U = { $, $$, esc, icon, toast, sheet, confirmBox, pickFile, shrink, saveBlob, ymd, when };
 
   // ---------- navigation ----------
@@ -141,12 +141,7 @@
         'flyer {look: one of gold, purple, white, sunrise, olive; title (one or two big words, e.g. "Sacred"); sub (second line, e.g. "Service"); extra (optional theme line or empty); withLbl ("With" or "Ministering" etc); name; day (e.g. "Saturday"); date (e.g. "20 December"); time; place}, ' +
         'carousel {look: ink, paper or royal; slides: [{kind: cover|point|quote|end, kicker, title, body}] 5 to 8 slides}, picture {prompt: a detailed description for an image generator, no text in the picture}, text (for caption or ideas: the finished words).', { json: true });
       const kind = j.kind || 'flyer';
-      if (kind === 'flyer') {
-        const f = j.flyer || {}; if (!f.date && f.day) f.date = nextDate(f.day);
-        let photo = '';
-        if (att) { toast('Saving the picture…'); photo = await D.upload(await shrink(att.file, 2000)); }
-        await createFlyer(j.title || f.title || 'New flyer', f, photo);
-      } else if (kind === 'carousel') await createCarousel(j.title || 'Carousel', (j.carousel || {}).look || 'ink', (j.carousel || {}).slides || []);
+      if (kind === 'flyer') g.DS.open(null, { brief: text, photos: att ? [att.file] : [], auto: true }); else if (kind === 'carousel') await createCarousel(j.title || 'Carousel', (j.carousel || {}).look || 'ink', (j.carousel || {}).slides || []);
       else if (kind === 'picture') g.PIC.open(null, { prompt: (j.picture || {}).prompt || text, auto: true, attach: att && att.file });
       else textSheet(j.title || (kind === 'caption' ? 'Caption' : 'Ideas'), j.text || '');
       att = null; const a = $('#ask'); if (a) a.value = '';
@@ -176,15 +171,15 @@
     await D.put('media_projects', id, p); g.ED.open(p, { fresh: true });
   }
   function newProject(k) {
-    if (k === 'flyer') return sheet('<h3>New flyer</h3><p class="muted small" style="margin:2px 0 12px">Pick the service. You can change every word after.</p>' +
+    if (k === 'flyer') return sheet('<h3>New flyer</h3><button class="glass" id="nfDs" style="display:flex;width:100%;text-align:left;padding:16px;margin:10px 0 14px;border-radius:18px;align-items:center;gap:12px">' + icon('wand-sparkles') + '<span><b style="font-weight:600">Design from nothing</b><br><span class="muted small">Describe it and add photos. A new, professional design every time.</span></span></button><p class="muted small" style="margin:2px 0 8px">Or a quick flyer from a ready look:</p>' +
       A.B.services.map((s, i) => '<button class="solid" data-svc="' + i + '" style="display:flex;width:100%;text-align:left;padding:14px;margin-bottom:8px;border-radius:16px;align-items:center;gap:12px">' + icon('layout-template') + '<span><b style="font-weight:600">' + esc(s.name) + '</b><br><span class="muted small">' + esc([s.day, s.time].filter(Boolean).join(', ') || 'Set the day and time in the flyer') + '</span></span></button>').join('') +
       '<button class="solid" data-svc="-1" style="display:flex;width:100%;text-align:left;padding:14px;border-radius:16px;align-items:center;gap:12px">' + icon('plus') + '<b style="font-weight:600">Another event</b></button>',
-      (s, close) => $$('[data-svc]', s).forEach(b => b.onclick = async () => {
+      (s, close) => { $('#nfDs', s).onclick = () => { close(); g.DS.open(null, {}); }; $$('[data-svc]', s).forEach(b => b.onclick = async () => {
         close(); const sv = A.B.services[+b.dataset.svc];
         if (!sv) return createFlyer('New event flyer', { title: 'Event', sub: 'Name', name: '', day: '', time: '', place: (A.B.services[0] || {}).place || '' });
         const w = sv.name.split(' '), t = w.length > 1 ? w.slice(0, -1).join(' ') : sv.name, sub = w.length > 1 ? w[w.length - 1] : '';
         createFlyer(sv.name + ' flyer', { title: t, sub, day: sv.day, date: nextDate(sv.day), time: sv.time, place: sv.place, look: 'gold' });
-      }));
+      }); });
     if (k === 'carousel') return sheet('<h3>New carousel</h3><p class="muted small" style="margin:2px 0 8px">Paste the sermon write-up or notes. We pick the strongest lines and lay out the slides.</p><textarea class="in" id="ctx" style="min-height:170px" placeholder="Paste the sermon notes here…"></textarea>' +
       '<div class="row" style="margin-top:12px"><button class="btn w" id="cbl">Start blank</button><span class="sp"></span><button class="btn" id="cgo">' + icon('sparkles') + 'Make slides</button></div>',
       (s, close) => {
@@ -202,6 +197,7 @@
   function open(p) {
     if (!p) return;
     if (p.type === 'picture') return g.PIC.open(p, {});
+    if (p.type === 'design') return g.DS.open(p, {});
     if (p.type === 'flyer' || p.type === 'carousel') return g.ED.open(p, {});
     toast('This kind opens in the next update.');
   }
@@ -210,7 +206,7 @@
   // ---------- projects ----------
   function projects(only) {
     const v = $('#view'); if (only) A.filter = only; else if (!['all', 'flyer', 'carousel', 'picture'].includes(A.filter)) A.filter = 'all';
-    const list = A.P.filter(p => (A.filter === 'all' || p.type === A.filter) && (!A.q || (p.title || '').toLowerCase().includes(A.q.toLowerCase())));
+    const list = A.P.filter(p => (A.filter === 'all' || p.type === A.filter || (A.filter === 'flyer' && p.type === 'design')) && (!A.q || (p.title || '').toLowerCase().includes(A.q.toLowerCase())));
     v.innerHTML = '<div class="wrap"><div class="top"><b style="font-size:22px">' + (only ? KIND[only] + 's' : 'Projects') + '</b><span class="sp"></span><button class="btn sm" id="pnew">' + icon('plus') + 'New</button></div>' +
       '<div class="row" style="margin:12px 0"><input class="in" id="pq" placeholder="Search" value="' + esc(A.q) + '" aria-label="Search projects"></div>' +
       '<div class="row scroll" style="margin-bottom:14px">' + [['all', 'All'], ['flyer', 'Flyers'], ['carousel', 'Carousels'], ['picture', 'Pictures']].map(([k, n]) => '<button class="chip ' + (A.filter === k ? 'on' : '') + '" data-f="' + k + '">' + n + '</button>').join('') + '</div>' +
@@ -306,7 +302,7 @@
     D.onUser((u, staff) => {
       unsub.forEach(f => f && f()); unsub = [];
       if (u && staff) {
-        unsub.push(D.watch('media_projects', l => { A.P = l; if (!$('#ed').classList.contains('on')) render(); }));
+        unsub.push(D.watch('media_projects', l => { A.P = l; if (!$('#ed').classList.contains('on') && !$('#ds') && !$('#pic')) render(); }));
         unsub.push(D.watch('media_plan', l => { A.plan = l; drawNav(); if (route() === 'plan' && !document.querySelector('.sheet')) render(); }));
         unsub.push(D.watchDoc('media_brand', 'main', b => { A.B = Object.assign({}, BRAND0, b || {}); AI.S.key = A.B.aiKey || ''; if (route() === 'brand' && !document.activeElement.matches('input,textarea')) render(); }));
       }

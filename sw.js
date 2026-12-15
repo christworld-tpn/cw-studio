@@ -1,6 +1,6 @@
 // TPN Media Studio: opens fast and keeps working on a weak connection. New versions load by themselves.
-const V = 'tpnms-1';
-const CORE = ['./', 'index.html', 'app.js', 'editor.js', 'picture.js', 'tpl.js', 'ai.js', 'data.js', 'icons.js', 'config.js', 'lib/fabric.min.js', 'logo.png', 'icons/icon-192.png'];
+const V = 'tpnms-2';
+const CORE = ['./', 'index.html', 'app.js', 'editor.js', 'picture.js', 'design.js', 'tpl.js', 'ai.js', 'data.js', 'icons.js', 'config.js', 'lib/fabric.min.js', 'logo.png', 'icons/icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

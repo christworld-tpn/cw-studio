@@ -58,5 +58,35 @@
     for (const fn of tries) { try { return await fn(); } catch (e) { last = e; await sleep(1500); } }
     throw new Error('Pictures are busy right now. Try again in a minute.');
   }
-  g.AI = { S, ask, picture };
+  // the designer: the strongest writing model available through Puter (free account, one sign-in)
+  let bestP = null;
+  async function bestModel() {
+    if (!bestP) bestP = (async () => {
+      const p = await puter();
+      try {
+        const list = await p.ai.listModels();
+        const ids = list.map(m => String(m.id || m.name || '')).filter(id => /claude/i.test(id) && !/haiku|instant|thinking|latest/i.test(id));
+        const score = id => (/opus/i.test(id) ? 3000 : /sonnet/i.test(id) ? 2000 : 1000) + (parseFloat((id.match(/(\d+(?:[.-]\d+)?)/) || [0, 0])[1].replace('-', '.')) || 0) * 10;
+        ids.sort((a, b) => score(b) - score(a));
+        if (ids[0]) return ids[0];
+      } catch (e) {}
+      return 'claude-sonnet-4-5';
+    })();
+    return bestP;
+  }
+  async function design(messages, o = {}) {
+    if (S.demo && g.DEMO_DESIGN) return g.DEMO_DESIGN(messages, o);
+    try {
+      const p = await puter(), model = await bestModel();
+      const r = await p.ai.chat(messages, { model, max_tokens: o.max || 16000 });
+      const t = typeof r === 'string' ? r : (r && r.message && (typeof r.message.content === 'string' ? r.message.content : (r.message.content || []).map(c => c.text || '').join(''))) || String(r || '');
+      if (t && t.length > 200) return t;
+      throw new Error('empty');
+    } catch (e) {
+      if (e && /cancel|closed|denied/i.test(String(e.message || e))) throw new Error('Sign-in was closed. Tap Design again to sign in.');
+      // fall back to the free writer so the team is never stuck
+      try { return await viaPoll(messages, false); } catch (e2) { throw new Error('The designer is busy right now. Try again in a minute.'); }
+    }
+  }
+  g.AI = { S, ask, picture, design, puter };
 })(window);
