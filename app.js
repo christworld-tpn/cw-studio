@@ -73,13 +73,13 @@
     const r = route(), v = $('#view');
     const map = { home, projects: () => projects(), flyers: () => projects('flyer'), pictures: () => projects('picture'), carousels: () => projects('carousel'), videos, plan, brand };
     (map[r] || home)(v);
-    $('#tab').style.display = '';
+    $('#tab').style.display = ''; $('#side').style.display = '';
   }
   addEventListener('hashchange', () => { render(); $('#view').scrollTop = 0; });
 
   // ---------- sign in ----------
   function signin() {
-    $('#tab').style.display = 'none'; $('#side').innerHTML = '';
+    $('#tab').style.display = 'none'; $('#side').innerHTML = ''; $('#side').style.display = 'none';
     const v = $('#view');
     if (D.user && !D.staff) {
       v.innerHTML = '<div class="signin glass"><img src="app-icon.png" alt="" style="width:52px;border-radius:12px"><h1 style="font-size:26px;margin:12px 0 6px">No access yet</h1><p class="muted">This account cannot open the studio. Ask your media team leader.</p><button class="btn w" id="so" style="margin-top:12px">Sign out</button></div>';
