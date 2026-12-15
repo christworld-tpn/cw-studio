@@ -43,18 +43,19 @@
     addEventListener('keydown', keys); E.ro = new ResizeObserver(() => fit()); E.ro.observe($('#stage'));
     busy('Opening…'); await fonts();
     if (o.fresh && isCar()) { for (let i = pageCount() - 1; i > 0; i--) await loadPage(i, true); } // every slide gets its picture in the strip
-    await loadPage(0, !!o.fresh); busy();
+    await loadPage(0, !!o.fresh); if (!E.cv) return; busy();
     drawTabs(); drawStrip();
     // other devices: show their changes when nothing is being edited here
     E.unsub = D.watchDoc('media_projects', E.p.id, async r => {
-      if (!r || E.loading || E.dirty || (r.upd || 0) <= E.lastSave + 50 || r.by === (D.user && D.user.email) && Date.now() - E.lastSave < 4000) return;
+      if (!r || !E.cv || E.loading || E.dirty || (r.upd || 0) <= E.lastSave + 50 || r.by === (D.user && D.user.email) && Date.now() - E.lastSave < 4000) return;
       E.p = Object.assign(E.p, JSON.parse(JSON.stringify(r))); $('#eTitle').value = E.p.title || ''; await loadPage(Math.min(E.page, pageCount() - 1)); drawStrip(); toast('Updated from another device');
     });
   }
-  function close() {
-    if (E.dirty) saveNow();
-    if (E.unsub) E.unsub(); if (E.ro) E.ro.disconnect(); removeEventListener('keydown', keys);
-    try { E.cv.dispose(); } catch (e) {}
+  async function close() {
+    if (E.closing) return; E.closing = true;
+    try { if (E.dirty) await saveNow(); } catch (e) {}
+    if (E.unsub) E.unsub(); if (E.ro) E.ro.disconnect(); removeEventListener('keydown', keys); clearTimeout(st);
+    try { E.cv.dispose(); } catch (e) {} E.cv = null; E.closing = false;
     $('#ed').classList.remove('on'); $('#ed').innerHTML = ''; g.App.render();
   }
   function keys(e) {
@@ -68,6 +69,7 @@
 
   // ---------- pages ----------
   async function loadPage(i, fresh) {
+    if (!E.cv) return;
     E.loading = true; E.page = i;
     const W = dims(); E.dw = W.w; fit();
     const pg = E.p.pages[i];
@@ -82,6 +84,7 @@
   }
   // draws the page from its details (the template)
   async function draw(keepUser, fromW) {
+    if (!E.cv) return;
     const W = dims(), keep = keepUser ? E.cv.getObjects().filter(o => String(o.name || '').startsWith('u_')) : [];
     const oldW = fromW || E.dw || W.w; E.dw = W.w;
     if (isCar()) { const sl = E.p.data.slides || []; await T.slide(E.cv, E.p.look || 'ink', sl[E.page] || {}, E.page, sl.length, E.p.data, W.w, W.h); }
@@ -91,7 +94,7 @@
     E.cv.requestRenderAll();
   }
   function fit() {
-    if (!E.cv) return; const st = $('#stage'); if (!st) return; const W = dims();
+    if (!E.cv || !E.cv.lowerCanvasEl) return; const st = $('#stage'); if (!st) return; const W = dims();
     const r = st.getBoundingClientRect(); if (r.width < 40 || r.height < 40) return;
     const z = Math.min((r.width - 20) / W.w, (r.height - 20) / W.h);
     // the design stays full size (1080 wide); the screen shows it zoomed to fit
@@ -117,7 +120,7 @@
   async function redo() { if (E.hi >= E.hist.length - 1) return; E.hi++; await restore(E.hist[E.hi]); }
   async function restore(s) { E.loading = true; await E.cv.loadFromJSON(JSON.parse(s)); E.cv.requestRenderAll(); E.loading = false; E.dirty = true; clearTimeout(st); st = setTimeout(saveNow, 800); drawPane(); }
   async function saveNow() {
-    if (!E.p || !E.cv) return; clearTimeout(st);
+    if (!E.p || !E.cv || E.closing && !E.dirty) return; clearTimeout(st);
     try {
       await uploadInline();
       const W = dims(), thumb = E.cv.toDataURL({ format: 'jpeg', quality: 0.72, multiplier: 300 / (W.w * E.z) });
@@ -143,7 +146,7 @@
 
   // ---------- strip (slides, or sizes for a flyer on a computer) ----------
   function drawStrip() {
-    const s = $('#strip'); if (!s) return;
+    const s = $('#strip'); if (!s || !E.cv) return;
     if (isCar()) {
       s.style.display = '';
       s.innerHTML = (E.p.data.slides || []).map((x, i) => '<button data-pg="' + i + '" class="' + (i === E.page ? 'on' : '') + '" aria-label="Slide ' + (i + 1) + '">' + (E.p.pages[i] && E.p.pages[i].thumb ? '<img src="' + E.p.pages[i].thumb + '" alt="">' : '<div class="add" style="height:78px">' + (i + 1) + '</div>') + '</button>').join('') + '<button class="add" id="sAdd" aria-label="Add a slide">' + icon('plus') + '</button>';
@@ -172,6 +175,7 @@
   // ---------- inspector ----------
   const TABS = [['details', 'Details'], ['edit', 'Edit'], ['looks', 'Looks'], ['add', 'Add'], ['ask', 'Ask']];
   function drawTabs() {
+    if (!$('#eTabs')) return;
     $('#eTabs').innerHTML = TABS.map(([k, n]) => '<button class="chip ' + (E.tab === k ? 'on' : '') + '" data-t="' + k + '">' + n + '</button>').join('') + '<span class="sp phonly"></span><button class="ib phonly" id="eMin" aria-label="Show more or less">' + icon('layers') + '</button>';
     $$('[data-t]', $('#eTabs')).forEach(b => b.onclick = () => { E.tab = b.dataset.t; $('#insp').classList.remove('min'); drawTabs(); drawPane(); });
     $('#eMin').onclick = () => { $('#insp').classList.toggle('min'); setTimeout(fit, 50); };
@@ -209,7 +213,7 @@
     };
     const px = $('#dPx'); if (px) px.onclick = async () => { d.photo = ''; d.photoCut = false; await draw(true); changed(); drawPane(); };
   }
-  function busy(m) { let b = $('#eBusy'); if (!m) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'eBusy'; b.className = 'glass'; b.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 18px;border-radius:18px;z-index:5;display:flex;gap:10px;align-items:center;max-width:80%'; $('#stage').appendChild(b); } b.innerHTML = '<span class="busy"></span><span>' + esc(m) + '</span>'; }
+  function busy(m) { let b = $('#eBusy'); if (!m) { if (b) b.remove(); return; } if (!$('#stage')) return; if (!b) { b = document.createElement('div'); b.id = 'eBusy'; b.className = 'glass'; b.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 18px;border-radius:18px;z-index:5;display:flex;gap:10px;align-items:center;max-width:80%'; $('#stage').appendChild(b); } b.innerHTML = '<span class="busy"></span><span>' + esc(m) + '</span>'; }
   // removes the background on this device (no internet needed once loaded)
   let cutP = null;
   async function cutOut(url) {

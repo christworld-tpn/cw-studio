@@ -102,12 +102,15 @@
   let att = null; // a picture added to the ask box
   function home(v) {
     const rec = A.P.slice(0, 8);
-    v.innerHTML = '<div class="wrap"><div class="top"><img src="app-icon.png" alt="" style="border-radius:8px"><b>TPN Media Studio</b><span class="sp"></span><a class="ib glass" href="#brand" aria-label="Brand kit and settings">' + icon('settings') + '</a></div>' +
-      '<h1>What are we<br>making today?</h1><p class="lead">Say what the service needs. We draft it, you approve it.</p>' +
-      '<div class="ask glass"><textarea id="ask" rows="2" placeholder="Flyer for Sacred Service this Saturday, 9am, with Sir Theophilus Newman…" aria-label="What do you need"></textarea>' +
+    const first = !A.entered; A.entered = true;
+    const strip = A.P.filter(p => p.thumb).slice(0, 10);
+    v.innerHTML = '<div class="wrap' + (first ? ' enter' : '') + '"><div class="top r"><img src="app-icon.png" alt="" style="border-radius:8px"><b>TPN Media Studio</b><span class="sp"></span><a class="ib glass" href="#brand" aria-label="Brand kit and settings">' + icon('settings') + '</a></div>' +
+      '<h1 class="kh r" style="--d:.08s" aria-label="Make a flyer, carousel, picture or video today">Make a<span class="cy" aria-hidden="true"><span>flyer.<br>carousel.<br>picture.<br>video.<br>flyer.</span></span>today.</h1>' +
+      (strip.length ? '<div class="mq r" style="--d:.25s" aria-label="Recent work"><div class="t">' + strip.concat(strip).map(p => '<button data-open="' + esc(p.id) + '" style="background-image:url(' + esc(p.thumb) + ')" aria-label="' + esc(p.title || 'Open') + '"></button>').join('') + '</div></div>' : '<p class="lead r" style="--d:.2s">Say what the service needs. We draft it, you approve it.</p>') +
+      '<div class="ask glass live r" style="--d:.35s"><textarea id="ask" rows="2" placeholder="Flyer for Sacred Service this Saturday, 9am, with Sir Theophilus Newman…" aria-label="What do you need">' + esc(A.askText || '') + '</textarea>' +
       '<div id="attv"></div><div class="row"><button class="chip" id="aPic">' + icon('image') + 'Picture</button><button class="chip" id="aMic">' + icon('mic') + 'Speak</button><span class="sp"></span><button class="go" id="aGo" aria-label="Make it">' + icon('arrow-up') + '</button></div></div>' +
-      '<div class="tiles">' + [['flyer', 'layout-template', 'Flyer', 'Services and events'], ['picture', 'image', 'Picture', 'Create or edit'], ['video', 'film', 'Sermon video', 'Clips and captions'], ['carousel', 'gallery-horizontal-end', 'Carousel', 'Sermon excerpts']].map(([k, ic, n, d]) => '<button class="tile solid" data-new="' + k + '"><span class="ic">' + icon(ic) + '</span><span><b>' + n + '</b><small>' + d + '</small></span></button>').join('') + '</div>' +
-      '<div class="sh"><b>Recent</b><a href="#projects">See all</a></div>' +
+      '<div class="tiles">' + [['flyer', 'layout-template', 'Flyer', 'Services and events'], ['picture', 'image', 'Picture', 'Create or edit'], ['video', 'film', 'Sermon video', 'Clips and captions'], ['carousel', 'gallery-horizontal-end', 'Carousel', 'Sermon excerpts']].map(([k, ic, n, d], i) => '<button class="tile solid r" style="--d:' + (0.45 + i * 0.08) + 's" data-new="' + k + '"><span class="ic">' + icon(ic) + '</span><span><b>' + n + '</b><small>' + d + '</small></span></button>').join('') + '</div>' +
+      '<div class="sh r" style="--d:.8s"><b>Recent</b><a href="#projects">See all</a></div>' +
       (rec.length ? '<div class="grid">' + rec.map(card).join('') + '</div>' : '<div class="empty solid">Your flyers, pictures and carousels will show here, on every device you sign in on.</div>') + '</div>';
     bindCards(v);
     $$('[data-new]', v).forEach(b => b.onclick = () => newProject(b.dataset.new));
@@ -117,6 +120,9 @@
     $('#aMic').onclick = () => listen($('#ask'), $('#aMic'));
     $('#aGo').onclick = () => askGo($('#ask').value.trim(), $('#aGo'));
     $('#ask').onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#aGo').click(); };
+    $('#ask').oninput = e => { A.askText = e.target.value; };
+    // two tiles glow once after opening, to show where to start
+    if (first && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const t = $$('.tile', v); setTimeout(() => t[0] && t[0].classList.add('g'), 2200); setTimeout(() => t[3] && t[3].classList.add('g'), 3400); }
   }
   function listen(box, btn) {
     const R = g.SpeechRecognition || g.webkitSpeechRecognition;
@@ -144,7 +150,7 @@
       if (kind === 'flyer') g.DS.open(null, { brief: text, photos: att ? [att.file] : [], auto: true }); else if (kind === 'carousel') await createCarousel(j.title || 'Carousel', (j.carousel || {}).look || 'ink', (j.carousel || {}).slides || []);
       else if (kind === 'picture') g.PIC.open(null, { prompt: (j.picture || {}).prompt || text, auto: true, attach: att && att.file });
       else textSheet(j.title || (kind === 'caption' ? 'Caption' : 'Ideas'), j.text || '');
-      att = null; const a = $('#ask'); if (a) a.value = '';
+      att = null; A.askText = ''; const a = $('#ask'); if (a) a.value = '';
     } catch (e) { toast(e.message || 'Something went wrong. Try again.'); }
     btn.innerHTML = icon('arrow-up'); btn.disabled = false;
   }
