@@ -59,25 +59,19 @@
     throw new Error('Pictures are busy right now. Try again in a minute.');
   }
   // the designer: the strongest writing model available through Puter (free account, one sign-in)
-  let bestP = null;
-  async function bestModel() {
-    if (!bestP) bestP = (async () => {
-      const p = await puter();
-      try {
-        const list = await p.ai.listModels();
-        const ids = list.map(m => String(m.id || m.name || '')).filter(id => /claude/i.test(id) && !/haiku|instant|thinking|latest/i.test(id));
-        const score = id => (/opus/i.test(id) ? 3000 : /sonnet/i.test(id) ? 2000 : 1000) + (parseFloat((id.match(/(\d+(?:[.-]\d+)?)/) || [0, 0])[1].replace('-', '.')) || 0) * 10;
-        ids.sort((a, b) => score(b) - score(a));
-        if (ids[0]) return ids[0];
-      } catch (e) {}
-      return 'claude-sonnet-4-5';
-    })();
-    return bestP;
+  // newest Opus for whole new designs, newest Sonnet for small changes (faster and uses less of the free allowance)
+  let listP = null;
+  async function pickModel(kind) {
+    if (!listP) listP = (async () => { try { const p = await puter(); return (await p.ai.listModels()).map(m => String(m.id || '')).filter(id => /^claude-(opus|sonnet)-\d/.test(id)); } catch (e) { listP = null; return []; } })();
+    const ids = await listP, fam = kind === 'fast' ? 'sonnet' : 'opus';
+    const ver = id => { const m = id.match(/-(\d+)(?:-(\d{1,2}))?(?:-|$)/); return m ? +m[1] + (m[2] ? +m[2] / 10 : 0) : 0; };
+    const c = ids.filter(id => id.includes(fam)).sort((a, b) => ver(b) - ver(a));
+    return c[0] || (kind === 'fast' ? 'claude-sonnet-4-6' : 'claude-opus-4-6');
   }
   async function design(messages, o = {}) {
     if (S.demo && g.DEMO_DESIGN) return g.DEMO_DESIGN(messages, o);
     try {
-      const p = await puter(), model = await bestModel();
+      const p = await puter(), model = await pickModel(o.kind);
       const r = await p.ai.chat(messages, { model, max_tokens: o.max || 16000 });
       const t = typeof r === 'string' ? r : (r && r.message && (typeof r.message.content === 'string' ? r.message.content : (r.message.content || []).map(c => c.text || '').join(''))) || String(r || '');
       if (t && t.length > 200) return t;

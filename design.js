@@ -150,7 +150,7 @@
     try {
       const cur = (await ask({ t: 'get' })).html || S.html;
       const out = await AI.design([{ role: 'system', content: 'You are the senior designer of a world-class studio, designing for The PriestNation church media team. You answer with finished HTML and CSS only.' },
-        { role: 'user', content: brief() + '\n\nThis is the current design:\n' + cur + '\n\nChange it as asked, keeping everything else the same: "' + t + '"\nReply with the full updated HTML only.' }]);
+        { role: 'user', content: brief() + '\n\nThis is the current design:\n' + cur + '\n\nChange it as asked, keeping everything else the same: "' + t + '"\nReply with the full updated HTML only.' }], { kind: 'fast' });
       keepVersion(); S.html = clean(out); show(); S.chat.push({ r: 'a', t: 'Done. Say what else to change.' }); await save(true);
     } catch (e) { S.chat.push({ r: 'a', t: e.message || 'That did not work. Try saying it another way.' }); }
     S.busy = false; busy(); pane();
