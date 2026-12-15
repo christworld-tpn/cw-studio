@@ -25,6 +25,7 @@
     const j = await r.json(); const t = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
     if (!t) throw new Error('empty'); return t;
   }
+  async function viaPuterChain(messages) { const p = await puter(); let last; for (const model of (await chain('fast')).slice(1)) { try { const t = textOf(await p.ai.chat(messages, { model })); if (t) return t; } catch (e) { last = e; if (outOfAllowance(e)) break; } } throw last || new Error('busy'); }
   async function viaPuter(messages) {
     const p = await puter(); const r = await p.ai.chat(messages.map(m => ({ role: m.role, content: m.content })));
     const t = typeof r === 'string' ? r : (r && r.message && (typeof r.message.content === 'string' ? r.message.content : (r.message.content || []).map(c => c.text || '').join(''))) || String(r || '');
@@ -41,7 +42,7 @@
     if (S.demo && g.DEMO_AI) return g.DEMO_AI(prompt, o);
     const messages = [{ role: 'system', content: SYS + (o.json ? ' Answer with one JSON object only, no other words.' : '') + (o.system ? ' ' + o.system : '') }].concat(o.history || []).concat([{ role: 'user', content: prompt }]);
     let last;
-    for (const fn of [viaPoll, viaPoll, viaPuter]) {
+    for (const fn of [viaPoll, viaPoll, viaPuterChain]) {
       try { const t = await fn(messages, o.json); return o.json ? parseJSON(t) : t.trim(); } catch (e) { last = e; await sleep(1200); }
     }
     throw new Error('The assistant is busy right now. Try again in a minute.');
@@ -59,29 +60,47 @@
     throw new Error('Pictures are busy right now. Try again in a minute.');
   }
   // the designer: the strongest writing model available through Puter (free account, one sign-in)
-  // newest Opus for whole new designs, newest Sonnet for small changes (faster and uses less of the free allowance)
+  // many AIs, tried in turn, so the work never stops. Best for design first; each family uses its newest model.
   let listP = null;
-  async function pickModel(kind) {
-    if (!listP) listP = (async () => { try { const p = await puter(); return (await p.ai.listModels()).map(m => String(m.id || '')).filter(id => /^claude-(opus|sonnet)-\d/.test(id)); } catch (e) { listP = null; return []; } })();
-    const ids = await listP, fam = kind === 'fast' ? 'sonnet' : 'opus';
-    const ver = id => { const m = id.match(/-(\d+)(?:-(\d{1,2}))?(?:-|$)/); return m ? +m[1] + (m[2] ? +m[2] / 10 : 0) : 0; };
-    const newest = f => ids.filter(id => id.includes(f)).sort((a, b) => ver(b) - ver(a))[0];
-    // if a family is retired, use the other one; if the list can't be read, ask for any Claude
-    return newest(fam) || newest(fam === 'opus' ? 'sonnet' : 'opus') || 'claude-sonnet-5-5';
+  function models() {
+    if (!listP) listP = (async () => { try { const p = await puter(); return (await p.ai.listModels()).map(m => String(m.id || '')).filter(id => id && !id.includes(':')); } catch (e) { listP = null; return []; } })();
+    return listP;
   }
+  const ver = id => { const m = id.match(/\d+(?:[.-]\d{1,2}(?!\d))?/); return m ? parseFloat(m[0].replace('-', '.')) : 0; };
+  const FAMILIES = [
+    ['opus', /^claude-opus-\d/],
+    ['sonnet', /^claude-sonnet-\d/],
+    ['gpt', /^gpt-\d/, /mini|nano|codex|-pro|audio|realtime|search/],
+    ['gemini', /^gemini-\d/, /lite|robotics|customtools|image|tts|embed/],
+    ['grok', /^grok-\d/, /multi-agent|non-reasoning|mini|image/],
+    ['deepseek', /^deepseek-v\d/, /economy/],
+    ['qwen', /^qwen\d?[.\d]*-max/, /mt-|vl-|omni|character/],
+    ['kimi', /^kimi-k\d/, /code/],
+    ['glm', /^glm-\d/, /flash|air|legal/],
+    ['mistral', /^mistral-large/]
+  ];
+  async function chain(kind) {
+    const ids = await models(), out = [];
+    for (const [fam, ok, bad] of FAMILIES) {
+      const c = ids.filter(id => ok.test(id) && !(bad && bad.test(id))).sort((x, y) => ver(y) - ver(x));
+      if (c[0]) out.push(c[0]);
+    }
+    if (kind === 'fast' && out[1] && /sonnet/.test(out[1]) && /opus/.test(out[0])) out.unshift(out.splice(1, 1)[0]); // small changes: Sonnet first
+    return out.length ? out : ['claude-sonnet-5-5', 'gpt-5.5-2026-04-23', 'gemini-2.5-pro'];
+  }
+  const textOf = r => typeof r === 'string' ? r : (r && r.message && (typeof r.message.content === 'string' ? r.message.content : (r.message.content || []).map(c => c.text || '').join(''))) || (r && r.text) || '';
+  const outOfAllowance = e => /fund|credit|quota|allowance|usage|limit|payment|balance/i.test(String((e && (e.message || e.code || e.error && e.error.message)) || e));
   async function design(messages, o = {}) {
     if (S.demo && g.DEMO_DESIGN) return g.DEMO_DESIGN(messages, o);
-    try {
-      const p = await puter(), model = await pickModel(o.kind);
-      const r = await p.ai.chat(messages, { model, max_tokens: o.max || 16000 });
-      const t = typeof r === 'string' ? r : (r && r.message && (typeof r.message.content === 'string' ? r.message.content : (r.message.content || []).map(c => c.text || '').join(''))) || String(r || '');
-      if (t && t.length > 200) return t;
-      throw new Error('empty');
-    } catch (e) {
-      if (e && /cancel|closed|denied/i.test(String(e.message || e))) throw new Error('Sign-in was closed. Tap Design again to sign in.');
-      // fall back to the free writer so the team is never stuck
-      try { return await viaPoll(messages, false); } catch (e2) { throw new Error('The designer is busy right now. Try again in a minute.'); }
+    let p = null; try { p = await puter(); } catch (e) {}
+    if (p) for (const model of await chain(o.kind)) {
+      try { const t = textOf(await p.ai.chat(messages, { model, max_tokens: o.max || 16000 })); if (t && t.length > 200) return t; }
+      catch (e) {
+        if (/cancel|closed|denied/i.test(String((e && e.message) || e))) throw new Error('Sign-in was closed. Tap Design again to sign in.');
+        if (outOfAllowance(e)) break; // the shared free use is spent: go to the free helper
+      }
     }
+    try { return await viaPoll(messages, false); } catch (e2) { throw new Error('All the designers are busy right now. Try again in a minute.'); }
   }
   g.AI = { S, ask, picture, design, puter };
 })(window);
