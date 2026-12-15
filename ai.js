@@ -4,6 +4,10 @@
 (function (g) {
   'use strict';
   const S = { key: '', demo: false };
+  // which helper answered last: shown in the app as a level, and by name in Brand kit
+  const LAST = { level: '', name: '', at: 0 };
+  function used(level, name) { LAST.level = level; LAST.name = name; LAST.at = Date.now(); try { localStorage.setItem('tpnms-last', JSON.stringify(LAST)); } catch (e) {} }
+  try { Object.assign(LAST, JSON.parse(localStorage.getItem('tpnms-last') || '{}')); } catch (e) {}
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   let puterP = null;
   function puter() {
@@ -23,9 +27,9 @@
     const r = await fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) });
     if (!r.ok) throw new Error('busy ' + r.status);
     const j = await r.json(); const t = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-    if (!t) throw new Error('empty'); return t;
+    if (!t) throw new Error('empty'); used('Free helper', 'Pollinations'); return t;
   }
-  async function viaPuterChain(messages) { const p = await puter(); let last; for (const model of (await chain('fast')).slice(1)) { try { const t = textOf(await p.ai.chat(messages, { model })); if (t) return t; } catch (e) { last = e; if (outOfAllowance(e)) break; } } throw last || new Error('busy'); }
+  async function viaPuterChain(messages) { const p = await puter(); let last; for (const model of (await chain('fast')).slice(1)) { try { const t = textOf(await p.ai.chat(messages, { model })); if (t) { used(/claude/.test(model) ? 'Top designer' : 'Backup designer', model); return t; } } catch (e) { last = e; if (outOfAllowance(e)) break; } } throw last || new Error('busy'); }
   async function viaPuter(messages) {
     const p = await puter(); const r = await p.ai.chat(messages.map(m => ({ role: m.role, content: m.content })));
     const t = typeof r === 'string' ? r : (r && r.message && (typeof r.message.content === 'string' ? r.message.content : (r.message.content || []).map(c => c.text || '').join(''))) || String(r || '');
@@ -42,7 +46,8 @@
     if (S.demo && g.DEMO_AI) return g.DEMO_AI(prompt, o);
     const messages = [{ role: 'system', content: SYS + (o.json ? ' Answer with one JSON object only, no other words.' : '') + (o.system ? ' ' + o.system : '') }].concat(o.history || []).concat([{ role: 'user', content: prompt }]);
     let last;
-    for (const fn of [viaPoll, viaPoll, viaPuterChain]) {
+    const tries = [viaPoll, viaPoll, viaPuterChain]; if (localOn()) tries.push(m => viaLocal(m, 3000));
+    for (const fn of tries) {
       try { const t = await fn(messages, o.json); return o.json ? parseJSON(t) : t.trim(); } catch (e) { last = e; await sleep(1200); }
     }
     throw new Error('The assistant is busy right now. Try again in a minute.');
@@ -94,13 +99,42 @@
     if (S.demo && g.DEMO_DESIGN) return g.DEMO_DESIGN(messages, o);
     let p = null; try { p = await puter(); } catch (e) {}
     if (p) for (const model of await chain(o.kind)) {
-      try { const t = textOf(await p.ai.chat(messages, { model, max_tokens: o.max || 16000 })); if (t && t.length > 200) return t; }
+      try { const t = textOf(await p.ai.chat(messages, { model, max_tokens: o.max || 16000 })); if (t && t.length > 200) { used(/claude/.test(model) ? 'Top designer' : 'Backup designer', model); return t; } }
       catch (e) {
         if (/cancel|closed|denied/i.test(String((e && e.message) || e))) throw new Error('Sign-in was closed. Tap Design again to sign in.');
         if (outOfAllowance(e)) break; // the shared free use is spent: go to the free helper
       }
     }
-    try { return await viaPoll(messages, false); } catch (e2) { throw new Error('All the designers are busy right now. Try again in a minute.'); }
+    try { return await viaPoll(messages, false); } catch (e2) {}
+    if (localOn()) { try { return await viaLocal(messages, o.max || 6000); } catch (e3) {} }
+    throw new Error('All the designers are busy right now. Try again in a minute.');
   }
-  g.AI = { S, ask, picture, design, puter };
+  // the offline helper: a smaller AI that runs on this device (WebLLM). Downloaded once, then works with no internet and no limits.
+  const L = { engine: null, loading: null, model: '' };
+  const localOn = () => { try { return localStorage.getItem('tpnms-local') === '1'; } catch (e) { return false; } };
+  const localModel = () => matchMedia('(pointer:coarse)').matches ? 'Qwen3.5-2B-q4f16_1-MLC' : 'Qwen3.5-4B-q4f16_1-MLC';
+  async function localLoad(onProgress) {
+    if (L.engine) return L.engine;
+    if (!navigator.gpu) throw new Error('This device cannot run the offline helper.');
+    if (!L.loading) L.loading = (async () => {
+      const w = await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm');
+      L.model = localModel();
+      L.engine = await w.CreateMLCEngine(L.model, { initProgressCallback: r => onProgress && onProgress(r.progress || 0, r.text || '') });
+      return L.engine;
+    })().catch(e => { L.loading = null; throw e; });
+    return L.loading;
+  }
+  async function viaLocal(messages, max) {
+    const e = await localLoad();
+    const r = await e.chat.completions.create({ messages: messages.map(m => ({ role: m.role, content: m.content })), max_tokens: max || 3000, temperature: 0.7, extra_body: { enable_thinking: false } });
+    const t = String((r.choices[0].message || {}).content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+    if (!t) throw new Error('empty'); used('Offline helper', L.model); return t;
+  }
+  async function localSetup(onProgress) { try { localStorage.setItem('tpnms-local', '1'); } catch (e) {} return localLoad(onProgress); }
+  async function localRemove() {
+    try { localStorage.removeItem('tpnms-local'); } catch (e) {}
+    try { if (L.engine) await L.engine.unload(); } catch (e) {} L.engine = null; L.loading = null;
+    try { for (const k of await caches.keys()) if (/webllm|mlc|tvmjs/i.test(k)) await caches.delete(k); } catch (e) {}
+  }
+  g.AI = { S, ask, picture, design, puter, LAST, local: { on: localOn, setup: localSetup, remove: localRemove, supported: () => !!navigator.gpu, model: localModel } };
 })(window);

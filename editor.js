@@ -36,8 +36,8 @@
     $('#eTitle').onchange = () => { E.p.title = $('#eTitle').value.trim() || 'Untitled'; saveNow(); };
     const W = dims();
     E.dw = W.w; E.z = 1;
-    E.cv = new (F().Canvas)('ecv', { width: W.w, height: W.h, preserveObjectStacking: true, backgroundColor: '#111', selectionColor: 'rgba(10,132,255,.12)', selectionBorderColor: '#0a84ff' });
-    F().FabricObject.ownDefaults.borderColor = '#0a84ff'; F().FabricObject.ownDefaults.cornerColor = '#ffffff'; F().FabricObject.ownDefaults.cornerStrokeColor = '#0a84ff'; F().FabricObject.ownDefaults.transparentCorners = false; F().FabricObject.ownDefaults.cornerSize = 14; F().FabricObject.ownDefaults.borderScaleFactor = 2;
+    E.cv = new (F().Canvas)('ecv', { width: W.w, height: W.h, preserveObjectStacking: true, backgroundColor: '#111', selectionColor: 'rgba(224,154,107,.14)', selectionBorderColor: '#e09a6b' });
+    F().FabricObject.ownDefaults.borderColor = '#e09a6b'; F().FabricObject.ownDefaults.cornerColor = '#ffffff'; F().FabricObject.ownDefaults.cornerStrokeColor = '#c0703f'; F().FabricObject.ownDefaults.transparentCorners = false; F().FabricObject.ownDefaults.cornerSize = 14; F().FabricObject.ownDefaults.borderScaleFactor = 2;
     ['object:modified', 'object:added', 'object:removed', 'text:changed'].forEach(ev => E.cv.on(ev, e => changed(e)));
     E.cv.on('selection:created', sel); E.cv.on('selection:updated', sel); E.cv.on('selection:cleared', sel);
     addEventListener('keydown', keys); E.ro = new ResizeObserver(() => fit()); E.ro.observe($('#stage'));
@@ -165,7 +165,7 @@
     E.loading = true; await layout(k); E.loading = false; E.dirty = true; saveNow(); drawStrip();
   }
   function sizeSheet() {
-    sheet('<h3>Size</h3><p class="muted small" style="margin:2px 0 12px">The flyer is laid out again for the new size. Your words stay.</p>' + Object.entries(T.SIZES).map(([k, v]) => '<button class="solid" data-s="' + k + '" style="display:flex;width:100%;padding:14px;margin-bottom:8px;border-radius:16px;align-items:center;gap:12px;' + (k === E.p.size ? 'outline:2px solid #0a84ff' : '') + '">' + icon('ratio') + '<b style="font-weight:600">' + esc(v.label) + '</b><span class="sp"></span><span class="muted small">' + v.w + ' × ' + v.h + '</span></button>').join(''),
+    sheet('<h3>Size</h3><p class="muted small" style="margin:2px 0 12px">The flyer is laid out again for the new size. Your words stay.</p>' + Object.entries(T.SIZES).map(([k, v]) => '<button class="solid" data-s="' + k + '" style="display:flex;width:100%;padding:14px;margin-bottom:8px;border-radius:16px;align-items:center;gap:12px;' + (k === E.p.size ? 'outline:2px solid #e09a6b' : '') + '">' + icon('ratio') + '<b style="font-weight:600">' + esc(v.label) + '</b><span class="sp"></span><span class="muted small">' + v.w + ' × ' + v.h + '</span></button>').join(''),
       (s, cl) => $$('[data-s]', s).forEach(b => b.onclick = () => { cl(); setSize(b.dataset.s); }));
   }
 

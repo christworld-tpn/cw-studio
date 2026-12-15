@@ -16,7 +16,7 @@
   function srcdoc(html) {
     const [W, H] = sz(), lib = new URL('lib/modern-screenshot.js', location.href).href;
     return '<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="' + FONT_CSS + '">' +
-      '<style id="__s">:root{color-scheme:dark}html,body{margin:0;background:transparent;overflow:hidden}#d{transform-origin:0 0}[contenteditable]:focus{outline:3px solid #0a84ff;outline-offset:4px}</style>' +
+      '<style id="__s">:root{color-scheme:dark}html,body{margin:0;background:transparent;overflow:hidden}#d{transform-origin:0 0}[contenteditable]:focus{outline:3px solid #e09a6b;outline-offset:4px}</style>' +
       '<script src="' + lib + '"><\/script></head><body>' + html + '<script>(function(){var W=' + W + ',H=' + H + ';' +
       'function d(){return document.getElementById("d")}' +
       'function fit(){var e=d();if(!e)return;var z=Math.min(innerWidth/W,innerHeight/H);e.style.transform="scale("+z+")";e.style.marginLeft=Math.max(0,(innerWidth-W*z)/2)+"px"}' +
@@ -104,7 +104,7 @@
       '<label class="lb" for="dsB" style="margin-top:4px">What should it say and feel like?</label><textarea class="in" id="dsB" rows="4" placeholder="Countdown for Sacred Service this Saturday, 9am. 4 days to go. Use the photo of Sir Theophilus Newman. Dark and elegant.">' + esc(S.p.brief || '') + '</textarea>' +
       '<div class="row scroll" style="margin-top:8px">' + IDEAS.map(([k, n]) => '<button class="chip" data-idea="' + k + '">' + n + '</button>').join('') + '</div>' +
       '<div class="row" style="margin-top:12px"><button class="btn ' + (has ? 'w' : '') + '" id="dsGo" style="flex:1">' + icon('wand-sparkles') + (has ? 'New design' : 'Design it') + '</button></div>' +
-      (has ? '<div style="height:1px;background:#ffffff1a;margin:16px 0"></div><b style="font-weight:600">Change it</b><div class="msgs" id="dsM" style="margin-top:8px">' + (S.chat.length ? S.chat.map(m => '<div class="m ' + m.r + '">' + esc(m.t) + '</div>').join('') : '<div class="m a">Say what to change: bigger title, gold instead of blue, move him to the left, add "Holy Communion Service".</div>') + '</div>' +
+      (has ? '<div style="height:1px;background:#ffffff1a;margin:16px 0"></div><div class="row"><b style="font-weight:600">Change it</b><span class="sp"></span>' + (AI.LAST.level ? '<span class="small muted">Made by: ' + esc(AI.LAST.level) + '</span>' : '') + '</div><div class="msgs" id="dsM" style="margin-top:8px">' + (S.chat.length ? S.chat.map(m => '<div class="m ' + m.r + '">' + esc(m.t) + '</div>').join('') : '<div class="m a">Say what to change: bigger title, gold instead of blue, move him to the left, add "Holy Communion Service".</div>') + '</div>' +
         '<div class="inp"><textarea id="dsI" rows="1" placeholder="Make the title bigger…" aria-label="What to change"></textarea><button class="go" id="dsSend" aria-label="Send">' + icon('arrow-up') + '</button></div>' +
         '<div class="row" style="margin-top:10px"><button class="btn sm w" id="dsEd">' + icon('type') + (S.editing ? 'Done typing' : 'Type on the design') + '</button></div>' : '');
     $('#dsAdd').onclick = async () => { const fs = await new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.onchange = () => res([...i.files]); i.click(); }); if (fs.length) addPhotos(fs); };
@@ -170,7 +170,7 @@
     } catch (e) { if (sv) sv.textContent = 'Not saved'; toast(e.message || 'Could not save. Check the internet.'); }
   }
   function sizeSheet() {
-    sheet('<h3>Size</h3><p class="muted small" style="margin:2px 0 12px">The design is made again for the new size, with the same words and photos.</p>' + Object.entries(SIZES).map(([k, v]) => '<button class="solid" data-s="' + k + '" style="display:flex;width:100%;padding:14px;margin-bottom:8px;border-radius:16px;align-items:center;gap:12px;' + (k === S.p.size ? 'outline:2px solid #0a84ff' : '') + '">' + icon('ratio') + '<b style="font-weight:600">' + v[2] + '</b><span class="sp"></span><span class="muted small">' + v[0] + ' × ' + v[1] + '</span></button>').join(''),
+    sheet('<h3>Size</h3><p class="muted small" style="margin:2px 0 12px">The design is made again for the new size, with the same words and photos.</p>' + Object.entries(SIZES).map(([k, v]) => '<button class="solid" data-s="' + k + '" style="display:flex;width:100%;padding:14px;margin-bottom:8px;border-radius:16px;align-items:center;gap:12px;' + (k === S.p.size ? 'outline:2px solid #e09a6b' : '') + '">' + icon('ratio') + '<b style="font-weight:600">' + v[2] + '</b><span class="sp"></span><span class="muted small">' + v[0] + ' × ' + v[1] + '</span></button>').join(''),
       (s, cl) => $$('[data-s]', s).forEach(b => b.onclick = async () => {
         cl(); const old = S.html; S.p.size = b.dataset.s; $('#dsSzL').textContent = sz()[2];
         if (!old) return show();

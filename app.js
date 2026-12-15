@@ -64,7 +64,7 @@
     const r = route();
     $('#tab').innerHTML = NAV.map(([id, ic, n]) => '<a href="#' + id + '" class="' + (r === id || (id === 'projects' && ['flyers', 'pictures', 'carousels', 'videos'].includes(r)) ? 'on' : '') + '">' + icon(ic) + n + '</a>').join('');
     const next = A.plan.filter(x => !x.done && x.date >= ymd(new Date())).sort((a, b) => a.date < b.date ? -1 : 1)[0];
-    $('#side').innerHTML = '<div class="br"><img src="logo.png" alt=""><b>TPN Media Studio</b></div>' + SIDE.map(([id, ic, n]) => '<a href="#' + id + '" class="' + (r === id ? 'on' : '') + '">' + icon(ic) + n + '</a>').join('') +
+    $('#side').innerHTML = '<div class="br"><img src="app-icon.png" alt="" style="border-radius:8px"><b>TPN Media Studio</b></div>' + SIDE.map(([id, ic, n]) => '<a href="#' + id + '" class="' + (r === id ? 'on' : '') + '">' + icon(ic) + n + '</a>').join('') +
       '<div class="wk solid"><b style="font-weight:600">This week</b><div class="muted small" style="margin-top:4px">' + (next ? esc(next.title) + ', ' + new Date(next.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' }) : 'Nothing planned yet. Open Plan for ideas.') + '</div></div>';
   }
   function render() {
@@ -82,10 +82,10 @@
     $('#tab').style.display = 'none'; $('#side').innerHTML = '';
     const v = $('#view');
     if (D.user && !D.staff) {
-      v.innerHTML = '<div class="signin glass"><img src="logo.png" alt="" style="width:46px"><h1 style="font-size:26px;margin:12px 0 6px">Media team only</h1><p class="muted">You are signed in as ' + esc(D.user.email) + ', but this account is not on the media team yet. Ask the church to add you in CW Host, under Studio, then Staff. Use the same email.</p><button class="btn w" id="so" style="margin-top:12px">Sign out</button></div>';
+      v.innerHTML = '<div class="signin glass"><img src="app-icon.png" alt="" style="width:52px;border-radius:12px"><h1 style="font-size:26px;margin:12px 0 6px">No access yet</h1><p class="muted">This account cannot open the studio. Ask your media team leader.</p><button class="btn w" id="so" style="margin-top:12px">Sign out</button></div>';
       $('#so').onclick = () => D.signOut(); return;
     }
-    v.innerHTML = '<form class="signin glass" id="sf"><img src="logo.png" alt="" style="width:46px"><h1 style="font-size:28px;margin:12px 0 4px">TPN Media Studio</h1><p class="muted" style="margin:0 0 8px">Sign in with your CW Studios media team email.</p>' +
+    v.innerHTML = '<form class="signin glass" id="sf"><img src="app-icon.png" alt="" style="width:52px;border-radius:12px"><h1 style="font-size:28px;margin:12px 0 8px">TPN Media Studio</h1>' +
       '<label class="lb" for="se">Email</label><input class="in" id="se" type="email" autocomplete="username" required>' +
       '<label class="lb" for="sp">Password</label><input class="in" id="sp" type="password" autocomplete="current-password" required>' +
       '<p class="small" id="serr" style="color:#ff8a80;min-height:20px;margin:10px 0 0"></p><button class="btn" style="width:100%;margin-top:6px" id="sb">Sign in</button>' +
@@ -102,7 +102,7 @@
   let att = null; // a picture added to the ask box
   function home(v) {
     const rec = A.P.slice(0, 8);
-    v.innerHTML = '<div class="wrap"><div class="top"><img src="logo.png" alt=""><b>TPN Media Studio</b><span class="sp"></span><a class="ib glass" href="#brand" aria-label="Brand kit and settings">' + icon('settings') + '</a></div>' +
+    v.innerHTML = '<div class="wrap"><div class="top"><img src="app-icon.png" alt="" style="border-radius:8px"><b>TPN Media Studio</b><span class="sp"></span><a class="ib glass" href="#brand" aria-label="Brand kit and settings">' + icon('settings') + '</a></div>' +
       '<h1>What are we<br>making today?</h1><p class="lead">Say what the service needs. We draft it, you approve it.</p>' +
       '<div class="ask glass"><textarea id="ask" rows="2" placeholder="Flyer for Sacred Service this Saturday, 9am, with Sir Theophilus Newman…" aria-label="What do you need"></textarea>' +
       '<div id="attv"></div><div class="row"><button class="chip" id="aPic">' + icon('image') + 'Picture</button><button class="chip" id="aMic">' + icon('mic') + 'Speak</button><span class="sp"></span><button class="go" id="aGo" aria-label="Make it">' + icon('arrow-up') + '</button></div></div>' +
@@ -274,7 +274,9 @@
       '<h2>Services</h2>' + B.services.map((s, i) => '<div class="solid" style="padding:14px;margin-bottom:10px;border-radius:18px"><div class="row"><input class="in" data-sv="' + i + '" data-k="name" value="' + esc(s.name) + '" aria-label="Service name" style="font-weight:600"><button class="ib" data-svd="' + i + '" aria-label="Remove service">' + icon('trash-2') + '</button></div>' +
         '<div class="row" style="margin-top:8px"><input class="in" data-sv="' + i + '" data-k="day" value="' + esc(s.day) + '" placeholder="Day" aria-label="Day"><input class="in" data-sv="' + i + '" data-k="time" value="' + esc(s.time) + '" placeholder="Time" aria-label="Time"></div><input class="in" data-sv="' + i + '" data-k="place" value="' + esc(s.place) + '" placeholder="Place" aria-label="Place" style="margin-top:8px"></div>').join('') +
       '<button class="btn w" id="bsadd">' + icon('plus') + 'Add a service</button>' +
-      '<h2>Assistant</h2><div class="solid" style="padding:16px;border-radius:18px"><p class="muted small" style="margin:0 0 8px">Optional. A free key from the picture service removes waiting and the small mark on made pictures. Leave empty to use it without one.</p><input class="in" id="bkey" type="password" value="' + esc(B.aiKey || '') + '" placeholder="Free key (optional)" autocomplete="off"></div>' +
+      '<h2>Assistant</h2><div class="solid" style="padding:16px;border-radius:18px"><b style="font-weight:600">Last helper used</b><div class="muted small" style="margin:4px 0 14px">' + (AI.LAST.at ? esc(AI.LAST.level) + ': ' + esc(AI.LAST.name) + ', ' + when(AI.LAST.at) : 'Nothing made yet on this device.') + '</div>' +
+      '<b style="font-weight:600">Offline helper (this device)</b><div class="muted small" style="margin:4px 0 10px">A smaller AI kept on this device. It takes over only when every online helper is unavailable, and works with no internet and no limits. One download of about ' + (matchMedia('(pointer:coarse)').matches ? '1.5' : '2.5') + ' GB.</div><div id="bloc"></div>' +
+      '<div style="height:1px;background:#ffffff1a;margin:14px 0"></div><p class="muted small" style="margin:0 0 8px">Picture key (optional). A free key from the picture service removes waiting and the small mark on made pictures.</p><input class="in" id="bkey" type="password" value="' + esc(B.aiKey || '') + '" placeholder="Free key (optional)" autocomplete="off"></div>' +
       '<h2>Apps</h2><div class="solid" style="padding:16px;border-radius:18px"><div class="row"><span class="sp"><b style="font-weight:600">Windows app</b><br><span class="muted small">For the computer. It opens straight into the studio and updates by itself.</span></span><a class="btn sm" href="TPN-Media-Studio-Setup.exe" download>' + icon('download') + 'Download</a></div>' +
       '<div class="muted small" style="margin-top:12px">On a phone: open this page in Chrome or Safari, then choose Add to Home screen. Everything you make shows on every device.</div></div>' +
       '<h2>Account</h2><div class="solid row" style="padding:14px 16px;border-radius:18px"><span class="sp muted">' + esc(D.user.email) + '</span><button class="btn sm w" id="bout">' + icon('log-out') + 'Sign out</button></div>' +
@@ -290,6 +292,14 @@
       sheet('<h3>Colour</h3><input type="color" id="cc" value="' + esc(cur) + '" style="width:100%;height:120px;border:0;background:none;margin-top:10px"><div class="row" style="margin-top:12px">' + (i !== 'new' ? '<button class="btn d" id="ccd">Remove</button>' : '') + '<span class="sp"></span><button class="btn" id="cco">Use</button></div>',
         (s, close) => { $('#cco', s).onclick = async () => { const b = read(); if (i === 'new') b.colors = b.colors.concat([$('#cc', s).value]); else b.colors[+i] = $('#cc', s).value; await save(b); close(); brand(v); }; const d = $('#ccd', s); if (d) d.onclick = async () => { const b = read(); b.colors.splice(+i, 1); await save(b); close(); brand(v); }; });
     });
+    const drawLoc = (msg) => {
+      const el = $('#bloc'); if (!el) return;
+      if (!AI.local.supported()) { el.innerHTML = '<span class="muted small">This device cannot run the offline helper. A computer with Chrome or the Windows app can.</span>'; return; }
+      el.innerHTML = msg ? '<div class="row"><span class="busy"></span><span class="small">' + esc(msg) + '</span></div>' : AI.local.on() ? '<div class="row"><span class="small" style="color:#9be3b0">' + icon('check') + ' Ready on this device</span><span class="sp"></span><button class="btn sm d" id="blocx">Remove</button></div>' : '<button class="btn sm" id="blocgo">' + icon('download') + 'Download offline helper</button>';
+      const go = $('#blocgo'); if (go) go.onclick = async () => { drawLoc('Starting…'); try { await AI.local.setup((p, t) => drawLoc('Downloading ' + Math.round(p * 100) + '%')); toast('Offline helper is ready'); } catch (e) { toast(e.message || 'Could not download it.'); try { localStorage.removeItem('tpnms-local'); } catch (x) {} } drawLoc(); };
+      const x = $('#blocx'); if (x) x.onclick = () => confirmBox('Remove the offline helper from this device?', 'Remove', async () => { await AI.local.remove(); drawLoc(); });
+    };
+    drawLoc();
     $('#bout').onclick = () => confirmBox('Sign out of TPN Media Studio on this device?', 'Sign out', () => D.signOut());
   }
 
