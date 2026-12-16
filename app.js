@@ -301,15 +301,16 @@
     const study = async b => {
       const el = $('#bexs'), all = b.examples || [], notes = {};
       (b.exampleNotes || []).forEach(x => { if (x && all.includes(x.u)) notes[x.u] = x.n; });
-      const todo = all.filter(u => !notes[u]);
-      for (let i = 0; i < todo.length; i += 3) {
-        const grp = todo.slice(i, i + 3);
-        if (el) el.textContent = 'The designer is studying them… ' + Math.min(i + grp.length, todo.length) + ' of ' + todo.length;
+      const todo = all.filter(u => !notes[u]); let fails = 0;
+      for (let i = 0; i < todo.length; i += 2) {
+        const grp = todo.slice(i, i + 2);
+        { const e2 = $('#bexs'); if (e2) e2.textContent = 'The designer is studying them… ' + Math.min(i + grp.length, todo.length) + ' of ' + todo.length; }
         try {
-          const t = String(await Promise.race([new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), 120000)), AI.vision('These are ' + grp.length + ' past designs or photos of a church media team, in order. For each one write exactly one line, starting with its number, then its kind in capitals (COUNTDOWN, SERVICE POSTER, QUOTE, ANNOUNCEMENT, THANKSGIVING, EVENT, PHOTO, OTHER), then a precise description another designer can learn from: layout, type (kinds of fonts, sizes, case, spacing), colours and light, how photos and cut-out people are used, depth and finishing, how details are placed. For a plain PHOTO, describe the people, setting and light instead. Under 70 words per line. No praise.', grp)]));
+          const t = String(await Promise.race([new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), 280000)), AI.vision('These are ' + grp.length + ' past designs or photos of a church media team, in order. For each one write exactly one line, starting with its number, then its kind in capitals (COUNTDOWN, SERVICE POSTER, QUOTE, ANNOUNCEMENT, THANKSGIVING, EVENT, PHOTO, OTHER), then a precise description another designer can learn from: layout, type (kinds of fonts, sizes, case, spacing), colours and light, how photos and cut-out people are used, depth and finishing, how details are placed. For a plain PHOTO, describe the people, setting and light instead. Under 70 words per line. No praise.', grp)]));
           const lines = t.split(/\n+/).map(x => x.trim()).filter(x => /^\W*\d/.test(x));
           grp.forEach((u, k) => { const ln = lines.find(x => new RegExp('^\\W*' + (k + 1) + '\\b').test(x)) || lines[k]; if (ln) notes[u] = ln.replace(/^\W*\d+\W*/, '').slice(0, 600); });
-        } catch (e) { break; }
+        } catch (e) { if (++fails > 1) break; }
+        b.exampleNotes = all.filter(u => notes[u]).map(u => ({ u, n: notes[u] })); b.examplesNote = all.filter(u => notes[u]).map(u => '- ' + notes[u]).join('\n').slice(0, 6000); try { await save(b); } catch (e) {}
       }
       b.exampleNotes = all.filter(u => notes[u]).map(u => ({ u, n: notes[u] }));
       b.examplesNote = all.filter(u => notes[u]).map(u => '- ' + notes[u]).join('\n').slice(0, 6000);
