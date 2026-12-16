@@ -29,7 +29,7 @@
     const j = await r.json(); const t = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
     if (!t) throw new Error('empty'); used('Free helper', 'Pollinations'); return t;
   }
-  async function viaPuterChain(messages) { const p = await puter(); let last; for (const model of (await chain('fast')).slice(1)) { try { const t = textOf(await p.ai.chat(messages, { model })); if (t) { used(/claude/.test(model) ? 'Top designer' : 'Backup designer', model); return t; } } catch (e) { last = e; if (outOfAllowance(e)) break; } } throw last || new Error('busy'); }
+  async function viaPuterChain(messages) { const p = await puter(); const can = await affordable(); let last; for (const model of (await chain('fast')).slice(1)) { if (!can(model)) continue; try { const t = textOf(await p.ai.chat(messages, { model })); if (t) { used(/claude/.test(model) ? 'Top designer' : 'Backup designer', model); return t; } } catch (e) { last = e; if (outOfAllowance(e)) break; } } throw last || new Error('busy'); }
   async function viaPuter(messages) {
     const p = await puter(); const r = await p.ai.chat(messages.map(m => ({ role: m.role, content: m.content })));
     const t = typeof r === 'string' ? r : (r && r.message && (typeof r.message.content === 'string' ? r.message.content : (r.message.content || []).map(c => c.text || '').join(''))) || String(r || '');
@@ -93,13 +93,27 @@
     if (kind === 'fast' && out[1] && /sonnet/.test(out[1]) && /opus/.test(out[0])) out.unshift(out.splice(1, 1)[0]); // small changes: Sonnet first
     return out.length ? out : ['claude-sonnet-5-5', 'gpt-5.5-2026-04-23', 'gemini-2.5-pro'];
   }
+  // how much of this month's free top-designer allowance is left on the signed-in account (Puter counts in microcents: $1 = 100,000,000)
+  const BUD = { at: 0, left: null, all: null };
+  async function budget(force) {
+    if (S.demo) return BUD;
+    if (!force && Date.now() - BUD.at < 60000) return BUD;
+    try { const p = await puter(); if (p.auth && p.auth.isSignedIn && !p.auth.isSignedIn()) return BUD; const u = await p.auth.getMonthlyUsage(); const a = u && u.allowanceInfo; if (a && typeof a.remaining === 'number') Object.assign(BUD, { at: Date.now(), left: a.remaining, all: a.monthUsageAllowance || null }); } catch (e) {}
+    return BUD;
+  }
+  // a model is only tried when there is clearly enough allowance left for one full design, so the upgrade box never appears
+  const NEED = m => /opus/.test(m) ? 50e6 : /claude|gpt-\d|gemini/.test(m) ? 25e6 : 8e6;
+  async function affordable() { const b = await budget(); return m => b.left == null || b.left >= NEED(m); }
+  const levelOf = m => /claude/.test(m) ? 'Top designer' : 'Backup designer';
   const textOf = r => typeof r === 'string' ? r : (r && r.message && (typeof r.message.content === 'string' ? r.message.content : (r.message.content || []).map(c => c.text || '').join(''))) || (r && r.text) || '';
   const outOfAllowance = e => /fund|credit|quota|allowance|usage|limit|payment|balance/i.test(String((e && (e.message || e.code || e.error && e.error.message)) || e));
   async function design(messages, o = {}) {
     if (S.demo && g.DEMO_DESIGN) return g.DEMO_DESIGN(messages, o);
     let p = null; try { p = await puter(); } catch (e) {}
+    const can = p ? await affordable() : null;
     if (p) for (const model of await chain(o.kind)) {
-      try { const t = textOf(await p.ai.chat(messages, { model, max_tokens: o.max || 16000 })); if (t && t.length > 200) { used(/claude/.test(model) ? 'Top designer' : 'Backup designer', model); return t; } }
+      if (!can(model)) continue;
+      try { const t = textOf(await p.ai.chat(messages, { model, max_tokens: o.max || 16000 })); BUD.at = 0; if (t && t.length > 200) { used(levelOf(model), model); return t; } }
       catch (e) {
         if (/cancel|closed|denied/i.test(String((e && e.message) || e))) throw new Error('Sign-in was closed. Tap Design again to sign in.');
         if (outOfAllowance(e)) break; // the shared free use is spent: go to the free helper
@@ -108,6 +122,21 @@
     try { return await viaPoll(messages, false); } catch (e2) {}
     if (localOn()) { try { return await viaLocal(messages, o.max || 6000); } catch (e3) {} }
     throw new Error('All the designers are busy right now. Try again in a minute.');
+  }
+  // looking at pictures: checks a finished design, or studies the church's example flyers. urls must be web addresses.
+  async function vision(prompt, urls, o = {}) {
+    if (S.demo) return g.DEMO_VISION ? g.DEMO_VISION(prompt, urls, o) : 'OK';
+    let p = null; try { p = await puter(); } catch (e) {}
+    if (p) {
+      const can = await affordable();
+      for (const model of (await chain('fast')).filter(m => /claude|gpt-\d|gemini/.test(m))) {
+        if (!can(model)) continue;
+        try { const t = textOf(await p.ai.chat(prompt, urls, false, { model, max_tokens: o.max || 16000 })); BUD.at = 0; if (t) { used(levelOf(model), model); return t; } }
+        catch (e) { if (/cancel|closed|denied/i.test(String((e && e.message) || e))) break; if (outOfAllowance(e)) break; }
+      }
+    }
+    try { return await viaPoll([{ role: 'user', content: [{ type: 'text', text: prompt }].concat(urls.map(u => ({ type: 'image_url', image_url: { url: u } }))) }], false); } catch (e) {}
+    throw new Error('busy');
   }
   // the offline helper: a smaller AI that runs on this device (WebLLM). Downloaded once, then works with no internet and no limits.
   const L = { engine: null, loading: null, model: '' };
@@ -136,5 +165,5 @@
     try { if (L.engine) await L.engine.unload(); } catch (e) {} L.engine = null; L.loading = null;
     try { for (const k of await caches.keys()) if (/webllm|mlc|tvmjs/i.test(k)) await caches.delete(k); } catch (e) {}
   }
-  g.AI = { S, ask, picture, design, puter, LAST, local: { on: localOn, setup: localSetup, remove: localRemove, supported: () => !!navigator.gpu, model: localModel } };
+  g.AI = { S, ask, picture, design, vision, budget, puter, LAST, local: { on: localOn, setup: localSetup, remove: localRemove, supported: () => !!navigator.gpu, model: localModel } };
 })(window);
