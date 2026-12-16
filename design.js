@@ -116,7 +116,51 @@
     '10. Smallest text is 24px or more so it reads on a phone. No words overlap other words. Nothing is cut off.\n' +
     '11. Make it unmistakably for The PriestNation: logo and "TPN" or "The PriestNation" small and neat, never the hero.\n' +
     '12. Be original: do not repeat the same centred-everything layout. Try asymmetry, big type crops, numbers, framing, layering, when it serves the message.';
-  function brief() {
+
+  // the online design skills (Anthropic's canvas-design and frontend-design, from GitHub), read fresh once a week and kept on the device
+  const SKILL_URLS = ['https://raw.githubusercontent.com/anthropics/skills/main/skills/canvas-design/SKILL.md', 'https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md'];
+  let skillP = null;
+  function skills() {
+    if (skillP) return skillP;
+    skillP = (async () => {
+      try { const c = JSON.parse(localStorage.getItem('tpnms-skills') || 'null'); if (c && Date.now() - c.at < 7 * 864e5 && c.t) return c.t; } catch (e) {}
+      try {
+        const parts = await Promise.all(SKILL_URLS.map(u => fetch(u).then(r => r.ok ? r.text() : '')));
+        const t = parts.map(x => x.replace(/^---[\s\S]*?---/, '')
+          .split('\n').filter(l => !/\.(md|pdf|png)\b|output only|download|license|file\b/i.test(l)).join('\n')
+          .replace(/\n{3,}/g, '\n\n').trim().slice(0, 4200)).filter(Boolean).join('\n\n---\n\n');
+        if (t) { try { localStorage.setItem('tpnms-skills', JSON.stringify({ at: Date.now(), t })); } catch (e) {} }
+        return t;
+      } catch (e) { return ''; }
+    })();
+    return skillP;
+  }
+  // creative directions: each new design starts from a different one, so the work never settles into one way
+  const DIRS = [
+    'Monumental type: one or two giant words fill the page edge to edge, cropped on purpose, the person cut out in front.',
+    'Swiss grid: strict columns, big clean sans-serif, generous white or dark space, one strong accent colour, numbers as graphics.',
+    'Cinematic: like a film poster, a dramatic lit person, deep shadows, a thin elegant title, credits-style details at the bottom.',
+    'Editorial magazine cover: masthead at the top, a large photo, refined serif headline, small cover lines.',
+    'Light and glory: rays, soft haze and glowing light from above, warm gold and cream, reverent and calm.',
+    'Layered collage: torn paper edges, overlapping photo pieces, tape and texture, handmade but tidy.',
+    'Bold colour blocks: two or three flat shapes of strong colour, big type set across the blocks, the person overlapping.',
+    'Minimal luxury: lots of space, tiny spaced capitals, one fine serif title, thin gold lines, quiet and expensive.',
+    'Big number: a date or countdown number as the hero, with a photo inside the number.',
+    'Split frame: the page divided in two, photo on one side, typography on the other, a strong line between.',
+    'Night and neon glow: dark blue night, soft glowing outlines, light trails, modern and alive.',
+    'Classic invitation: centred, ornamental frame lines, elegant script with a serif, cream and deep green or burgundy.',
+    'Diagonal energy: the layout runs on a slant, motion lines, a lively youthful feel.',
+    'Circle stage: the person inside a big circle or arch of light, type wrapped around or beneath it.',
+    'Texture and paper: warm grain, letterpress feel, earthy tones, honest and human.',
+    'Stained-glass colour: jewel tones and light coming through shapes, sacred and rich, still clean and modern.'
+  ];
+  function pickDir() {
+    let used = []; try { used = JSON.parse(localStorage.getItem('tpnms-dirs') || '[]'); } catch (e) {}
+    const free = DIRS.filter(d => !used.includes(d)); const d = (free.length ? free : DIRS)[Math.floor(Math.random() * (free.length || DIRS.length))];
+    try { localStorage.setItem('tpnms-dirs', JSON.stringify([d].concat(used).slice(0, 8))); } catch (e) {}
+    return d;
+  }
+  function brief(dir, sk) {
     const B = g.A.B, [W, H] = sz();
     const ph = (S.p.photos || []).map((p, i) => '- Photo ' + (i + 1) + ': ' + (p.note || 'photo') + ', ' + p.w + 'x' + p.h + ' pixels. Full photo: ' + p.url + (p.cut ? '\n  Person cut out (see-through PNG, background removed): ' + p.cut : '')).join('\n');
     const asks = S.p.chat.filter(m => m.r === 'u' && m.t).map(m => '- ' + m.t).join('\n');
@@ -129,7 +173,9 @@
       'The level expected, from the church\'s own past designs: (1) countdown story: dark charcoal background, logo and "TPN" top left, "SACRED SERVICE / THE GLORIOUS GATHERING" in spaced capitals top right, a thin rule, "COUNTDOWN" with a small accent bar, a giant "4" with a worship photo inside it in a cool blue tint, "DAYS" in white and "TO GO" in the accent blue, progress dots, the minister cut out at the bottom right, a pale blue band at the bottom with date, time, place, LIVE ON CW STUDIOS and @thepriestnation. ' +
       '(2) gold poster: blurred golden light background, "WORSHIP WITH US AT OUR" above, giant pale cream condensed "SACRED SERVICE" letters filling the page with the minister cut out in front of them, "WITH SIR THEOPHILUS NEWMAN" small at the side, place with a pin at the bottom left, date and time big at the bottom right, LIVE ON CW STUDIOS. ' +
       '(3) editorial recap: warm off-white, large italic Playfair headline, small teal spaced capitals, framed photos with white borders and soft shadows.' +
-      (B.examplesNote ? '\nThe team\'s own example flyers look like this, match this quality and feel: ' + B.examplesNote : '') + '\n\n' +
+      (B.examplesNote ? '\n\nWhat the designer learned from the team\'s own past flyers and photos (learn their quality, taste and the church\'s feel; NEVER copy any one of them, this design must be a new idea):\n' + B.examplesNote : '') + '\n\n' +
+      (dir ? 'CREATIVE DIRECTION for this design (a starting spark, the team\'s request always comes first): ' + dir + '\nBefore building, decide a short design philosophy for this piece in your head (its mood, form, space, colour and light), then express it with craftsmanship.\n\n' : '') +
+      (sk ? 'DESIGN SKILLS TO APPLY (from studio guides; ignore any part about files or code tools):\n' + sk + '\n\n' : '') +
       'How to answer: first one short friendly sentence for the team in plain words (no technical terms) saying what you made. Then the HTML: optional <style> blocks, then one <div id="d"> that is exactly ' + W + 'px wide and ' + H + 'px high (set width, height, position:relative and overflow:hidden on #d). No scripts. No other images than the ones listed. Fonts you may use (already loaded): ' + FONTS.join(', ') + '.';
   }
   const SYSD = 'You are the senior designer of a world-class design studio, designing for The PriestNation church media team. Your first try is always finished and excellent. You answer with one short sentence, then finished HTML and CSS only.';
@@ -268,7 +314,8 @@
   // a new design from nothing, checked before it is shown
   async function design(again) {
     setBusy(again ? 'Trying a different look…' : 'Designing… about a minute');
-    let msgs = [{ role: 'system', content: SYSD }, { role: 'user', content: brief() + (again && S.html ? '\n\nThe team saw this design and wants a completely different one: a different layout idea, type and colour mood. Do not repeat it:\n' + S.html.slice(0, 6000) : '') }];
+    const sk = await skills();
+    let msgs = [{ role: 'system', content: SYSD }, { role: 'user', content: brief(pickDir(), sk) + (again && S.html ? '\n\nThe team saw this design and wants a completely different one: a different layout idea, type and colour mood. Do not repeat it:\n' + S.html.slice(0, 6000) : '') }];
     const out = parse(await AI.design(msgs));
     if (!out.html) throw new Error('The designer did not send a design. Try again.');
     const by = AI.LAST.level;
