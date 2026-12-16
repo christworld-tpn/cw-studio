@@ -295,7 +295,8 @@
     $('#bsadd').onclick = async () => { const b = read(); b.services = b.services.concat([{ name: 'New service', day: '', time: '', place: (b.services[0] || {}).place || '' }]); await save(b); brand(v); };
     $$('[data-svd]').forEach(x => x.onclick = async () => { const b = read(); b.services.splice(+x.dataset.svd, 1); await save(b); brand(v); });
     (D.call ? D.call('/tv/ai/status', {}) : Promise.reject()).then(j => { const el = $('#bacc'); if (!el) return; if (!j || !j.ok) { el.textContent = 'Not set up yet on the church server.'; return; } el.textContent = [['Google Gemini', j.gemini], ['OpenRouter', j.openrouter], ['Cloudflare', j.cloudflare]].map(([n, on]) => n + ': ' + (on ? 'connected' : 'not connected')).join(' · '); }).catch(() => { const el = $('#bacc'); if (el) el.textContent = 'Not set up yet on the church server.'; });
-    AI.budget(true).then(b => { const el = $('#bbud'); if (!el) return; el.textContent = b.left == null ? 'Shown after the first design on this account.' : b.all ? Math.max(0, Math.round(100 * b.left / b.all)) + '% left. When it runs low, the backup designers take over by themselves, and it refills at the start of each month.' : 'Available.'; });
+    AI.local.topSignedIn().then(on => { if (on) return; const el = $('#bbud'); if (!el) return; el.innerHTML = 'Not signed in on this device. <button class="btn sm w" id="btop" style="margin-top:8px">Sign in to the top designer</button>'; $('#btop').onclick = async () => { try { await AI.local.topSignIn(); toast('Signed in'); brand(v); } catch (e) { toast('Sign-in was closed.'); } }; });
+    AI.budget(true).then(b => { const el = $('#bbud'); if (!el || $('#btop')) return; el.textContent = b.left == null ? 'Shown after the first design on this account.' : b.all ? Math.max(0, Math.round(100 * b.left / b.all)) + '% left. When it runs low, the backup designers take over by themselves, and it refills at the start of each month.' : 'Available.'; });
     // each picture is studied once, in small groups, and what was learned is kept for good
     const study = async b => {
       const el = $('#bexs'), all = b.examples || [], notes = {};
@@ -326,12 +327,12 @@
     });
     const drawLoc = (msg) => {
       const el = $('#bloc'); if (!el) return;
-      if (!AI.local.supported()) { el.innerHTML = '<span class="muted small">This device cannot run the offline helper. A computer with Chrome or the Windows app can.</span>'; return; }
+      if (!AI.local.supported() || drawLoc.no) { el.innerHTML = '<span class="muted small">This device cannot run the offline helper: it needs a computer with a graphics card. The other designers still work here.</span>'; return; }
       el.innerHTML = msg ? '<div class="row"><span class="busy"></span><span class="small">' + esc(msg) + '</span></div>' : AI.local.on() ? '<div class="row"><span class="small" style="color:#9be3b0">' + icon('check') + ' Ready on this device</span><span class="sp"></span><button class="btn sm d" id="blocx">Remove</button></div>' : '<button class="btn sm" id="blocgo">' + icon('download') + 'Download offline helper</button>';
       const go = $('#blocgo'); if (go) go.onclick = async () => { drawLoc('Starting…'); try { await AI.local.setup((p, t) => drawLoc('Downloading ' + Math.round(p * 100) + '%')); toast('Offline helper is ready'); } catch (e) { toast(e.message || 'Could not download it.'); try { localStorage.removeItem('tpnms-local'); } catch (x) {} } drawLoc(); };
       const x = $('#blocx'); if (x) x.onclick = () => confirmBox('Remove the offline helper from this device?', 'Remove', async () => { await AI.local.remove(); drawLoc(); });
     };
-    drawLoc();
+    drawLoc(); AI.local.check().then(ok => { if (!ok) { drawLoc.no = true; drawLoc(); } });
     $('#bout').onclick = () => confirmBox('Sign out of TPN Media Studio on this device?', 'Sign out', () => D.signOut());
   }
 

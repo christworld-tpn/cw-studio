@@ -58,7 +58,7 @@
     if (S.demo && g.DEMO_PIC) return g.DEMO_PIC(prompt, o);
     const tries = [
       async () => { const u = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) + '?width=' + w + '&height=' + h + '&seed=' + seed + '&nologo=true&enhance=true&model=flux' + (S.key ? '&token=' + encodeURIComponent(S.key) : ''); const r = await fetch(u); if (!r.ok) throw new Error('busy'); const b = await r.blob(); if (!/^image\//.test(b.type) || b.size < 2000) throw new Error('bad'); return URL.createObjectURL(b); },
-      async () => { const p = await puter(); const im = await p.ai.txt2img(prompt); const r = await fetch(im.src); return URL.createObjectURL(await r.blob()); }
+      async () => { const p = await puter(); if (p.auth && p.auth.isSignedIn && !p.auth.isSignedIn()) throw new Error('not signed in'); const im = await p.ai.txt2img(prompt); const r = await fetch(im.src); return URL.createObjectURL(await r.blob()); }
     ];
     let last;
     for (const fn of tries) { try { return await fn(); } catch (e) { last = e; await sleep(1500); } }
@@ -68,7 +68,7 @@
   // many AIs, tried in turn, so the work never stops. Best for design first; each family uses its newest model.
   let listP = null;
   function models() {
-    if (!listP) listP = (async () => { try { const p = await puter(); return (await p.ai.listModels()).map(m => String(m.id || '')).filter(id => id && !id.includes(':')); } catch (e) { listP = null; return []; } })();
+    if (!listP) listP = (async () => { try { const p = await puter(); if (p.auth && p.auth.isSignedIn && !p.auth.isSignedIn()) { listP = null; return []; } return (await p.ai.listModels()).map(m => String(m.id || '')).filter(id => id && !id.includes(':')); } catch (e) { listP = null; return []; } })();
     return listP;
   }
   const ver = id => { const m = id.match(/\d+(?:[.-]\d{1,2}(?!\d))?/); return m ? parseFloat(m[0].replace('-', '.')) : 0; };
@@ -103,7 +103,7 @@
   }
   // a model is only tried when there is clearly enough allowance left for one full design, so the upgrade box never appears
   const NEED = m => /opus/.test(m) ? 50e6 : /claude|gpt-\d|gemini/.test(m) ? 25e6 : 8e6;
-  async function affordable() { const b = await budget(); if (b.left == null) return () => true; if (b.left <= 0) return () => false; if (b.all) { const f = b.left / b.all; return m => f >= (/opus/.test(m) ? 0.5 : /claude|gpt-\d|gemini/.test(m) ? 0.25 : 0.06); } return m => b.left >= NEED(m); }
+  async function affordable() { let on = false; try { const p = await puter(); on = !p.auth || !p.auth.isSignedIn || p.auth.isSignedIn(); } catch (e) {} if (!on && !S.demo) return () => false; const b = await budget(); if (b.left == null) return () => true; if (b.left <= 0) return () => false; if (b.all) { const f = b.left / b.all; return m => f >= (/opus/.test(m) ? 0.5 : /claude|gpt-\d|gemini/.test(m) ? 0.25 : 0.06); } return m => b.left >= NEED(m); }
   const levelOf = m => /claude/.test(m) ? 'Top designer' : 'Backup designer';
   const textOf = r => typeof r === 'string' ? r : (r && r.message && (typeof r.message.content === 'string' ? r.message.content : (r.message.content || []).map(c => c.text || '').join(''))) || (r && r.text) || '';
   const outOfAllowance = e => /fund|credit|quota|allowance|usage|limit|payment|balance/i.test(String((e && (e.message || e.code || e.error && e.error.message)) || e));
@@ -174,5 +174,5 @@
     try { if (L.engine) await L.engine.unload(); } catch (e) {} L.engine = null; L.loading = null;
     try { for (const k of await caches.keys()) if (/webllm|mlc|tvmjs/i.test(k)) await caches.delete(k); } catch (e) {}
   }
-  g.AI = { S, ask, picture, design, vision, budget, puter, LAST, local: { on: localOn, setup: localSetup, remove: localRemove, supported: () => !!navigator.gpu, model: localModel } };
+  g.AI = { S, ask, picture, design, vision, budget, puter, LAST, local: { on: localOn, setup: localSetup, remove: localRemove, supported: () => !!navigator.gpu, check: async () => { try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch (e) { return false; } }, topSignIn: async () => { const p = await puter(); await p.auth.signIn(); BUD.at = 0; }, topSignedIn: async () => { try { const p = await puter(); return !!p.auth.isSignedIn(); } catch (e) { return false; } }, model: localModel } };
 })(window);
