@@ -25,6 +25,15 @@
   D.signIn = (em, pw) => AUTH.signInWithEmailAndPassword(em.trim(), pw);
   D.reset = em => AUTH.sendPasswordResetEmail(em.trim());
   D.signOut = () => AUTH.signOut();
+  // a call to the church server as the signed-in team member
+  D.call = async function (path, body) {
+    if (D.demo) throw new Error('demo');
+    if (!D.worker) { const d = await DB.collection('settings').doc('app').get(); D.worker = ((d.exists && d.data().pushUrl) || '').replace(/\/+$/, ''); }
+    if (!D.worker || !AUTH.currentUser) throw new Error('offline');
+    const idToken = await AUTH.currentUser.getIdToken();
+    const r = await fetch(D.worker + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({}, body, { idToken })) });
+    return r.json();
+  };
   D.newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   D.watch = function (col, cb) {
     if (D.demo) return demoWatch(col, cb);

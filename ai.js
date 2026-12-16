@@ -46,7 +46,7 @@
     if (S.demo && g.DEMO_AI) return g.DEMO_AI(prompt, o);
     const messages = [{ role: 'system', content: SYS + (o.json ? ' Answer with one JSON object only, no other words.' : '') + (o.system ? ' ' + o.system : '') }].concat(o.history || []).concat([{ role: 'user', content: prompt }]);
     let last;
-    const tries = [viaPoll, viaPoll, viaPuterChain]; if (localOn()) tries.push(m => viaLocal(m, 3000));
+    const tries = [m => viaServer(m, null, 4000), viaPoll, viaPuterChain, viaPoll]; if (localOn()) tries.push(m => viaLocal(m, 3000));
     for (const fn of tries) {
       try { const t = await fn(messages, o.json); return o.json ? parseJSON(t) : t.trim(); } catch (e) { last = e; await sleep(1200); }
     }
@@ -119,6 +119,7 @@
         if (outOfAllowance(e)) break; // the shared free use is spent: go to the free helper
       }
     }
+    try { const t = await viaServer(messages, null, o.max || 16000); if (t && t.length > 200) return t; } catch (e1) {}
     try { return await viaPoll(messages, false); } catch (e2) {}
     if (localOn()) { try { return await viaLocal(messages, o.max || 6000); } catch (e3) {} }
     throw new Error('All the designers are busy right now. Try again in a minute.');
@@ -135,8 +136,16 @@
         catch (e) { if (/cancel|closed|denied/i.test(String((e && e.message) || e))) break; if (outOfAllowance(e)) break; }
       }
     }
+    try { return await viaServer([{ role: 'user', content: prompt }], urls, o.max || 16000); } catch (e) {}
     if (S.key) { try { return await viaPoll([{ role: 'user', content: [{ type: 'text', text: prompt }].concat(urls.map(u => ({ type: 'image_url', image_url: { url: u } }))) }], false); } catch (e) {} }
     throw new Error('noeyes');
+  }
+  // the church's own free AI accounts (Google Gemini, OpenRouter, Cloudflare), reached through the church server; keys stay on the server
+  async function viaServer(messages, images, max) {
+    if (S.demo || !g.D || !g.D.call) throw new Error('none');
+    const j = await g.D.call('/tv/ai', { messages: messages.map(m => ({ role: m.role, content: typeof m.content === 'string' ? m.content : (m.content || []).map(c => c.text || '').join('') })), images: images || [], max: max || 16000 });
+    if (!j || !j.ok || !j.text) throw new Error('busy');
+    used(j.by === 'Gemini' ? 'Backup designer' : 'Free designer', j.by + ' ' + (j.model || '')); return j.text;
   }
   // the offline helper: a smaller AI that runs on this device (WebLLM). Downloaded once, then works with no internet and no limits.
   const L = { engine: null, loading: null, model: '' };
