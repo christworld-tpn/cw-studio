@@ -103,7 +103,7 @@
   }
   // a model is only tried when there is clearly enough allowance left for one full design, so the upgrade box never appears
   const NEED = m => /opus/.test(m) ? 50e6 : /claude|gpt-\d|gemini/.test(m) ? 25e6 : 8e6;
-  async function affordable() { const b = await budget(); return m => b.left == null || b.left >= NEED(m); }
+  async function affordable() { const b = await budget(); if (b.left == null) return () => true; if (b.left <= 0) return () => false; if (b.all) { const f = b.left / b.all; return m => f >= (/opus/.test(m) ? 0.5 : /claude|gpt-\d|gemini/.test(m) ? 0.25 : 0.06); } return m => b.left >= NEED(m); }
   const levelOf = m => /claude/.test(m) ? 'Top designer' : 'Backup designer';
   const textOf = r => typeof r === 'string' ? r : (r && r.message && (typeof r.message.content === 'string' ? r.message.content : (r.message.content || []).map(c => c.text || '').join(''))) || (r && r.text) || '';
   const outOfAllowance = e => /fund|credit|quota|allowance|usage|limit|payment|balance/i.test(String((e && (e.message || e.code || e.error && e.error.message)) || e));
@@ -135,8 +135,8 @@
         catch (e) { if (/cancel|closed|denied/i.test(String((e && e.message) || e))) break; if (outOfAllowance(e)) break; }
       }
     }
-    try { return await viaPoll([{ role: 'user', content: [{ type: 'text', text: prompt }].concat(urls.map(u => ({ type: 'image_url', image_url: { url: u } }))) }], false); } catch (e) {}
-    throw new Error('busy');
+    if (S.key) { try { return await viaPoll([{ role: 'user', content: [{ type: 'text', text: prompt }].concat(urls.map(u => ({ type: 'image_url', image_url: { url: u } }))) }], false); } catch (e) {} }
+    throw new Error('noeyes');
   }
   // the offline helper: a smaller AI that runs on this device (WebLLM). Downloaded once, then works with no internet and no limits.
   const L = { engine: null, loading: null, model: '' };
