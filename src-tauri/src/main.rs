@@ -48,6 +48,7 @@ fn main() {
             let url = "https://cw-host.pages.dev/#studio".parse().expect("app address");
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
                 .title("CW Studios Host")
+                .theme(Some(tauri::Theme::Dark))
                 .inner_size(1360.0, 860.0)
                 .min_inner_size(420.0, 600.0)
                 .initialization_script(BRIDGE)
