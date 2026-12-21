@@ -11,17 +11,17 @@ function giveSheet(purpose) {
   let what = ['Offering', 'Tithe', 'Seed', 'Partner'].includes(purpose) ? purpose : 'Offering', how = 'telecel', cur = 'USD', amt = 50;
   const ic = (bg, fg, t) => '<span class="ic" style="background:' + bg + ';color:' + fg + ';font-weight:800;font-size:12px">' + t + '</span>';
   const AM = c => c === 'GHS' ? [20, 50, 100, 200, 500] : c === 'JPY' ? [1000, 2000, 5000, 10000] : [10, 20, 50, 100];
-  const s = sheet('<h3>Give</h3><p class="muted sm" style="margin:2px 0 10px">To The PriestNation. Thank you for giving.</p><div id="gbody"></div>');
+  const s = sheet('<div id="gbody"></div>');
   const draw = () => {
     const c = how === 'paypal' ? cur : 'GHS';
-    $('#gbody', s).innerHTML = '<label class="f">What for</label><div class="gchips" id="gw">' + ['Offering', 'Tithe', 'Seed', 'Partner'].map(x => '<button type="button" data-w="' + x + '" class="' + (x === what ? 'on' : '') + '">' + x + '</button>').join('') + '</div>' +
+    $('#gbody', s).innerHTML = '<h3>Give</h3><p class="muted sm" style="margin:2px 0 10px">To The PriestNation. Thank you for giving.</p><label class="f">What for</label><div class="gchips" id="gw">' + ['Offering', 'Tithe', 'Seed', 'Partner'].map(x => '<button type="button" data-w="' + x + '" class="' + (x === what ? 'on' : '') + '">' + x + '</button>').join('') + '</div>' +
       '<label class="f">Pay with</label><div id="gp">' +
         '<button type="button" class="gpm' + (how === 'telecel' ? ' on' : '') + '" data-p="telecel">' + ic('#e4002b', '#fff', 'T') + '<span>Telecel Cash<small>Send to the church number</small></span></button>' +
         '<button type="button" class="gpm' + (how === 'mtn' ? ' on' : '') + '" data-p="mtn"' + (C.mtn ? '' : ' disabled style="opacity:.55"') + '>' + ic('#ffcc00', '#111', 'MTN') + '<span>MTN MoMo<small>' + (C.mtn ? 'Send to the church number' : 'Coming soon') + '</small></span></button>' +
         '<button type="button" class="gpm' + (how === 'paypal' ? ' on' : '') + '" data-p="paypal">' + ic('#0070e0', '#fff', 'P') + '<span>PayPal or card<small>For givers abroad</small></span></button></div>' +
       (how === 'paypal' ? '<label class="f">Currency</label><div class="gchips" id="gc">' + ['USD', 'CAD', 'GBP', 'EUR'].map(x => '<button type="button" data-c="' + x + '" class="' + (x === cur ? 'on' : '') + '">' + esc((CURSYM[x] || '').trim()) + ' ' + x + '</button>').join('') +
         '<select class="in" id="gcm" style="width:auto;padding:8px 12px;border-radius:999px' + (['USD', 'CAD', 'GBP', 'EUR'].includes(cur) ? '' : ';border-color:#e9c46d') + '"><option value="">More…</option>' + PPCUR.slice(4).map(x => '<option' + (x === cur ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' : '') +
-      '<label class="f">Amount (' + c + ')</label><div class="gchips" id="ga">' + AM(c).map(x => '<button type="button" data-a="' + x + '" class="' + (x === amt ? 'on' : '') + '">' + x.toLocaleString() + '</button>').join('') + '<button type="button" data-a="other"' + (AM(c).includes(amt) ? '' : ' class="on"') + '>Other</button></div>' +
+      '<label class="f">Amount (' + (c === 'GHS' ? 'GH₵' : c) + ')</label><div class="gchips" id="ga">' + AM(c).map(x => '<button type="button" data-a="' + x + '" class="' + (x === amt ? 'on' : '') + '">' + x.toLocaleString() + '</button>').join('') + '<button type="button" data-a="other"' + (AM(c).includes(amt) ? '' : ' class="on"') + '>Other</button></div>' +
       '<input class="in" id="gother" type="number" inputmode="decimal" min="1" placeholder="Type an amount"' + (AM(c).includes(amt) ? ' hidden' : '') + ' value="' + (AM(c).includes(amt) ? '' : (amt || '')) + '" style="margin-top:8px">' +
       '<div class="gamt" id="gshow"></div><div class="err" id="gerr"></div><button class="btn gold full" id="ggo" style="margin-top:12px"></button>';
     const show = () => { $('#gshow', s).textContent = amt ? fmtMoney(amt, c) : ''; $('#ggo', s).textContent = !amt ? 'Give' : how === 'paypal' ? 'Continue to PayPal: ' + fmtMoney(amt, c) : 'Next: Give ' + fmtMoney(amt, c); };
@@ -49,7 +49,7 @@ function giveSheet(purpose) {
     $('#gbody', s).innerHTML = '<h3 style="margin:0 0 2px">Send your ' + esc(what.toLowerCase()) + '</h3><p class="muted sm" style="margin:0 0 14px">Send the money with ' + label + ', then come back and tap the button.</p>' +
       '<div style="background:#ffffff0a;border:1px solid #ffffff1a;border-radius:18px;padding:20px;text-align:center"><div class="muted sm">Send exactly</div><div style="font-size:34px;font-weight:800;letter-spacing:-.02em">' + esc(fmtMoney(amt, 'GHS')) + '</div>' +
       '<div class="muted sm" style="margin-top:12px">to this ' + label + ' number</div><div style="font-size:28px;font-weight:800;letter-spacing:.04em;color:#f3d891">' + esc(pretty) + '</div><div style="font-weight:700;margin-top:2px">' + esc(n.name || '') + '</div>' +
-      '<div style="display:flex;gap:8px;margin-top:16px"><button class="btn" id="gcopy" style="flex:1">Copy number</button><a class="btn" id="gapp" style="flex:1;text-align:center;text-decoration:none" href="tel:' + (how === 'mtn' ? '*170%23' : '*110%23') + '">Open ' + label + '</a></div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:16px"><button class="btn" id="gcopy" style="flex:1">Copy number</button><a class="btn" id="gapp" style="flex:1;text-align:center;text-decoration:none;color:inherit" href="tel:' + (how === 'mtn' ? '*170%23' : '*110%23') + '">Open ' + label + '</a></div></div>' +
       '<p class="sm" style="margin:14px 2px;color:#c9ccd2">For: <b style="color:#fff">' + esc(what) + '</b></p><div class="err" id="gerr"></div><button class="btn gold full" id="gsent">I\'ve sent it</button>';
     $('#gcopy', s).onclick = () => { try { navigator.clipboard.writeText(String(n.num)); toast('Number copied'); } catch (e) { toast(String(n.num)); } };
     $('#gsent', s).onclick = async () => {
