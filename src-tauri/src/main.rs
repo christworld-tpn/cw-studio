@@ -1,0 +1,50 @@
+// CW Studios for Windows: its own window (no browser around it) that opens the church app.
+// The app keeps its files on the computer after the first start, so it opens fast, and always has the newest version.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+
+// links that leave the app (PayPal, websites) open in the normal browser; a video made full screen fills the whole screen
+const BRIDGE: &str = r#"
+(function () {
+  if (window.__cwDesk) return; window.__cwDesk = 1; window.CW_DESKTOP = 1;
+  var T = function () { return window.__TAURI__; };
+  var away = function (u) { try { var x = new URL(u, location.href); return x.origin !== location.origin; } catch (e) { return false; } };
+  var out = function (u) { try { T().opener.openUrl(new URL(u, location.href).href); } catch (e) {} };
+  var wo = window.open;
+  window.open = function (u) { if (u && away(u)) { out(u); return null; } return wo.apply(window, arguments); };
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (/^(mailto|tel):/i.test(h)) { e.preventDefault(); if (/^mailto:/i.test(h)) out(h); return; }
+    if (away(a.href)) { e.preventDefault(); out(a.href); }
+  }, true);
+  document.addEventListener('fullscreenchange', function () { try { T().window.getCurrentWindow().setFullscreen(!!document.fullscreenElement); } catch (e) {} });
+  document.addEventListener('keydown', function (e) { if (e.key === 'F11') { e.preventDefault(); try { var w = T().window.getCurrentWindow(); w.isFullscreen().then(function (f) { w.setFullscreen(!f); }); } catch (x) {} } });
+})();
+"#;
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .setup(|app| {
+            let url = "https://cw-studios.pages.dev/#home".parse().expect("app address");
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
+                .title("CW Studios")
+                .inner_size(1360.0, 860.0)
+                .min_inner_size(420.0, 600.0)
+                .initialization_script(BRIDGE)
+                .build()?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running CW Studios");
+}
