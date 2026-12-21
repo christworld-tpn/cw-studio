@@ -1,0 +1,39 @@
+name: TPN Church Admin for Windows
+on:
+  push:
+    branches: [admin-desktop]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - name: Tools
+        run: npm i -g @tauri-apps/cli@2
+      - name: Icons
+        run: tauri icon app-icon.png
+      - name: Build
+        run: tauri build --bundles nsis
+      - name: Name the installer
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
+          Copy-Item $f.FullName Church-Admin-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Church-Admin-Setup
+          path: Church-Admin-Setup.exe
+      - name: Keep the installer on its own branch
+        shell: pwsh
+        run: |
+          git config --global user.name "build"; git config --global user.email "build@users.noreply.github.com"
+          New-Item -ItemType Directory out | Out-Null; Copy-Item Church-Admin-Setup.exe out/
+          Set-Location out; git init -q; git checkout -q -b admin-desktop-bin; git add -A; git commit -qm "installer $env:GITHUB_SHA"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" admin-desktop-bin
