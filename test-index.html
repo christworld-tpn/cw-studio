@@ -567,6 +567,7 @@ body.incall{overflow:hidden}
 
 /* computer layout: menu across the top, a big featured message, Continue Watching, all on one screen */
 .pcn,.pcsep,.htp{display:none}
+@media(min-width:1000px){
 body.pc .side{display:none!important}
 body.pc #app{padding-left:0}
 body.pc .top{left:0!important;padding:14px 28px 10px!important;gap:18px;align-items:center}
@@ -599,6 +600,7 @@ body.pc h2.rowt{display:flex;align-items:center;gap:16px}body.pc h2.rowt:after{c
 body.pc .cwr .vc{flex:0 0 calc((100% - 3*16px)/4);position:relative}
 body.pc .cwr .vc .vx{position:absolute;left:0;right:0;bottom:0;padding:30px 14px 16px;background:linear-gradient(0deg,#000d,#0000);border-radius:0 0 14px 14px;pointer-events:none}
 body.pc .cwr .vc .vm{display:none}body.pc .cwr .vc .vt{font-size:15px;-webkit-line-clamp:1}
+}
 </style>
 </head>
 <body>
@@ -913,7 +915,7 @@ function homeHTML() {
 }
 /* the next live service (the media team can change it in CW Host → Publish); times are Ghana time */
 // under the big title: the date on phones; on computers also the speaker and category
-function heroSub(v) { if (!document.body.classList.contains('pc')) return fmtD(v.at); const sp = String(v.t || '').split('|')[1]; return [sp && sp.trim(), catOf(v.c).name, fmtD(v.at)].filter(Boolean).join(' · '); }
+function heroSub(v) { if (!matchMedia('(min-width:1000px)').matches) return fmtD(v.at); const sp = String(v.t || '').split('|')[1]; return [sp && sp.trim(), catOf(v.c).name, fmtD(v.at)].filter(Boolean).join(' · '); }
 // the big Home title: phones show it as it is; computers show it in capitals with the last word in gold
 function heroT(t) { t = String(t || ''); const main = t.split('|')[0].trim() || t, w = main.split(/\s+/), last = w.length > 1 ? w.pop() : ''; return '<span class="htm">' + esc(t) + '</span><span class="htp">' + esc(w.join(' ')) + (last ? '<em>' + esc(last) + '</em>' : '') + '</span>'; }
 const dual = (m, p) => '<span class="htm">' + m + '</span><span class="htp">' + p + '</span>';
