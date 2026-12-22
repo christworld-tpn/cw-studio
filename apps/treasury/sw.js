@@ -1,6 +1,6 @@
 // Keeps the app shell available offline, and shows phone alerts even when the app is closed.
 // Records sync through Firebase.
-const CACHE = 'tpn-treasury-v30';
+const CACHE = 'tpn-treasury-v31';
 const SHELL = ['./', './index.html', './config.js', './logo.png', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './fb/firebase-app-compat.js', './fb/firebase-auth-compat.js', './fb/firebase-firestore-compat.js', './fb/firebase-messaging-compat.js'];
 
