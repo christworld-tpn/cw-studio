@@ -1,7 +1,7 @@
 {
   "id": "/cw-studios",
-  "name": "CC Studios",
-  "short_name": "CC Studios",
+  "name": "TPN Studios",
+  "short_name": "TPN Studios",
   "description": "The PriestNation's own TV: messages, services and live.",
   "start_url": "./#home",
   "scope": "./",

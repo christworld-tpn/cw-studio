@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="CC Studios">
-<title>CC Studios Host</title>
+<meta name="apple-mobile-web-app-title" content="TPN Studios">
+<title>TPN Studios Host</title>
 <link rel="manifest" href="host.webmanifest">
 <link rel="icon" href="icons/host-icon-192.png">
 <link rel="apple-touch-icon" href="icons/host-apple-touch-icon.png">
@@ -696,7 +696,7 @@ function goBack() { if (NAV.hops > 0) history.back(); else location.hash = 'home
 const HOST = !!self.CW_HOST; // the media team's own app (host.html)
 document.body.classList.toggle('pc', !HOST); // viewers get the side-menu layout on wide screens
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} // ask the phone not to clear the app (keeps you signed in)
-const S = { name: self.CW_NAME || 'CC Studios', user: null, uid: '', staff: '', me: null, cats: [], vids: [], grants: {}, set: {}, live: {}, ch: null, worker: '', unsub: [], q: '', stab: 'publish', vfilter: 'ok', ptList: null, ready: false };
+const S = { name: self.CW_NAME || 'TPN Studios', user: null, uid: '', staff: '', me: null, cats: [], vids: [], grants: {}, set: {}, live: {}, ch: null, worker: '', unsub: [], q: '', stab: 'publish', vfilter: 'ok', ptList: null, ready: false };
 let AUTH, DB;
 const GIVEI = {
   env: '<svg viewBox="0 0 32 32" fill="none" stroke="url(#gg)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="8" width="24" height="17" rx="2.5"/><path d="M4.8 9.2 16 18l11.2-8.8"/><path d="M4.8 24 12.6 15.4M27.2 24l-7.8-8.6"/></svg>',
@@ -730,7 +730,7 @@ const INST = { ev: null };
 const isInstalled = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true || !!self.CW_DESKTOP;
 const isIOSdev = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.ev = e; setTimeout(instAsk, 3000); });
-addEventListener('appinstalled', () => { INST.ev = null; toast('CC Studios is on your home screen ✓'); });
+addEventListener('appinstalled', () => { INST.ev = null; toast('TPN Studios is on your home screen ✓'); });
 async function doInstall() { const e = INST.ev; if (!e) return; INST.ev = null; try { e.prompt(); await e.userChoice; } catch (x) {} closeSheet(); if (route()[0] === 'me') render(); }
 function instAsk() {
   if (isInstalled() || !S.user || $('.sheet') || $('#guide')) return; let done = null; try { done = localStorage.getItem('cwInst'); } catch (e) {} if (done) return;
@@ -801,7 +801,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v34';
+  const APPV = 'v35';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
@@ -826,7 +826,7 @@ async function onUser(u) {
     S.unsub.push(DB.collection('tv_grants').where('u', '==', u.uid).onSnapshot(q => { S.grants = {}; q.docs.forEach(d => S.grants[d.data().c] = 1); if (S.ready) softRender(); }, () => {}));
   }
   S.unsub.push(DB.collection('tv_lists').doc(u.uid).onSnapshot(d => { const x = d.exists ? d.data() : {}; S.later = x.later || []; S.fav = x.fav || []; lsBtns(); if (S.ready && route()[0] === 'me') softRender(); }, () => {}));
-  S.unsub.push(DB.collection('tv_settings').doc('main').onSnapshot(d => { S.set = d.exists ? d.data() : {}; if (S.set.name && !/^CW Studios$/i.test(S.set.name)) S.name = S.set.name; /* the old name, saved before the change to CC Studios, is not used */ document.title = S.name; if (S.ready) softRender(); }, () => {}));
+  S.unsub.push(DB.collection('tv_settings').doc('main').onSnapshot(d => { S.set = d.exists ? d.data() : {}; if (S.set.name && !/^(CW|CC) Studios$/i.test(S.set.name)) S.name = S.set.name; /* the old name, saved before the change to TPN Studios, is not used */ document.title = S.name; if (S.ready) softRender(); }, () => {}));
   S.unsub.push(DB.collection('tv_settings').doc('live').onSnapshot(d => { S.cwl = d.exists ? d.data() : {}; cwLiveSync(); }, () => {}));
   S.unsub.push(DB.collection('tv_settings').doc('channel').onSnapshot(d => { S.ch = d.exists ? d.data() : null; if (S.ready) softRender(); if (TV.on) tvPlay(false); }, () => {}));
   S.unsub.push(DB.collection('tv_cats').onSnapshot(q => { S.cats = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ord || 0) - (b.ord || 0)); if (S.ready) softRender(); }, () => {}));
@@ -916,7 +916,7 @@ function render() {
   if (r !== 'watch') chatStop();
   if (r === 'watch') { pvStop(); app.innerHTML = sideHTML(r, a) + watchHTML(a); bindWatch(a); return; }
   if (HOST) {
-    if (!S.staff) { app.innerHTML = '<main><div class="empty" style="margin-top:22vh"><img src="logo.png" style="width:80px"><br><br><b>CC Studios Host is for the media team.</b><br><span class="muted">This account is not on the media team.</span><br><br><a class="btn" href="./">Open CC Studios</a> <button class="btn" id="signout">Sign out</button></div></main>'; $('#signout').onclick = () => AUTH.signOut(); return; }
+    if (!S.staff) { app.innerHTML = '<main><div class="empty" style="margin-top:22vh"><img src="logo.png" style="width:80px"><br><br><b>TPN Studios Host is for the media team.</b><br><span class="muted">This account is not on the media team.</span><br><br><a class="btn" href="./">Open TPN Studios</a> <button class="btn" id="signout">Sign out</button></div></main>'; $('#signout').onclick = () => AUTH.signOut(); return; }
     app.innerHTML = topHTML() + '<main>' + (r === 'me' ? meHTML() : studioHTML()) + '</main>' + navHTML(r);
     document.body.classList.add('nohero'); scrollBars();
     bindCommon(); if (r === 'me') bindMe(); else bindStudio(); wPlace();
@@ -1010,9 +1010,9 @@ function homeHTML() {
   const cont = rest.filter(v => { const p = ls.get('cwp:' + v.id, null); return p && p.d && p.t > 20 && p.t < p.d - 30; });
   if (cont.length) body += '<h2 class="rowt">Continue watching</h2><div class="row cwr">' + cont.slice(0, 10).map(card).join('') + '</div>';
   S.cats.slice().sort((a, b) => (a.ord || 0) - (b.ord || 0)).forEach(c => { const vs = rest.filter(v => v.c === c.id); if (vs.length) body += '<h2 class="rowt">' + esc(c.name) + '<a href="#cat/' + esc(c.id) + '" style="font-size:13px;color:var(--gold2);font-weight:700;text-decoration:none">See all</a></h2><div class="row">' + vs.slice(0, 12).map(card).join('') + '</div>'; });
-  return hero + rb + h + body + (S.staff && !pub.length ? '<div class="pad" style="margin-top:16px"><a class="btn gold full" href="https://host.thepriestnation.org/">Open CC Studios Host to publish</a></div>' : '');
+  return hero + rb + h + body + (S.staff && !pub.length ? '<div class="pad" style="margin-top:16px"><a class="btn gold full" href="https://host.thepriestnation.org/">Open TPN Studios Host to publish</a></div>' : '');
 }
-/* the next live service (the media team can change it in CC Host → Publish); times are Ghana time */
+/* the next live service (the media team can change it in TPN Host → Publish); times are Ghana time */
 // under the big title: the date on phones; on computers also the speaker and category
 function heroSub(v) { if (!matchMedia('(min-width:1000px)').matches) return fmtD(v.at); const sp = String(v.t || '').split('|')[1]; return [sp && sp.trim(), catOf(v.c).name, fmtD(v.at)].filter(Boolean).join(' · '); }
 // the big Home title: phones show it as it is; computers show it in capitals with the last word in gold
@@ -1086,9 +1086,9 @@ function remindIcs(svc) {
   const n = svc && svc.at ? svc : nextSvc(), D = new Date(n.at), z = x => String(x).padStart(2, '0');
   const f = d => d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + 'T' + z(d.getUTCHours()) + z(d.getUTCMinutes()) + '00Z';
   const by = (n.days && n.days.length ? n.days : [D.getUTCDay()]).map(d => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][d]).join(',');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CC Studios//EN', 'BEGIN:VEVENT', 'UID:cw-next-' + n.at + '@cw-studios', 'DTSTAMP:' + f(new Date()), 'DTSTART:' + f(D), 'DTEND:' + f(new Date(n.at + 2 * 36e5)), n.rep === 'date' ? '' : 'RRULE:FREQ=WEEKLY;BYDAY=' + by,
-    'SUMMARY:' + n.name + ' (live on CC Studios)', 'LOCATION:' + (n.place || ''), 'DESCRIPTION:Watch live: ' + location.origin + '/', 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:' + n.name + ' starts in 15 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'CC-' + n.name.replace(/[^a-z0-9]+/gi, '-') + '.ics'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TPN Studios//EN', 'BEGIN:VEVENT', 'UID:cw-next-' + n.at + '@cw-studios', 'DTSTAMP:' + f(new Date()), 'DTSTART:' + f(D), 'DTEND:' + f(new Date(n.at + 2 * 36e5)), n.rep === 'date' ? '' : 'RRULE:FREQ=WEEKLY;BYDAY=' + by,
+    'SUMMARY:' + n.name + ' (live on TPN Studios)', 'LOCATION:' + (n.place || ''), 'DESCRIPTION:Watch live: ' + location.origin + '/', 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:' + n.name + ' starts in 15 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'TPN-' + n.name.replace(/[^a-z0-9]+/gi, '-') + '.ics'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
   toast('Open the file to add it to your calendar');
 }
 /* top and bottom bars: smaller while scrolling down, back when scrolling up */
@@ -1121,7 +1121,7 @@ function gpShow() {
   setTimeout(bye, GP.stay);
 }
 setTimeout(gpTick, 20000);
-// Partner with us: the partnership form, over CC Studios
+// Partner with us: the partnership form, over TPN Studios
 document.addEventListener('click', async e => { const a = e.target.closest('[data-partner]'); if (!a) return; e.preventDefault();
   let u = ''; try { const d = await DB.collection('settings').doc('app').get(); u = (d.exists && d.data().urlTreasury) || ''; } catch (x) {}
   if (!/^https:\/\//.test(u)) return toast('The partnership form is not available right now.');
@@ -1727,9 +1727,9 @@ function meHTML() {
     (HOST ? '' : meList('later', 'Saved for later', 'Tap the bookmark on any message to keep it here.') + meList('fav', 'Favourites', 'Tap the heart on any message to keep it here.') +
       '<div class="card" style="margin-top:14px"><b>🔔 Reminders</b><p class="muted sm" style="margin:6px 0 10px">Get a notification before services and TV programmes.</p>' + (remOn() ? '<span class="tag g">Reminders are on</span>' : '<button class="btn gold sm" id="remon">Turn on reminders</button>') + '</div>' +
       '<div class="card" style="margin-top:14px"><b>Follow us on Instagram</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + FOLLOW.map(([h, t]) => '<a class="btn gold sm" target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/" style="text-decoration:none">+ Follow ' + esc(t) + '</a>').join('') + '</div></div>') +
-    (!self.CW_DESKTOP ? '<div class="card" style="margin-top:14px"><b>' + (HOST ? 'CC Studios Host' : 'CC Studios') + ' for Windows</b><p class="muted sm" style="margin:6px 0 10px">The app in its own window on your computer: opens fast, with its own icon on the desktop and taskbar.' + (HOST ? ' Closing the window keeps uploads going; open it again from the icon by the clock.' : '') + '</p><a class="btn gold sm" href="https://github.com/christworld-tpn/cw-studio/raw/' + (HOST ? 'cw-host-desktop-bin/CC-Studios-Host-Setup.exe' : 'cw-desktop-bin/CC-Studios-Setup.exe') + '" style="text-decoration:none">Download for Windows</a></div>' : '') +
+    (!self.CW_DESKTOP ? '<div class="card" style="margin-top:14px"><b>' + (HOST ? 'TPN Studios Host' : 'TPN Studios') + ' for Windows</b><p class="muted sm" style="margin:6px 0 10px">The app in its own window on your computer: opens fast, with its own icon on the desktop and taskbar.' + (HOST ? ' Closing the window keeps uploads going; open it again from the icon by the clock.' : '') + '</p><a class="btn gold sm" href="https://github.com/christworld-tpn/cw-studio/raw/' + (HOST ? 'cw-host-desktop-bin/TPN-Studios-Host-Setup.exe' : 'cw-desktop-bin/TPN-Studios-Setup.exe') + '" style="text-decoration:none">Download for Windows</a></div>' : '') +
     (isInstalled() ? '' : '<div class="card" style="margin-top:14px"><b>Put the app on your phone</b>' + (INST.ev ? '<p class="muted sm" style="margin:6px 0 10px">One tap adds it to your home screen like any other app.</p><button class="btn gold sm" id="instb">Install the app</button>' : isIOSdev() ? '<p class="muted sm" style="margin:6px 0 0">In Safari, tap the <b>Share</b> button <span style="font-size:16px">⎋</span> at the bottom, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>' : '<p class="muted sm" style="margin:6px 0 0"><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.<br><b>iPhone:</b> Safari → Share → <i>Add to Home Screen</i>.</p>') + '</div>') +
-    (S.staff && !HOST ? '<a class="btn gold full" href="https://host.thepriestnation.org/" style="margin-top:14px;text-decoration:none">🎬 Open CC Studios Host (media team)</a>' : '') +
+    (S.staff && !HOST ? '<a class="btn gold full" href="https://host.thepriestnation.org/" style="margin-top:14px;text-decoration:none">🎬 Open TPN Studios Host (media team)</a>' : '') +
     (!HOST ? '<button class="btn full" id="guideagain" style="margin-top:14px">Show the quick guide again</button>' : '') +
     '<button class="btn full" id="signout" style="margin-top:18px">Sign out</button></div>';
 }
@@ -2052,7 +2052,7 @@ function startPlayer(v, first) {
   } else if (src) el.src = src; else { showErr(); return; }
   const resume = was ? was.t : (!j.live && (ls.get('cwp:' + v.id, null) || {}).t) || 0;
   el.addEventListener('loadedmetadata', () => { if (j.tv) { const it = TV.item; el.currentTime = it && it.s ? Math.max(0, (Date.now() - it.s) / 1000) : 0; } else if (resume && !j.live && resume < (el.duration || 1e9) - 15) el.currentTime = resume; }, { once: true });
-  if (v.keep && v.keep.length && !j.live && !j.tv) { // a message cut in CC Host: play only the kept pieces
+  if (v.keep && v.keep.length && !j.live && !j.tv) { // a message cut in TPN Host: play only the kept pieces
     const K = v.keep, inK = t => K.some(k => t >= k.s - 0.2 && t < k.e);
     el.addEventListener('loadedmetadata', () => { if (!inK(el.currentTime)) el.currentTime = K[0].s; }, { once: true });
     el.addEventListener('timeupdate', () => { const t = el.currentTime; if (inK(t)) return; const nx = K.find(k => k.s > t); if (nx) el.currentTime = nx.s; else { el.pause(); el.currentTime = K[K.length - 1].e - 0.1; } });
@@ -2705,7 +2705,7 @@ const roomOn = () => S.set && S.set.room && S.set.room.on && S.set.room.name;
 const roomUrl = () => 'https://meet.jit.si/' + encodeURIComponent(S.set.room.name);
 function roomBanner() { return roomOn() ? '<a class="roomb" href="' + esc(roomUrl()) + '" target="_blank" rel="noopener"><div><b>🎥 ' + esc(S.set.room.t || 'Chat room') + ' is open</b><span>Join the video chat with the church. It opens in a new window.</span></div><span class="gpill g">Join</span></a>' : ''; }
 function roomCardHTML() {
-  return '<div class="card" style="margin:0 0 12px"><b>🎥 Rooms (video and voice meetings)</b><p class="muted sm" style="margin:6px 0 10px">Rooms are now inside CC Studios, in the Rooms tab. Sign in to CC Studios with this media-team account to make rooms, close them, or choose who may come in.</p>' +
+  return '<div class="card" style="margin:0 0 12px"><b>🎥 Rooms (video and voice meetings)</b><p class="muted sm" style="margin:6px 0 10px">Rooms are now inside TPN Studios, in the Rooms tab. Sign in to TPN Studios with this media-team account to make rooms, close them, or choose who may come in.</p>' +
     (roomOn() ? '<p class="sm" style="margin:0 0 10px">An old Jitsi room is still open: <b>' + esc(S.set.room.t || 'Chat room') + '</b></p><button class="btn sm" id="rmend" style="color:#ffadb6">Close the old room</button>' : '<a class="btn gold sm" href="' + (HOST ? 'https://tv.thepriestnation.org/#rooms' : '#rooms') + '"' + (HOST ? ' target="_blank" rel="noopener"' : '') + '>Open Rooms</a>') + '</div>';
 }
 function bindRoomCard(box, again) {
@@ -2735,7 +2735,7 @@ async function stPublish(box, more) {
   const mb = $('#ptmore'); if (mb) mb.onclick = () => stPublish(box, true);
 }
 function toLocalInput(iso) { const d = new Date(iso || Date.now()); if (isNaN(d)) return ''; const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
-/* ---------- uploading a video file (CC Host) ---------- */
+/* ---------- uploading a video file (TPN Host) ---------- */
 const UP = window.CWUP = { busy: false, stop: false };
 async function upFile(blob, kind, ext, onPct, mine) {
   const st = await api(mine ? '/tv/up/mine' : '/tv/up/start', { size: blob.size, kind, ext, type: blob.type || (kind === 'jpg' ? 'image/jpeg' : 'video/mp4') });

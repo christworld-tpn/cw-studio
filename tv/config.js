@@ -1,4 +1,4 @@
-// CC Studios settings (not secret: the database rules protect the data).
+// TPN Studios settings (not secret: the database rules protect the data).
 self.TPN_FIREBASE_CONFIG = {
   apiKey: "AIzaSyAs21gV1nDECKh1OngptMmWE79avdwFDoQ",
   authDomain: "tpn-church-admin.firebaseapp.com",
@@ -9,6 +9,6 @@ self.TPN_FIREBASE_CONFIG = {
 };
 self.TPN_OWNER = "thepriestnation.inc@gmail.com";
 // The name shown before the app loads its settings (it can be renamed later in Studio > Settings).
-self.CW_NAME = "CC Studios";
+self.CW_NAME = "TPN Studios";
 // Country code added to phone numbers that start with 0 (Ghana = 233).
 self.CW_CC = "233";

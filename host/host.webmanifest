@@ -1,8 +1,8 @@
 {
   "id": "/cw-host",
-  "name": "CC Studios Host",
-  "short_name": "CC Host",
-  "description": "The media team's app for CC Studios: publish, cut, schedule and manage.",
+  "name": "TPN Studios Host",
+  "short_name": "TPN Host",
+  "description": "The media team's app for TPN Studios: publish, cut, schedule and manage.",
   "start_url": "./#studio",
   "scope": "./",
   "display": "fullscreen",
