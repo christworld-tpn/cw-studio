@@ -7,7 +7,7 @@ use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 // links that leave the app (PayPal, websites) open in the normal browser; a video made full screen fills the whole screen
 const BRIDGE: &str = r#"
 (function () {
-  if (window.__cwDesk) return; window.__cwDesk = 1; window.CW_DESKTOP = 1;
+  if (window.__cwDesk) return; window.__cwDesk = 1; window.CW_DESKTOP = 1; window.CW_DESK_V = 2;
   var T = function () { return window.__TAURI__; };
   var away = function (u) { try { var x = new URL(u, location.href); return x.origin !== location.origin; } catch (e) { return false; } };
   var out = function (u) { try { T().opener.openUrl(new URL(u, location.href).href); } catch (e) {} };
@@ -39,6 +39,7 @@ fn main() {
             let url = "https://tv.thepriestnation.org/#home".parse().expect("app address");
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
                 .title("CCW Studios")
+                .on_document_title_changed(|w, t| { if !t.trim().is_empty() { let _ = w.set_title(&t); } })
                 .theme(Some(tauri::Theme::Dark))
                 .inner_size(1360.0, 860.0)
                 .min_inner_size(420.0, 600.0)
