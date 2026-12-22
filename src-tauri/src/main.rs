@@ -36,7 +36,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
-            let url = "https://tpn-church-admin.thepriestnation-inc.workers.dev/".parse().expect("app address");
+            let url = "https://admin.thepriestnation.org/".parse().expect("app address");
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
                 .title("TPN Church Admin")
                 .theme(Some(tauri::Theme::Dark))
