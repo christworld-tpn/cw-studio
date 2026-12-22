@@ -741,6 +741,25 @@ function instAsk() {
     '<button class="btn full" id="instno" style="margin-top:8px">Not now</button></div>');
   const g = $('#instgo', s); if (g) g.onclick = doInstall; const o = $('#instok', s); if (o) o.onclick = closeSheet; $('#instno', s).onclick = closeSheet;
 }
+/* after a rename: an old Windows app or an iPhone icon keeps the old name, so say once how to get the new one */
+const WIN_DL = 'https://github.com/christworld-tpn/cw-studio/raw/' + (HOST ? 'cw-host-desktop-bin/CCW-Studios-Host-Setup.exe' : 'cw-desktop-bin/CCW-Studios-Setup.exe');
+function renameAsk() {
+  if (!S.user || $('.sheet') || $('#guide')) return;
+  const oldWin = !!self.CW_DESKTOP && !self.CW_DESK_V, oldSite = /(^|\.)(cw-studios|cw-host)\.pages\.dev$/.test(location.hostname), iconI = navigator.standalone === true;
+  if (!oldWin && !oldSite && !iconI) return;
+  const key = 'cwRen-CCW', today = new Date().toDateString(); let seen = null; try { seen = localStorage.getItem(key); } catch (e) {}
+  if (oldWin || oldSite ? seen === today : seen) return; try { localStorage.setItem(key, today); } catch (e) {}
+  const nm = esc(S.name) + (HOST ? ' Host' : ''), site = HOST ? 'host.thepriestnation.org' : 'tv.thepriestnation.org';
+  const body = oldWin
+    ? '<p class="muted sm">Your app already shows everything new. To get the new name on your computer too, install the new Windows app. It replaces this one by itself.</p><button class="btn gold full" id="rngo">Get the new Windows app</button>'
+    : iconI
+      ? '<p class="muted sm" style="text-align:left;line-height:1.7">Your app has already updated. If the name under your home-screen icon is still the old one:<br>1. Press and hold the icon, tap <b>Remove App</b>, then <b>Remove from Home Screen</b>. Only the icon goes; your account stays.<br>2. Open <b>' + site + '</b> in Safari.<br>3. Tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</p><button class="btn gold full" id="rnok">OK</button>'
+      : '<p class="muted sm">We have a new address: <b>' + site + '</b>. Please use it from now on and add it to your home screen.</p><button class="btn gold full" id="rnsite">Open ' + site + '</button>';
+  const s = sheet('<div style="text-align:center;padding:6px 4px 2px"><img src="icons/' + (HOST ? 'host-' : '') + 'icon-192.png" alt="" style="width:72px;height:72px;border-radius:18px"><h3 style="margin:12px 0 4px">We are now ' + nm + '</h3>' + body + '<button class="btn full" id="rnno" style="margin-top:8px">' + (iconI ? 'Close' : 'Later') + '</button></div>');
+  const g = $('#rngo', s); if (g) g.onclick = () => { window.open(WIN_DL, '_blank'); closeSheet(); };
+  const o = $('#rnok', s); if (o) o.onclick = closeSheet; const w = $('#rnsite', s); if (w) w.onclick = () => { location.href = 'https://' + site + '/'; };
+  $('#rnno', s).onclick = closeSheet;
+}
 /* the bottom bar stays at the bottom of the screen (some iPhones moved it up after scrolling or typing) */
 let navFixT = 0;
 function navFix() {
@@ -800,7 +819,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v36';
+  const APPV = 'v37';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
@@ -929,7 +948,7 @@ function render() {
   if (r !== 'testimonies') testiStop(); if (r !== 'rooms') roomsStop();
   bindCommon(); bindHome(); if (r === 'testimonies') bindTesti(); if (r === 'rooms') bindRooms(); if (r === 'search') bindSearch(); if (r === 'me') bindMe(); if (r === 'cat') bindCat(a); if (r === 'cats') bindCats(); else if (!$('.hh [data-hero]')) pvStop();
   if (r === 'tv') bindTV(); else tvPlace();
-  wPlace(); guideMaybe(); navFixSoon(); followMaybe(r); if (r === 'home' && isIOSdev()) setTimeout(instAsk, 4000);
+  wPlace(); guideMaybe(); navFixSoon(); followMaybe(r); if (r === 'home' && isIOSdev()) setTimeout(instAsk, 4000); if (r === 'home' || r === 'studio') setTimeout(renameAsk, 2500);
 }
 // the row of category buttons keeps where it was scrolled, and the chosen button stays in view
 let tabsX = 0;
@@ -1864,21 +1883,29 @@ const BG = { a: null, hls: null, on: false };
 const SILENT = 'data:audio/mp4;base64,AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAAAhmcmVlAAAAGm1kYXQhEAUgpBv/wAAAAAAAAAAAAAAAAAAA';
 const bgUnlock = () => { if (BG.a) return; const a = BG.a = document.createElement('audio'); a.setAttribute('playsinline', ''); a.preload = 'auto'; a.hidden = true; document.body.appendChild(a); a.src = SILENT; a.play().then(() => a.pause()).catch(() => { BG.a = null; a.remove(); }); };
 ['click', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, bgUnlock, true));
+/* leaving the app: keep the same player going (the phone allows sound in the background), and only if the phone stops it, try a sound-only copy */
+const bgSess = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} };
+const byUser = () => Date.now() - (P.userPause || 0) < 1500;
+function bgSwap() {
+  const el = P.el, j = P.data, a = BG.a; if (BG.on || !el || !a || el.tagName !== 'VIDEO' || !j) return;
+  const src = j.hls || (j.mp4 && j.mp4.length && (j.mp4[Math.min(P.qi || 0, j.mp4.length - 1)] || j.mp4[0]).url); if (!src) return;
+  const at = j.tv && TV.item && TV.item.s ? null : el.currentTime; BG.on = true; el.pause();
+  if (j.hls && window.Hls && Hls.isSupported() && !canNative()) { BG.hls = new Hls(); BG.hls.loadSource(j.hls); BG.hls.attachMedia(a); } else a.src = src;
+  const seekTo = () => { try { a.currentTime = j.tv && TV.item ? (Date.now() - TV.item.s) / 1000 : j.live ? a.currentTime : at; } catch (e) {} };
+  a.onloadedmetadata = () => { seekTo(); a.play().catch(() => {}); }; a.play().catch(() => {});
+  a.onended = () => { if (j.tv && TV.on) { BG.on = false; P.mode = 'audio'; tvPlay(true); P.mode = ls.get('cwMode', 'video'); } };
+}
+function bgKeep() { const el = P.el; if (!document.hidden || BG.on || !el || !el.paused || el.ended || byUser()) return; el.play().catch(bgSwap); }
 document.addEventListener('visibilitychange', () => {
   const el = P.el, j = P.data, a = BG.a;
   if (document.hidden) {
-    const now = Date.now(), wasOn = !el || !el.paused || (now - (P.pauseAt || 0) < 1500 && now - (P.userPause || 0) > 1500); // the phone may pause it a moment before telling us
-    if (!el || !a || !wasOn || el.tagName !== 'VIDEO' || !j) return;
-    const src = j.hls || (j.mp4 && j.mp4.length && (j.mp4[Math.min(P.qi || 0, j.mp4.length - 1)] || j.mp4[0]).url); if (!src) return;
-    const at = j.tv && TV.item && TV.item.s ? null : el.currentTime; BG.on = true; el.pause();
-    if (j.hls && window.Hls && Hls.isSupported() && !canNative()) { BG.hls = new Hls(); BG.hls.loadSource(j.hls); BG.hls.attachMedia(a); } else a.src = src;
-    const seekTo = () => { try { a.currentTime = j.tv && TV.item ? (Date.now() - TV.item.s) / 1000 : j.live ? a.currentTime : at; } catch (e) {} };
-    a.onloadedmetadata = () => { seekTo(); a.play().catch(() => {}); }; a.play().catch(() => {});
-    a.onended = () => { if (j.tv && TV.on) { BG.on = false; P.mode = 'audio'; tvPlay(true); P.mode = ls.get('cwMode', 'video'); } };
+    if (!el || !j) return; bgSess();
+    const now = Date.now(), wasOn = !el.paused || (now - (P.pauseAt || 0) < 1500 && !byUser()); // the phone may pause it a moment before telling us
+    if (wasOn && el.paused) bgKeep();
   } else if (BG.on) {
     BG.on = false; const t = a.currentTime; a.pause(); a.onended = null; if (BG.hls) { try { BG.hls.destroy(); } catch (e) {} BG.hls = null; } a.removeAttribute('src'); a.load();
     if (el && el.tagName === 'VIDEO' && j) { try { if (j.tv && TV.item) el.currentTime = (Date.now() - TV.item.s) / 1000; else if (!j.live) el.currentTime = t; } catch (e) {} el.play().catch(() => {}); }
-  }
+  } else if (el && j && el.paused && !el.ended && P.bgStop && !byUser()) { P.bgStop = 0; el.play().catch(() => {}); }
 });
 /* Save for later and Favourites: two small buttons on the player; the lists are on the Me page */
 const SVI = { later: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>', fav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-8-5.2-8-11A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.5c0 5.8-8 11-8 11z"/></svg>' };
@@ -2076,7 +2103,7 @@ function mediaSession(v) {
   try {
     navigator.mediaSession.metadata = new MediaMetadata({ title: v.t, artist: S.name, album: catOf(v.c).name, artwork: v.th ? [{ src: v.th, sizes: '640x360', type: 'image/jpeg' }] : [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
     const ms = navigator.mediaSession, el = () => P.el;
-    ms.setActionHandler('play', () => el() && el().play()); ms.setActionHandler('pause', () => { if (P.data && P.data.tv) return; el() && el().pause(); });
+    ms.setActionHandler('play', () => el() && el().play()); ms.setActionHandler('pause', () => { if (P.data && P.data.tv) return; P.userPause = Date.now(); el() && el().pause(); });
     if (!P.data.live && !P.data.tv) { ms.setActionHandler('seekbackward', () => el() && (el().currentTime -= 10)); ms.setActionHandler('seekforward', () => el() && (el().currentTime += 10)); try { ms.setActionHandler('seekto', d => el() && (el().currentTime = d.seekTime)); } catch (e) {} }
   } catch (e) {}
 }
@@ -2085,7 +2112,7 @@ function bindPlayer(v, box, el) {
   let dragging = false;
   const showUI = () => { box.classList.remove('hideui'); clearTimeout(P.hideT); if (!el.paused && !$('.menu', box)) P.hideT = setTimeout(() => box.classList.add('hideui'), 3200); };
   const setPP = () => { pp.innerHTML = el.paused ? ICON.play : ICON.pause; box.classList.toggle('paused', el.paused); showUI(); const mp = WD.dock && $('.wmpp', WD.dock); if (mp) mp.textContent = el.paused ? '▶' : '❚❚'; };
-  el.addEventListener('play', setPP); el.addEventListener('pause', setPP); el.addEventListener('pause', () => { P.pauseAt = Date.now(); });
+  el.addEventListener('play', setPP); el.addEventListener('pause', setPP); el.addEventListener('pause', () => { P.pauseAt = Date.now(); if (document.hidden && P.el === el && !byUser()) { P.bgStop = 1; bgKeep(); } }); el.addEventListener('play', bgSess);
   // Commonwealth TV is a real channel: it is never paused and never behind; if anything pauses it, it carries on at the right minute
   if (P.data.tv) el.addEventListener('pause', () => setTimeout(() => { if (BG.on || document.hidden || P.el !== el || !TV.on || !el.paused || el.ended) return; const it = TV.item; if (it && it.s) el.currentTime = Math.max(0, (Date.now() - it.s) / 1000); el.play().catch(() => { box.classList.remove('hideui'); }); }, 250));
   // the loading circle shows only while the picture is really waiting, never while it plays
