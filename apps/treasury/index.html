@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><!-- build 34 -->
+<head><!-- build 36 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TPN Treasury</title>
@@ -1011,7 +1011,7 @@ body.chat-e .tg-menu{background:#fff!important;box-shadow:0 6px 24px rgba(0,0,0,
  .dv-r2,.dv-r3,.dv-col2{display:flex;flex-direction:column;gap:14px}
  .dv-r2{margin-top:0}
  .dv-card{padding:16px}
- .dv-bars{--h:96px}.dv-bw{height:96px}
+ .dv-bw{height:var(--h)}
  .dv-dsvg{width:120px;height:120px}
  .dv-tbl td.dv-hide{display:none}
  .dv-tbl td:nth-child(3){display:none}
@@ -2452,10 +2452,10 @@ function chatScreen(){
   </div>`;
 }
 const CHAT_PAL={j:{n:'Warm Light',bg:'#d9dde4',in:'#ffffff',me:'#f3e6c3',bt:'#b8964c'},a:{n:'WhatsApp dark',bg:'#0b141a',in:'#202c33',me:'#005c4b',bt:'#00a884'},b:{n:'Navy & Gold',bg:'#0d1321',in:'#1a2336',me:'#24345a',bt:'#b8964c'},c:{n:'Royal Purple & Gold',bg:'#120f1a',in:'#211b2e',me:'#3b2e5c',bt:'#b8964c'},d:{n:'Emerald & Gold',bg:'#0a1511',in:'#16281f',me:'#1d4a38',bt:'#b8964c'},e:{n:'Light',bg:'#efeae2',in:'#ffffff',me:'#d9fdd3',bt:'#00a884'}};
-const chatPal = () => { let p='j'; try{ p=localStorage.getItem('tpnChatPal')||'j'; }catch(e){} return CHAT_PAL[p]?p:'j'; };
+const chatPal = () => { let p='j'; try{ p=localStorage.getItem('tpnChatPal2')||'j'; }catch(e){} return CHAT_PAL[p]?p:'j'; };
 function chatPalSheet(){ const cur=chatPal();
   openSheet('Chat colours', `<p class="sub" style="margin-top:0">Choose how your chats look. This changes it on this phone only.</p><div class="palpick">${Object.entries(CHAT_PAL).map(([k,p])=>`<button type="button" data-pal="${k}" class="${k===cur?'on':''}" aria-pressed="${k===cur}"><span class="psw" style="background:${p.bg}"><i class="r" style="background:${p.in}"></i><i class="m" style="background:${p.me}"></i><i class="b" style="background:${p.bt}"></i></span><b>${esc(p.n)}</b>${k==='j'?'<br><span class="sub">Standard</span>':k==='b'?'<br><span class="sub">The church colours</span>':''}</button>`).join('')}</div>`);
-  document.querySelectorAll('[data-pal]').forEach(b=>b.onclick=()=>{ try{ localStorage.setItem('tpnChatPal', b.dataset.pal); }catch(e){} document.querySelectorAll('[data-pal]').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b); }); const tg=$('#tg'); if(tg){ tg.className=tg.className.replace(/\bpal-\w\b/,'pal-'+b.dataset.pal); } document.body.classList.toggle('chat-e', ['e','j'].includes(b.dataset.pal)); toast('Chat colours: '+CHAT_PAL[b.dataset.pal].n); }); }
+  document.querySelectorAll('[data-pal]').forEach(b=>b.onclick=()=>{ try{ localStorage.setItem('tpnChatPal2', b.dataset.pal); }catch(e){} document.querySelectorAll('[data-pal]').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b); }); const tg=$('#tg'); if(tg){ tg.className=tg.className.replace(/\bpal-\w\b/,'pal-'+b.dataset.pal); } document.body.classList.toggle('chat-e', ['e','j'].includes(b.dataset.pal)); toast('Chat colours: '+CHAT_PAL[b.dataset.pal].n); }); }
 function pageMessages(){ return CH.open ? chatScreen() : chatList(); }
 /* WhatsApp-style extras: reactions, forwarding, editing, voice-note waveform */
 const WA={ fw:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M14 5l7 7-7 7v-4.1C9 14.9 5.5 16.5 3 20c1-5 4-10 11-11z"/></svg>', REACT:['👍','❤️','😂','😮','😢','🙏'] };
@@ -4895,7 +4895,17 @@ if(!window.firebase || !window.TPN_FIREBASE_CONFIG || !window.TPN_FIREBASE_CONFI
   $('#signOut').onclick=async()=>{ await forgetKey(); await disablePush(); stop(); (localStorage.removeItem('tpnIn'),AUTH.signOut()); };
   $('#lockBtn').onclick=async()=>{ const u=AUTH.currentUser; await forgetKey(); const vd=S.vaultDoc; stop(); S.vaultDoc=vd; S.db=firebase.firestore(); document.body.classList.remove('out'); vaultUnlock(u,'The records are locked on this device.'); };
 }
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  /* updates arrive by themselves: the app checks for a new version now and then, and once it has it, reloads at a quiet moment (never while someone is typing, recording, uploading, in a call or has a form open) */
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    const check=()=>{ reg.update().catch(()=>{}); };
+    setInterval(check, 5*60000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') check(); }); addEventListener('online', check);
+  }).catch(()=>{});
+  let had=!!navigator.serviceWorker.controller, want=false;
+  const busy=()=>{ try{ const a=document.activeElement; if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return true; if(document.querySelector('.ov')) return true; if(typeof CALL!=='undefined' && CALL.id) return true; if(typeof UP!=='undefined' && UP.busy) return true; if(typeof REC!=='undefined' && REC.mr) return true; }catch(e){} return false; };
+  const go=()=>{ if(!want) return; if(document.visibilityState==='hidden' || !busy()){ want=false; location.reload(); } else setTimeout(go, 3000); };
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!had){ had=true; return; } want=true; go(); });
+}
 }
 </script>
 </body>

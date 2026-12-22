@@ -1,6 +1,6 @@
 // Keeps the app shell available offline, and shows phone alerts even when the app is closed.
 // Records sync through Firebase.
-const CACHE = 'tpn-treasury-v34';
+const CACHE = 'tpn-treasury-v36';
 const SHELL = ['./', './index.html', './config.js', './logo.png', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './fb/firebase-app-compat.js', './fb/firebase-auth-compat.js', './fb/firebase-firestore-compat.js', './fb/firebase-messaging-compat.js'];
 
@@ -40,7 +40,7 @@ self.addEventListener('notificationclick', e => {
 });
 
 // ---- offline shell ----
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); }); // always the newest files, never an old browser copy
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'tpn-fonts').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
