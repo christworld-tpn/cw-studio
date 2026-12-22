@@ -1,8 +1,8 @@
 {
   "id": "/cw-host",
-  "name": "TPN Studios Host",
-  "short_name": "TPN Host",
-  "description": "The media team's app for TPN Studios: publish, cut, schedule and manage.",
+  "name": "CCW Studios Host",
+  "short_name": "CCW Host",
+  "description": "The media team's app for CCW Studios: publish, cut, schedule and manage.",
   "start_url": "./#studio",
   "scope": "./",
   "display": "fullscreen",
