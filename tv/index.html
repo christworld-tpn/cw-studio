@@ -731,15 +731,57 @@ const isIOSdev = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigato
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.ev = e; setTimeout(instAsk, 3000); });
 addEventListener('appinstalled', () => { INST.ev = null; toast('CCW Studios is on your home screen ✓'); });
 async function doInstall() { const e = INST.ev; if (!e) return; INST.ev = null; try { e.prompt(); await e.userChoice; } catch (x) {} closeSheet(); if (route()[0] === 'me') render(); }
-function instAsk() {
-  if (isInstalled() || !S.user || $('.sheet') || $('#guide')) return; let done = null; try { done = localStorage.getItem('cwInst'); } catch (e) {} if (done) return;
-  const isI = isIOSdev() && /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent); if (!INST.ev && !isI) return;
-  try { localStorage.setItem('cwInst', '1'); } catch (e) {}
-  const s = sheet('<div style="text-align:center;padding:6px 4px 2px"><img src="icons/' + (HOST ? 'host-' : '') + 'icon-192.png" alt="" style="width:72px;height:72px;border-radius:18px"><h3 style="margin:12px 0 4px">Put ' + esc(S.name) + (HOST ? ' Host' : '') + ' on your home screen</h3>' +
-    (INST.ev ? '<p class="muted sm">It opens like any other app, full screen, with its own icon.</p><button class="btn gold full" id="instgo">Install the app</button>'
-      : '<p class="muted sm" style="text-align:left;line-height:1.7">1. Tap the <b>Share</b> button at the bottom of Safari.<br>2. Scroll and tap <b>Add to Home Screen</b>.<br>3. Tap <b>Add</b>. The app icon appears on your home screen.</p><button class="btn gold full" id="instok">OK</button>') +
-    '<button class="btn full" id="instno" style="margin-top:8px">Not now</button></div>');
-  const g = $('#instgo', s); if (g) g.onclick = doInstall; const o = $('#instok', s); if (o) o.onclick = closeSheet; $('#instno', s).onclick = closeSheet;
+/* Add to Home Screen: on iPhone a step-by-step guide (Safari has no install button for web apps); on Android and computers the phone's own Install button */
+const HSG = '<style>.hsg{text-align:center;padding:4px 2px 0}.hsg h3{margin:10px 0 4px;font-size:19px}.hsg .st{font-size:12px;color:var(--gold2);letter-spacing:.02em;margin-top:2px}.hsg .tx{color:var(--mut);font-size:15px;line-height:1.55;margin:8px 4px 14px;min-height:46px}.hsg .tx b{color:var(--tx)}' +
+  '.hsg .fig{position:relative;height:196px;margin:12px auto 4px;max-width:330px;border-radius:20px;background:#0f1013;border:1px solid var(--line);overflow:hidden;text-align:left}' +
+  '.hsg .dots{display:flex;gap:6px;justify-content:center;margin:2px 0 12px}.hsg .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff30}.hsg .dots i.on{background:var(--gold);width:20px;border-radius:4px}' +
+  '.hsg .row2{display:flex;gap:8px}.hsg .row2 .btn{flex:1}' +
+  '.hsg .sbar{position:absolute;left:10px;right:10px;bottom:14px;height:46px;border-radius:23px;background:#2b2c31;display:flex;align-items:center;gap:8px;padding:0 6px;box-shadow:0 6px 20px #0008}' +
+  '.hsg .sbar .c{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:18px;flex:none}.hsg .sbar .u{flex:1;text-align:center;font-size:12.5px;color:#e7e7ea;white-space:nowrap;overflow:hidden}' +
+  '.hsg .hi{position:relative;background:#3a3b41}.hsg .hi:after{content:"";position:absolute;inset:-5px;border-radius:inherit;border:2.5px solid var(--gold);animation:hsp 1.4s ease-out infinite}' +
+  '@keyframes hsp{0%{opacity:1;transform:scale(.92)}100%{opacity:0;transform:scale(1.25)}}@media (prefers-reduced-motion:reduce){.hsg .hi:after{animation:none}}' +
+  '.hsg .menu{position:absolute;right:12px;bottom:12px;width:190px;border-radius:16px;background:#2b2c31;padding:6px;box-shadow:0 8px 24px #000a}.hsg .menu div{padding:8px 10px;border-radius:10px;font-size:13.5px;color:#e7e7ea;display:flex;justify-content:space-between}' +
+  '.hsg .menu div.hi{border-radius:10px}.hsg .page{position:absolute;inset:12px 12px 0;border-radius:12px 12px 0 0;background:#1d1e22;padding:10px 12px}.hsg .page .ln{height:8px;border-radius:4px;background:#ffffff14;margin:8px 0}' +
+  '.hsg .ic{width:44px;height:44px;border-radius:11px;flex:none}.hsg .add{position:absolute;inset:10px;border-radius:14px;background:#2b2c31;padding:10px 12px;color:#e7e7ea;font-size:13px}' +
+  '.hsg .add .tp{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.hsg .add .tp span{color:#9da1a8}.hsg .add .tp b{color:#0a84ff;padding:3px 8px;border-radius:9px}' +
+  '.hsg .tg{width:38px;height:22px;border-radius:11px;background:#34c759;position:relative;flex:none}.hsg .tg:after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}' +
+  '.hsg .home{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,50px);justify-content:center;align-content:center;gap:14px 20px;padding:0;background:linear-gradient(160deg,#1b2a4a,#3b2a52)}.hsg .home span{display:block;width:50px;height:50px;border-radius:12px;background:#ffffff22}.hsg .home .me{background:none;text-align:center;font-size:9.5px;color:#fff;white-space:nowrap;width:50px;display:flex;flex-direction:column;align-items:center}.hsg .home .me img{width:50px;height:50px;border-radius:12px;display:block;margin-bottom:3px}</style>';
+const ICO = () => 'icons/' + (HOST ? 'host-' : '') + 'icon-192.png', SITE = () => HOST ? 'host.thepriestnation.org' : 'tv.thepriestnation.org';
+const isSafariI = () => isIOSdev() && /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram/.test(navigator.userAgent);
+function hsSteps() {
+  const nm = esc(S.name) + (HOST ? ' Host' : ''), share = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>';
+  const bar = hi => '<div class="page"><div class="ln" style="width:60%"></div><div class="ln"></div><div class="ln" style="width:80%"></div></div><div class="sbar"><span class="c">‹</span><span class="u">' + SITE() + '</span><span class="c' + (hi ? ' hi' : '') + '">•••</span></div>';
+  const st = [];
+  if (!isSafariI()) st.push({ t: 'Open this page in Safari', x: 'Adding to the Home Screen works best from <b>Safari</b>. Copy the link, open Safari, paste it in the address bar and go.', f: '<div class="page"><div class="ln" style="width:50%"></div><div class="ln"></div></div><div class="sbar"><span class="u hi" style="border-radius:16px;padding:8px 0">' + SITE() + '</span></div>', b: '<button class="btn gold full" id="hscopy">Copy the link</button>' });
+  st.push({ t: 'Tap the ••• button', x: 'At the bottom of Safari, tap the <b>•••</b> button next to the address bar. <span style="font-size:13px">(On older iPhones, tap the <b>Share</b> button ' + share + ' and skip to step ' + (st.length + 3) + '.)</span>', f: bar(true) });
+  st.push({ t: 'Tap Share', x: 'A small menu opens. Tap <b>Share</b>.', f: bar(false).replace('<div class="sbar">', '<div class="sbar" style="opacity:.35">') + '<div class="menu"><div>Add Bookmark <span>☆</span></div><div class="hi">Share <span>' + share + '</span></div><div>Find on Page <span>⌕</span></div></div>' });
+  st.push({ t: 'Tap Add to Home Screen', x: 'Scroll down the list and tap <b>Add to Home Screen</b>.', f: '<div class="menu" style="left:12px;right:12px;width:auto;top:12px;bottom:auto"><div>Copy <span>⧉</span></div><div>Add to Reading List <span>◯</span></div><div>Add to Favourites <span>☆</span></div><div class="hi">Add to Home Screen <span>⊞</span></div></div>' });
+  st.push({ t: 'Tap Add', x: 'Leave <b>Open as Web App</b> switched on, then tap <b>Add</b> at the top right.', f: '<div class="add"><div class="tp"><span>Cancel</span><span style="color:#e7e7ea">Add to Home Screen</span><b class="hi">Add</b></div><div style="display:flex;gap:10px;align-items:center"><img class="ic" src="' + ICO() + '" alt=""><div><b>' + nm + '</b><div style="color:#9da1a8;font-size:11.5px">' + SITE() + '</div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff14">Open as Web App <span class="tg"></span></div></div>' });
+  st.push({ t: 'Done', x: 'The <b>' + nm + '</b> icon is now on your Home Screen. Open the app from there each time.', f: '<div class="home">' + '<span></span>'.repeat(5) + '<div class="me"><img src="' + ICO() + '" alt="">' + nm + '</div>' + '<span></span>'.repeat(2) + '</div>', last: 1 });
+  return st;
+}
+function hsGuide() {
+  const st = hsSteps(); let i = -1, s;
+  const draw = () => {
+    if (i < 0) { s.innerHTML = s.querySelector('.shtop').outerHTML + HSG + '<div class="hsg"><img src="' + ICO() + '" alt="" style="width:76px;height:76px;border-radius:19px;margin-top:6px"><h3>Want the app to appear on your Home Screen?</h3><p class="tx">' + esc(S.name) + (HOST ? ' Host' : '') + ' will open like any other app, full screen, with its own icon. It takes about 30 seconds.</p><button class="btn gold full" id="hsyes">Yes, show me how</button><button class="btn full" id="hsno" style="margin-top:8px">Not now</button></div>'; }
+    else { const k = st[i], n = st.length - 1;
+      s.innerHTML = s.querySelector('.shtop').outerHTML + HSG + '<div class="hsg">' + (k.last ? '' : '<div class="st">Step ' + (i + 1) + ' of ' + n + '</div>') + '<h3>' + k.t + '</h3><div class="fig">' + k.f + '</div><div class="dots">' + st.map((x, j) => '<i' + (j === i ? ' class="on"' : '') + '></i>').join('') + '</div><p class="tx">' + k.x + '</p>' + (k.b || '') +
+        (k.last ? '<button class="btn gold full" id="hsok">Finish</button>' : '<div class="row2" style="margin-top:' + (k.b ? 8 : 0) + 'px"><button class="btn" id="hsbk">Back</button><button class="btn gold" id="hsnx">Next</button></div>') + '</div>'; }
+    s.querySelector('.shx').onclick = closeSheet;
+    const on = (id, f) => { const e = $('#' + id, s); if (e) e.onclick = f; };
+    on('hsyes', () => { i = 0; draw(); }); on('hsno', () => { try { localStorage.setItem('cwInst', String(Date.now())); } catch (e) {} closeSheet(); });
+    on('hsnx', () => { i++; draw(); }); on('hsbk', () => { i--; draw(); }); on('hsok', () => { try { localStorage.setItem('cwInst', 'done'); } catch (e) {} closeSheet(); });
+    on('hscopy', () => { const u = 'https://' + SITE() + '/'; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Link copied. Now open Safari and paste it.')).catch(() => toast(u)); });
+  };
+  s = sheet(''); draw();
+}
+function instAsk(force) {
+  if (isInstalled() || !S.user || $('.sheet') || $('#guide')) return; let done = null; try { done = localStorage.getItem('cwInst'); } catch (e) {}
+  if (!force && done && (done === 'done' || done === '1' && !isIOSdev() || Date.now() - (+done || 0) < 7 * 864e5)) return; // "Not now" asks again after a week
+  if (isIOSdev()) return hsGuide(); if (!INST.ev) return;
+  try { localStorage.setItem('cwInst', String(Date.now())); } catch (e) {}
+  const s = sheet('<div style="text-align:center;padding:6px 4px 2px"><img src="' + ICO() + '" alt="" style="width:72px;height:72px;border-radius:18px"><h3 style="margin:12px 0 4px">Want the app to appear on your Home Screen?</h3><p class="muted sm">It opens like any other app, full screen, with its own icon.</p><button class="btn gold full" id="instgo">Install the app</button><button class="btn full" id="instno" style="margin-top:8px">Not now</button></div>');
+  $('#instgo', s).onclick = doInstall; $('#instno', s).onclick = closeSheet;
 }
 /* after a rename: an old Windows app or an iPhone icon keeps the old name, so say once how to get the new one */
 const WIN_DL = 'https://github.com/christworld-tpn/cw-studio/raw/' + (HOST ? 'cw-host-desktop-bin/CCW-Studios-Host-Setup.exe' : 'cw-desktop-bin/CCW-Studios-Setup.exe');
@@ -819,7 +861,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v38';
+  const APPV = 'v39';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
