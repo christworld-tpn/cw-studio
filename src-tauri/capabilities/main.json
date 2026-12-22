@@ -1,9 +1,9 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "What the CW Studios page may ask Windows to do",
+  "description": "What the CC Studios page may ask Windows to do",
   "windows": ["main"],
-  "remote": { "urls": ["https://cw-host.pages.dev/*"] },
+  "remote": { "urls": ["https://host.thepriestnation.org/*", "https://cw-host.pages.dev/*"] },
   "permissions": [
     "core:default",
     "core:window:allow-set-fullscreen",

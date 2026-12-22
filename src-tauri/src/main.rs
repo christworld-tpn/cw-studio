@@ -1,4 +1,4 @@
-// CW Studios Host for Windows: its own window (no browser around it) that opens the church app.
+// CC Studios Host for Windows: its own window (no browser around it) that opens the church app.
 // The app keeps its files on the computer after the first start, so it opens fast, and always has the newest version.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -45,21 +45,21 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
-            let url = "https://cw-host.pages.dev/#studio".parse().expect("app address");
+            let url = "https://host.thepriestnation.org/#studio".parse().expect("app address");
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
-                .title("CW Studios Host")
+                .title("CC Studios Host")
                 .theme(Some(tauri::Theme::Dark))
                 .inner_size(1360.0, 860.0)
                 .min_inner_size(420.0, 600.0)
                 .initialization_script(BRIDGE)
                 .build()?;
             // closing the window only hides it, so uploads keep going; "Quit" by the clock really closes it
-            let open = MenuItem::with_id(app, "open", "Open CW Studios Host", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit CW Studios Host", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Open CC Studios Host", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit CC Studios Host", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("CW Studios Host")
+                .tooltip("CC Studios Host")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {
@@ -82,5 +82,5 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("error while running CW Studios Host");
+        .expect("error while running CC Studios Host");
 }
