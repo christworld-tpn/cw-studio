@@ -199,7 +199,7 @@ textarea.in{min-height:90px;resize:vertical}
 .search{margin:6px 16px 4px;display:flex;align-items:center;gap:8px;background:#ffffff10;border:1px solid #ffffff1a;border-radius:999px;padding:4px 14px}
 .search input{flex:1;background:none;border:0;outline:none;padding:9px 0;font-size:16px}
 
-/* CC TV */
+/* CW TV */
 .tvslot{aspect-ratio:16/9;margin:12px 14px 0;border-radius:16px;background:#000}
 @media(min-width:800px){.tvslot{max-width:900px;margin:12px auto 0}}
 .tvdock{z-index:25}
@@ -785,7 +785,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v32';
+  const APPV = 'v33';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
@@ -1087,7 +1087,7 @@ function giveCardsHTML() {
   return '<a class="gcard card" href="#give" data-give="1"><div class="gtile">' + GIVEI.env + '</div><div style="flex:1;min-width:0"><b>Give to The PriestNation</b><span>Offering, tithe, seed</span></div><span class="gpill g">Give</span></a>' +
     '<a class="gcard card pcard" href="#partner" data-partner="1"><div class="gtile">' + GIVEI.partner + '</div><div style="flex:1;min-width:0"><b>Partner with us</b><span>Become a Christ World Partner</span></div><span class="gpill">Join</span><i class="pwm">' + GIVEI.partner + '</i></a>';
 }
-/* while a message, live service or CC TV is playing, Give and Partner slide in now and then, then slide away */
+/* while a message, live service or CW TV is playing, Give and Partner slide in now and then, then slide away */
 const GP = { t: 0, shown: 0, last: 0, first: 4 * 60000, every: 15 * 60000, stay: 15000 };
 function gpTick() {
   clearTimeout(GP.t); GP.t = setTimeout(gpTick, 20000);
@@ -2020,7 +2020,7 @@ function startPlayer(v, first) {
   else if (audio) box.insertAdjacentHTML('afterbegin', '<div class="art">' + (v.th ? '<img class="a1" src="' + esc(v.th) + '" alt="">' : '') + '<div class="a2">🎧 Listening · keeps playing with the screen off</div><div class="eq"><i></i><i></i><i></i><i></i></div></div>');
   box.insertBefore(el, box.firstChild); P.el = el; el.playbackRate = P.rate; if (audio && v.au) { if (j.loop) auLoop(box, el); else auViz(box, el, v); }
   box.insertAdjacentHTML('beforeend', '<div class="spin" id="plspin"></div><div class="flash l" id="fl">« 10s</div><div class="flash r" id="fr">10s »</div><div class="ui">' +
-    '<div class="tl" style="left:' + (TV.on ? 10 : 56) + 'px">' + (j.live ? '<span class="livetag" id="lvt">LIVE</span>' : j.tv ? '<span class="livetag tvtag" id="tvt">ON CC TV</span>' : '') + '</div>' +
+    '<div class="tl" style="left:' + (TV.on ? 10 : 56) + 'px">' + (j.live ? '<span class="livetag" id="lvt">LIVE</span>' : j.tv ? '<span class="livetag tvtag" id="tvt">ON CW TV</span>' : '') + '</div>' +
     '<div class="mid">' + (j.live || j.tv ? '' : '<button id="brw" aria-label="Back 10 seconds">' + ICON.rw + '</button>') + '<button class="big" id="bpp" aria-label="Play"' + (j.tv ? ' hidden' : '') + '>' + ICON.play + '</button>' + (j.live || j.tv ? '' : '<button id="bff" aria-label="Forward 10 seconds">' + ICON.ff + '</button>') + '</div>' +
     '<div class="bar">' + (j.live || j.tv ? '' : '<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek">') + '<div class="l1"><span id="tm">' + (j.live || j.tv ? '' : '0:00 / ' + fmtT(j.dur)) + '</span><span class="sp"></span>' +
     (j.live || j.tv ? '' : '<button id="bsv" class="lsb" aria-label="Save for later">' + SVI.later + '</button><button id="bfv" class="lsb" aria-label="Add to favourites">' + SVI.fav + '</button>') + '<button id="bset" aria-label="Settings">' + ICON.gear + '</button>' + (!audio && document.pictureInPictureEnabled ? '<button id="bpip" aria-label="Picture in picture">' + ICON.pip + '</button>' : '') + (j.tv ? '' : '<button id="bfs" aria-label="Full screen">' + (document.fullscreenElement || document.webkitFullscreenElement ? ICON.fsx : ICON.fs) + '</button>') + '</div></div></div>' + (j.tv ? '<button class="tvfsb" id="bfs" aria-label="Full screen">' + (document.fullscreenElement || document.webkitFullscreenElement ? ICON.fsx : ICON.fs) + '</button>' : ''));
@@ -2061,7 +2061,7 @@ function bindPlayer(v, box, el) {
   const showUI = () => { box.classList.remove('hideui'); clearTimeout(P.hideT); if (!el.paused && !$('.menu', box)) P.hideT = setTimeout(() => box.classList.add('hideui'), 3200); };
   const setPP = () => { pp.innerHTML = el.paused ? ICON.play : ICON.pause; box.classList.toggle('paused', el.paused); showUI(); const mp = WD.dock && $('.wmpp', WD.dock); if (mp) mp.textContent = el.paused ? '▶' : '❚❚'; };
   el.addEventListener('play', setPP); el.addEventListener('pause', setPP); el.addEventListener('pause', () => { P.pauseAt = Date.now(); });
-  // CC TV is a real channel: it is never paused and never behind; if anything pauses it, it carries on at the right minute
+  // CW TV is a real channel: it is never paused and never behind; if anything pauses it, it carries on at the right minute
   if (P.data.tv) el.addEventListener('pause', () => setTimeout(() => { if (BG.on || document.hidden || P.el !== el || !TV.on || !el.paused || el.ended) return; const it = TV.item; if (it && it.s) el.currentTime = Math.max(0, (Date.now() - it.s) / 1000); el.play().catch(() => { box.classList.remove('hideui'); }); }, 250));
   // the loading circle shows only while the picture is really waiting, never while it plays
   // the loading circle shows only when the picture is really stuck: meant to play, but no progress for 0.8 s
@@ -2073,7 +2073,7 @@ function bindPlayer(v, box, el) {
   el.addEventListener('timeupdate', () => {
     if (P.el !== el || !P.data) return;
     if (!live) { const d = el.duration || P.data.dur || 0; if (!dragging && d) { seek.value = Math.round(el.currentTime / d * 1000); paintSeek(); } tm.textContent = fmtT(el.currentTime) + ' / ' + fmtT(d); saveProg(); }
-    else if (P.data.tv) { const tg = $('#tvt', box), it = TV.item; if (tg && it && it.s) { const behind = el.currentTime < (Date.now() - it.s) / 1000 - 20; tg.classList.toggle('behind', behind); tg.textContent = behind ? 'BACK TO TV' : 'ON CC TV'; } }
+    else if (P.data.tv) { const tg = $('#tvt', box), it = TV.item; if (tg && it && it.s) { const behind = el.currentTime < (Date.now() - it.s) / 1000 - 20; tg.classList.toggle('behind', behind); tg.textContent = behind ? 'BACK TO TV' : 'ON CW TV'; } }
     else { const lv = $('#lvt', box); if (lv && el.seekable.length) { const behind = el.seekable.end(el.seekable.length - 1) - el.currentTime > 25; lv.classList.toggle('behind', behind); lv.textContent = behind ? 'GO LIVE' : 'LIVE'; } }
   });
   el.addEventListener('progress', paintSeek);
@@ -2130,7 +2130,7 @@ function settingsMenu(box) {
     toast('Quality: ' + (i === 0 ? 'Original' : mp[i].label), 1400); });
 }
 
-/* ---------- CC TV: the channel that plays by itself ----------
+/* ---------- CW TV: the channel that plays by itself ----------
    The media team sets a schedule (tv_settings/channel). Every phone works out from the clock what is
    on now and starts it at the right minute, so everyone sees the same programme without a server
    broadcasting all day. When a live service starts, the channel switches to it. */
@@ -2243,7 +2243,7 @@ function tvInfoHTML(live, it) {
 function tvDock() {
   if (TV.dock) return TV.dock;
   const d = document.createElement('div'); d.className = 'tvdock'; d.id = 'tvdock';
-  d.innerHTML = '<div class="pl paused" id="pl"></div><a class="tvminiinfo" href="#tv"><b id="tvmt"></b><small>CC TV · tap to open</small></a><button class="tvminiclose" id="tvmx" aria-label="Stop">✕</button>';
+  d.innerHTML = '<div class="pl paused" id="pl"></div><a class="tvminiinfo" href="#tv"><b id="tvmt"></b><small>CW TV · tap to open</small></a><button class="tvminiclose" id="tvmx" aria-label="Stop">✕</button>';
   document.body.appendChild(d); TV.dock = d; dragDown(d); miniSwipe(d, () => tvStop());
   $('#tvmx', d).onclick = e => { e.preventDefault(); tvStop(); };
   return d;
@@ -2261,7 +2261,7 @@ async function tvPlay(force) {
   const key = it && !it.gap ? (it.live ? 'L' : '') + it.v.id + '@' + it.s : 'gap';
   if (!force && TV.item && TV.key === key) return;
   TV.item = it; TV.key = key;
-  const d = tvDock(), box = $('#pl', d); const mt = $('#tvmt', d); if (mt) mt.textContent = it && !it.gap ? (it.live ? it.v.t : progName(it.seg) || it.v.t) : 'CC TV';
+  const d = tvDock(), box = $('#pl', d); const mt = $('#tvmt', d); if (mt) mt.textContent = it && !it.gap ? (it.live ? it.v.t : progName(it.seg) || it.v.t) : 'CW TV';
   if (P.hls) { try { P.hls.destroy(); } catch (e) {} P.hls = null; } if (P.el) { try { P.el.pause(); } catch (e) {} P.el.remove(); P.el = null; }
   box.innerHTML = '';
   if (!it || it.gap) { box.innerHTML = '<div class="msg"><div><img src="logo.png" style="width:70px;opacity:.8"><br>Nothing is on right now.<br><span class="muted">The channel starts again at ' + esc(it && it.e ? clock(it.e) : 'the next programme') + '.</span></div></div>'; return; }
@@ -2332,7 +2332,7 @@ function stTV(box) {
   $$('[data-d]', box).forEach(b => b.onclick = () => { tvDayTab = b.dataset.d; stTV(box); });
   $$('[data-b]', box).forEach(b => b.onclick = () => editBlock(blocks.find(x => x.id === b.dataset.b)));
   $('#tvadd').onclick = () => editBlock(null);
-  $$('[data-rb]', box).forEach(b => b.onclick = e => { e.stopPropagation(); const x = blocks.find(y => y.id === b.dataset.rb); remSheet({ title: x.name || 'CC TV', body: (x.name || 'A programme') + ' is coming up on CC TV. Tap to watch.', url: '#tv', at: blockNext(x) }); });
+  $$('[data-rb]', box).forEach(b => b.onclick = e => { e.stopPropagation(); const x = blocks.find(y => y.id === b.dataset.rb); remSheet({ title: x.name || 'CW TV', body: (x.name || 'A programme') + ' is coming up on CW TV. Tap to watch.', url: '#tv', at: blockNext(x) }); });
   $('#remnew').onclick = () => remSheet({ title: '', body: '', url: '#home', at: 0 }); remList();
   $('#tvfill').onchange = e => saveCh({ fill: e.target.checked });
   $('#tvlive').onchange = e => saveCh({ autoLive: e.target.checked });
@@ -2352,7 +2352,7 @@ function remList() {
 function remSheet(o) {
   const nextAt = o.at || 0, fmt = t => new Date(t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const s = sheet('<h3>Send a reminder</h3><label class="f">Title</label><input class="in" id="rmt" maxlength="80" value="' + esc(o.title) + '" placeholder="e.g. Morning Prayer">' +
-    '<label class="f">Message</label><textarea class="in" id="rmb" rows="3" maxlength="240" placeholder="e.g. Join us on CC TV in 15 minutes">' + esc(o.body) + '</textarea>' +
+    '<label class="f">Message</label><textarea class="in" id="rmb" rows="3" maxlength="240" placeholder="e.g. Join us on CW TV in 15 minutes">' + esc(o.body) + '</textarea>' +
     '<label class="f">When</label><select class="in" id="rmw"><option value="now">Now</option>' + (nextAt ? '<option value="15">15 minutes before it starts (' + esc(fmt(nextAt - 9e5)) + ')</option><option value="60">1 hour before it starts (' + esc(fmt(nextAt - 36e5)) + ')</option>' : '') + '<option value="at">At a time I choose</option></select>' +
     '<div id="rmaw" hidden><label class="f">Date and time</label><input class="in" type="datetime-local" id="rma"></div>' +
     '<p class="dim sm" style="margin:10px 2px 0">It reaches everyone who turned reminders on in the app. Reminders for later go out within 5 minutes of the time.</p><div class="err" id="rmerr"></div><button class="btn gold full" id="rmgo" style="margin-top:12px">Send now</button>');
@@ -2606,7 +2606,7 @@ function guideMaybe(force) {
   const G = [
     ['Welcome to ' + esc(S.name), 'Messages, worship and prayer from The PriestNation, all in one place. Here is a quick look around.', '<img src="logo.png" alt="" style="position:absolute;inset:0;margin:auto;width:120px;height:120px">'],
     ['Home', 'The newest messages are always at the top. The red line shows where you stopped, so you can carry on later.', img(th(0), 'width:100%;height:150px;object-fit:cover;display:block') + '<i style="position:absolute;left:0;top:147px;height:4px;width:45%;background:var(--red)"></i><div style="padding:10px 12px;font-weight:700">' + esc(vs[0] ? vs[0].t : 'Latest message') + '</div>'],
-    ['TV', 'CC TV plays all day by itself, like a real channel. When a service goes live, it switches to it automatically.', img(th(1), 'width:100%;height:100%;object-fit:cover;opacity:.85') + '<span style="position:absolute;left:12px;top:12px;background:var(--gold);color:#111;font-weight:800;font-size:12px;padding:4px 9px;border-radius:8px">ON NOW</span>'],
+    ['TV', 'CW TV plays all day by itself, like a real channel. When a service goes live, it switches to it automatically.', img(th(1), 'width:100%;height:100%;object-fit:cover;opacity:.85') + '<span style="position:absolute;left:12px;top:12px;background:var(--gold);color:#111;font-weight:800;font-size:12px;padding:4px 9px;border-radius:8px">ON NOW</span>'],
     ['Studio', 'Tap Studio at the bottom to see every category. Some are locked 🔒. If you were given a key, open the category and type it to unlock.', '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;height:100%">' + [0, 1, 2].map(k => img(th(k + 2), 'width:100%;height:100%;object-fit:cover;border-radius:12px')).join('') + '<div style="border-radius:12px;background:#000;display:grid;place-items:center;font-weight:800">🔒 Key</div></div>']];
   let i = 0; const o = document.createElement('div'); o.className = 'gd'; o.id = 'guide';
   const done = () => { ls.set('cwGuide', 1); o.remove(); };
@@ -2749,15 +2749,15 @@ async function drawSpace() {
     e.textContent = j.stores.length ? 'Free space used: ' + gbs(used) + ' of ' + gbs(cap) + ' (' + j.stores.map(x => x.label + ' ' + gbs(x.used) + '/' + gbs(x.cap) + (x.works === false ? ' ⚠ not connected' : ' ✓')).join(', ') + ')' : 'Video storage is not switched on yet.'; }
   catch (x) { e.textContent = 'Could not check the space.'; }
 }
-/* the host sees who is watching Live and CC TV right now (each viewer's app reports every 45 seconds) */
+/* the host sees who is watching Live and CW TV right now (each viewer's app reports every 45 seconds) */
 const WN = { un: null, all: false, docs: [] };
 function wnStop() { if (WN.un) { try { WN.un(); } catch (e) {} WN.un = null; } }
 function bindWatchNow() {
   wnStop(); const draw = () => {
     const b = $('#wnow'); if (!b) return; const now = Date.now(), L = WN.docs.filter(x => x.at && x.at.toMillis && now - x.at.toMillis() < 100000).sort((a, c) => String(a.n).localeCompare(String(c.n)));
     const nl = L.filter(x => x.w === 'live').length, nt = L.filter(x => x.w === 'tv').length, show = WN.all ? L : L.slice(0, 5);
-    b.innerHTML = '<b>👀 Watching now</b><div style="display:flex;gap:10px;margin:10px 0 6px"><div style="flex:1;text-align:center;padding:10px;border-radius:14px;background:#ff3b4d22;border:1px solid #ff3b4d55"><b style="font-size:24px;display:block">' + nl + '</b><small>on Live</small></div><div style="flex:1;text-align:center;padding:10px;border-radius:14px;background:#d6ad4a22;border:1px solid #d6ad4a55"><b style="font-size:24px;display:block">' + nt + '</b><small>on CC TV</small></div></div>' +
-      (L.length ? show.map(x => '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)"><span class="tav" style="width:30px;height:30px;font-size:12px">' + esc(initials(x.n)) + '</span><b style="flex:1;font-size:14px">' + esc(x.n) + '</b><small class="dim">' + (x.w === 'tv' ? 'TV' : 'Live') + '</small></div>').join('') + (L.length > 5 ? '<button class="btn sm" id="wnall" style="margin-top:8px">' + (WN.all ? 'Show fewer' : 'See all ' + L.length) + '</button>' : '') : '<p class="dim sm" style="margin:4px 0 0">Nobody is watching Live or CC TV right now.</p>');
+    b.innerHTML = '<b>👀 Watching now</b><div style="display:flex;gap:10px;margin:10px 0 6px"><div style="flex:1;text-align:center;padding:10px;border-radius:14px;background:#ff3b4d22;border:1px solid #ff3b4d55"><b style="font-size:24px;display:block">' + nl + '</b><small>on Live</small></div><div style="flex:1;text-align:center;padding:10px;border-radius:14px;background:#d6ad4a22;border:1px solid #d6ad4a55"><b style="font-size:24px;display:block">' + nt + '</b><small>on CW TV</small></div></div>' +
+      (L.length ? show.map(x => '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)"><span class="tav" style="width:30px;height:30px;font-size:12px">' + esc(initials(x.n)) + '</span><b style="flex:1;font-size:14px">' + esc(x.n) + '</b><small class="dim">' + (x.w === 'tv' ? 'TV' : 'Live') + '</small></div>').join('') + (L.length > 5 ? '<button class="btn sm" id="wnall" style="margin-top:8px">' + (WN.all ? 'Show fewer' : 'See all ' + L.length) + '</button>' : '') : '<p class="dim sm" style="margin:4px 0 0">Nobody is watching Live or CW TV right now.</p>');
     const a = $('#wnall'); if (a) a.onclick = () => { WN.all = !WN.all; draw(); };
   };
   WN.un = DB.collection('tv_watch').onSnapshot(q => { WN.docs = q.docs.map(d => d.data()); draw(); }, () => { const b = $('#wnow'); if (b) b.innerHTML = '<b>👀 Watching now</b><p class="dim sm">Could not load.</p>'; });
