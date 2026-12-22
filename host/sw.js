@@ -5,7 +5,7 @@ self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c =>
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || /^/windows/?$/.test(u.pathname)) return; // short download link: straight to the server
+  if (e.request.method !== 'GET' || u.origin !== location.origin || /^\/windows\/?$/.test(u.pathname)) return; // short download link: straight to the server
   // the page and settings: newest first, saved copy when offline; everything else: saved copy first
   const fresh = !/\.[a-z0-9]+$/i.test(u.pathname) || u.pathname.endsWith('.html') || u.pathname.endsWith('config.js'); // pages (also /host without .html): newest first
   // pages open fast: the newest copy if it arrives within 2.5 seconds, otherwise the saved copy at once (it updates behind)
