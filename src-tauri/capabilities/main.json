@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "What the TPN Studios page may ask Windows to do",
+  "description": "What the CCW Studios page may ask Windows to do",
   "windows": ["main"],
   "remote": { "urls": ["https://tv.thepriestnation.org/*", "https://cw-studios.pages.dev/*"] },
   "permissions": [
