@@ -1,4 +1,4 @@
-name: TPN Studios Host for Windows
+name: CCW Studios Host for Windows
 on:
   push:
     branches: [cw-host-desktop]
@@ -25,15 +25,15 @@ jobs:
         shell: pwsh
         run: |
           $f = Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
-          Copy-Item $f.FullName TPN-Studios-Host-Setup.exe
+          Copy-Item $f.FullName CCW-Studios-Host-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: TPN-Studios-Host-Setup
-          path: TPN-Studios-Host-Setup.exe
+          name: CCW-Studios-Host-Setup
+          path: CCW-Studios-Host-Setup.exe
       - name: Keep the installer on its own branch
         shell: pwsh
         run: |
           git config --global user.name "build"; git config --global user.email "build@users.noreply.github.com"
-          New-Item -ItemType Directory out | Out-Null; Copy-Item TPN-Studios-Host-Setup.exe out/
+          New-Item -ItemType Directory out | Out-Null; Copy-Item CCW-Studios-Host-Setup.exe out/
           Set-Location out; git init -q; git checkout -q -b cw-host-desktop-bin; git add -A; git commit -qm "installer $env:GITHUB_SHA"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" cw-host-desktop-bin
