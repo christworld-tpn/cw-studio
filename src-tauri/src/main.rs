@@ -1,4 +1,4 @@
-// CC Studios for Windows: its own window (no browser around it) that opens the church app.
+// TPN Studios for Windows: its own window (no browser around it) that opens the church app.
 // The app keeps its files on the computer after the first start, so it opens fast, and always has the newest version.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -38,7 +38,7 @@ fn main() {
         .setup(|app| {
             let url = "https://tv.thepriestnation.org/#home".parse().expect("app address");
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
-                .title("CC Studios")
+                .title("TPN Studios")
                 .theme(Some(tauri::Theme::Dark))
                 .inner_size(1360.0, 860.0)
                 .min_inner_size(420.0, 600.0)
@@ -47,5 +47,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running CC Studios");
+        .expect("error while running TPN Studios");
 }
