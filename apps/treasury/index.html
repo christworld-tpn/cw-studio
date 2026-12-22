@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><!-- build 32 -->
+<head><!-- build 33 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TPN Treasury</title>
@@ -4634,7 +4634,9 @@ function render(){
   const html=PAGES[r](); bgSync();
   // nothing on this page has changed: leave it alone, so a tap in progress is never lost
   if(r===S.lastRoute && html===S.lastHTML && main.innerHTML===S.lastDOM){ updateBadges(); return; }
+  const sy=window.scrollY, same=r===S.lastRoute; if(same) main.style.minHeight=main.offsetHeight+'px'; // a refresh of the same page keeps its place: nothing jumps
   main.innerHTML=html; S.lastHTML=html;
+  if(same){ window.scrollTo(0,sy); requestAnimationFrame(()=>{ main.style.minHeight=''; window.scrollTo(0,sy); }); }
   if(r!==S.lastRoute){ S.lastRoute=r; main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); clearTimeout(S.enterT); S.enterT=setTimeout(()=>main.classList.remove('enter'),1400); }
   document.querySelectorAll('#tabs a').forEach(a=>{ if(a.getAttribute('href')==='#'+r) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   bindPage(); bindExtras(r); if(r==='messages') bindMessages(); updateBadges(); if(APP==='treasury') schedulePublish(); else scheduleSvcDir();
