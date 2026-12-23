@@ -842,11 +842,21 @@ function followMaybe(r) {
   setTimeout(() => { if ($('.sheet') || RC || $('#fwc')) return; followCard(); }, 1500);
 }
 // a small card at the bottom; the rest of the app stays bright and usable. One button follows both accounts, one after the other
+/* Follow buttons open the Instagram app straight on the account (one tap on Follow there); the website only if the app is not on the phone */
+function igOpen(h) {
+  const web = 'https://www.instagram.com/' + h + '/', ua = navigator.userAgent;
+  if (self.CW_DESKTOP || !/Android|iPhone|iPad|iPod/.test(ua) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { window.open(web, '_blank', 'noopener'); return; }
+  if (/Android/.test(ua)) { location.href = 'intent://instagram.com/_u/' + h + '/#Intent;package=com.instagram.android;scheme=https;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'; return; }
+  let gone = false; const seen = () => { if (document.hidden) gone = true; }; document.addEventListener('visibilitychange', seen);
+  location.href = 'instagram://user?username=' + h;
+  setTimeout(() => { document.removeEventListener('visibilitychange', seen); if (!gone && !document.hidden) window.open(web, '_blank', 'noopener'); }, 1500);
+}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-ig]'); if (!a) return; e.preventDefault(); igOpen(a.dataset.ig); }, true);
 function followCard() {
   const d = document.createElement('div'); d.id = 'fwc'; d.className = 'fwc gl'; document.body.appendChild(d);
   let i = 0; const draw = () => { const [h, t] = FOLLOW[i];
     d.innerHTML = '<button class="fwx" aria-label="Close">✕</button><div class="fwt"><b>' + (i ? 'One more: ' : 'Follow us on Instagram') + '</b><small>' + (i ? 'Now follow ' + esc(t) + ' (@' + esc(h) + ')' : 'Sir Theophilus Newman & The PriestNation') + '</small></div>' +
-      '<a class="btn gold" id="fwgo" target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + (i ? 'Follow @' + esc(h) : '+ Follow both') + '</a>';
+      '<a class="btn gold" id="fwgo" data-ig="' + h + '" target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + (i ? 'Follow @' + esc(h) : '+ Follow both') + '</a>';
     $('.fwx', d).onclick = () => d.remove();
     $('#fwgo', d).onclick = () => { if (i + 1 >= FOLLOW.length) { setTimeout(() => d.remove(), 400); return; } i++; const back = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', back); clearTimeout(tk); draw(); }; document.addEventListener('visibilitychange', back); const tk = setTimeout(() => { document.removeEventListener('visibilitychange', back); draw(); }, 2500); }; };
   draw();
@@ -1807,7 +1817,7 @@ function meHTML() {
       '<div class="card" style="margin-top:14px"><label class="f" style="margin:0">Your name</label><input class="in" id="myname" value="' + esc(me.name || '') + '"><button class="btn sm" id="savename" style="margin-top:10px">Save name</button><p class="dim sm" style="margin:12px 0 0">Forgot your PIN? Ask the media team: they can set a new one for you.</p></div>') +
     (HOST ? '' : meList('later', 'Saved for later', 'Tap the bookmark on any message to keep it here.') + meList('fav', 'Favourites', 'Tap the heart on any message to keep it here.') +
       '<div class="card" style="margin-top:14px"><b>🔔 Reminders</b><p class="muted sm" style="margin:6px 0 10px">Get a notification before services and TV programmes.</p>' + (remOn() ? '<span class="tag g">Reminders are on</span>' : '<button class="btn gold sm" id="remon">Turn on reminders</button>') + '</div>' +
-      '<div class="card" style="margin-top:14px"><b>Follow us on Instagram</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + FOLLOW.map(([h, t]) => '<a class="btn gold sm" target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/" style="text-decoration:none">+ Follow ' + esc(t) + '</a>').join('') + '</div></div>') +
+      '<div class="card" style="margin-top:14px"><b>Follow us on Instagram</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + FOLLOW.map(([h, t]) => '<a class="btn gold sm" data-ig="' + h + '" target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/" style="text-decoration:none">+ Follow ' + esc(t) + '</a>').join('') + '</div></div>') +
     (!self.CW_DESKTOP ? '<div class="card" style="margin-top:14px"><b>' + (HOST ? 'CCW Studios Host' : 'CCW Studios') + ' for Windows</b><p class="muted sm" style="margin:6px 0 10px">The app in its own window on your computer: opens fast, with its own icon on the desktop and taskbar.' + (HOST ? ' Closing the window keeps uploads going; open it again from the icon by the clock.' : '') + '</p><a class="btn gold sm" href="https://github.com/christworld-tpn/cw-studio/raw/' + (HOST ? 'cw-host-desktop-bin/CCW-Studios-Host-Setup.exe' : 'cw-desktop-bin/CCW-Studios-Setup.exe') + '" style="text-decoration:none">Download for Windows</a></div>' : '') +
     (isInstalled() ? '' : '<div class="card" style="margin-top:14px"><b>Put the app on your phone</b>' + (INST.ev ? '<p class="muted sm" style="margin:6px 0 10px">One tap adds it to your home screen like any other app.</p><button class="btn gold sm" id="instb">Install the app</button>' : isIOSdev() ? '<p class="muted sm" style="margin:6px 0 0">In Safari, tap the <b>Share</b> button <span style="font-size:16px">⎋</span> at the bottom, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>' : '<p class="muted sm" style="margin:6px 0 0"><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.<br><b>iPhone:</b> Safari → Share → <i>Add to Home Screen</i>.</p>') + '</div>') +
     (S.staff && !HOST ? '<a class="btn gold full" href="https://host.thepriestnation.org/" style="margin-top:14px;text-decoration:none">🎬 Open CCW Studios Host (media team)</a>' : '') +
