@@ -694,6 +694,14 @@ body.pc .pcsep{display:none!important}
 /* PC: show the video wide (close to 16:9) and frame it from the upper part, so heads are never cut */
 body.pc .hh{height:clamp(420px,min(calc((100vw - 56px) * .5625),80vh),860px)!important}
 body.pc .hh .pvi,body.pc .hh .pvv{object-position:50% 22%}
+
+/* offline downloads */
+.offprog{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;width:min(360px,calc(100% - 32px));background:#202125;border:1px solid #ffffff1f;border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px #0008;display:grid;gap:4px;transition:opacity .5s}
+.offprog b{font-size:13px;color:#f3d891}.offprog span{font-size:13px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.offprog i{display:block;height:4px;border-radius:2px;background:#ffffff22;overflow:hidden;margin-top:4px}.offprog u{display:block;height:100%;background:linear-gradient(90deg,#f3d891,#d6ad4a);transition:width .3s}
+.offprog.done{opacity:0}
+.offtag{display:inline-block;font-size:11px;font-weight:800;color:#1d1606;background:#f3d891;border-radius:6px;padding:1px 6px;margin-right:4px}
+.lsb.off{position:relative}.lsb.off:after{content:"";position:absolute;right:6px;bottom:6px;width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 2px #000}
 </style>
 </head>
 <body>
@@ -1790,7 +1798,7 @@ async function remTurnOn() {
   } catch (e) { toast('Could not turn reminders on. Try again.'); }
 }
 const FOLLOW = [['theophilus_newman', 'Sir Theophilus Newman'], ['the_priestnation_', 'The PriestNation']];
-function meList(k, t, empty) { const vs = (S[k] || []).map(id => S.vids.find(v => v.id === id && v.st === 'pub')).filter(Boolean); return '<h2 class="rowt" style="margin:18px 2px 8px">' + t + '</h2>' + (vs.length ? '<div class="row" style="margin:0 -16px">' + vs.map(card).join('') + '</div>' : '<p class="dim sm" style="margin:0 2px">' + empty + '</p>'); }
+function meList(k, t, empty) { const vs = (S[k] || []).map(id => S.vids.find(v => v.id === id && v.st === 'pub')).filter(Boolean); return '<h2 class="rowt" style="margin:18px 2px 8px">' + t + '</h2>' + (vs.length ? '<div class="row" style="margin:0 -16px">' + vs.map(v => { const h = card(v); return k === 'later' && OFF.ids.has(v.id) ? h.replace('<div class="vm">', '<div class="vm"><span class="offtag">⬇ Offline</span> ') : h; }).join('') + '</div>' : '<p class="dim sm" style="margin:0 2px">' + empty + '</p>'); }
 function meHTML() {
   const me = S.me || {}, st = me.st, unlocked = S.cats.filter(c => c.lvl === 'key' && S.grants[c.id]);
   return '<div class="pad" style="margin-top:8px"><div class="card" style="display:flex;gap:14px;align-items:center"><div class="av" style="width:56px;height:56px;font-size:20px">' + esc(initials(me.name || S.user.email)) + '</div><div><b style="font-size:17px">' + esc(me.name || S.user.email) + '</b><div class="muted sm">' + (me.phone ? '+' + esc(me.phone) : esc(S.user.email || '')) + '</div>' +
@@ -1962,13 +1970,51 @@ document.addEventListener('visibilitychange', () => {
     if (el && el.tagName === 'VIDEO' && j) { try { if (j.tv && TV.item) el.currentTime = (Date.now() - TV.item.s) / 1000; else if (!j.live) el.currentTime = t; } catch (e) {} el.play().catch(() => {}); }
   } else if (el && j && el.paused && !el.ended && P.bgStop && !byUser()) { P.bgStop = 0; el.play().catch(() => {}); }
 });
+/* offline copies: a saved message can be kept inside the app and played later without using data */
+const OFF = { db: null, ids: new Set(), busy: {} };
+function offDB() { return OFF.db || (OFF.db = new Promise((ok, no) => { const r = indexedDB.open('cwOffline', 1); r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
+async function offTx(mode, fn) { const db = await offDB(); return new Promise((ok, no) => { const t = db.transaction('files', mode), st = t.objectStore('files'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); }
+async function offLoad() { try { const keys = await offTx('readonly', st => st.getAllKeys()); OFF.ids = new Set(keys || []); } catch (e) {} }
+const offGet = id => offTx('readonly', st => st.get(id)).catch(() => null);
+async function offDel(id) { try { await offTx('readwrite', st => st.delete(id)); } catch (e) {} OFF.ids.delete(id); offBadge(); }
+function offBadge() { const b = $('#bsv'); if (b) b.classList.toggle('off', OFF.ids.has(P.id)); }
+/* choose what to keep: the smallest sound-only copy for audio messages, otherwise the choices the server offers */
+function offChoices(j, v) { const L = (j.downloads || []).slice(); if (!L.length && j.mp4 && j.mp4.length) L.push({ label: v.au ? 'Sound' : 'Video', url: j.mp4[j.mp4.length - 1].url, audio: !!v.au }); return L; }
+async function offAsk(v, fromDl) {
+  let j = P.id === v.id && P.data && P.data.ok ? P.data : null; if (!j || j.offline) { try { j = await api('/tv/play', { id: v.id }); } catch (e) { j = { ok: false }; } }
+  const L = j.ok ? offChoices(j, v) : []; if (!L.length) { toast(fromDl ? 'This message cannot be downloaded.' : 'Saved for later ✓'); return; }
+  const best = L.filter(d => d.audio).sort((a, b) => (a.size || 9e12) - (b.size || 9e12))[0];
+  sheet('<h3>' + (fromDl ? 'Download in the app' : 'Saved ✓') + '</h3><p class="muted sm" style="margin:0 0 10px">' + (fromDl ? 'It stays in Saved for later and plays without internet.' : 'Download it to play later without internet?') + '</p>' +
+    L.map((d, i) => '<button class="opt" data-i="' + i + '"><span class="ic">' + (d.audio ? '🎧' : '🎬') + '</span><span class="tx"><b>' + esc(d.audio ? 'Sound only' : d.label) + (d === best ? ' · recommended' : '') + '</b><small>' + (d.size ? 'About ' + fmtMB(d.size) : '') + '</small></span><span>⬇️</span></button>').join('') +
+    (fromDl ? '' : '<button class="btn full" id="offno" style="margin-top:10px">Not now</button>'), s => {
+      $$('.opt', s).forEach(b => b.onclick = () => { closeSheet(); offSave(v, L[+b.dataset.i]); });
+      const n = $('#offno', s); if (n) n.onclick = closeSheet; });
+}
+async function offSave(v, d) {
+  if (OFF.busy[v.id]) return; OFF.busy[v.id] = 1; if (!(S.later || []).includes(v.id)) { const keep = P.id; P.id = v.id; await lsToggle('later', true); P.id = keep; }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+  const tk = document.createElement('div'); tk.className = 'offprog'; tk.innerHTML = '<b>Downloading</b><span>' + esc(v.t) + '</span><i><u style="width:0"></u></i>'; document.body.appendChild(tk);
+  try {
+    const r = await fetch(d.url); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const tot = +r.headers.get('content-length') || d.size || 0, rd = r.body && r.body.getReader ? r.body.getReader() : null, parts = []; let got = 0;
+    if (rd) { for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (tot) $('u', tk).style.width = Math.min(100, got / tot * 100) + '%'; } }
+    const blob = rd ? new Blob(parts, { type: r.headers.get('content-type') || (d.audio ? 'audio/mp4' : 'video/mp4') }) : await r.blob();
+    await offTx('readwrite', st => st.put({ id: v.id, blob, audio: !!d.audio, size: blob.size, at: Date.now(), t: v.t }));
+    OFF.ids.add(v.id); offBadge(); toast('Downloaded ✓ It is in Saved for later and plays without internet.');
+    if (route()[0] === 'me') render();
+  } catch (e) { toast(/quota|space/i.test(String(e)) ? 'Not enough space on this phone to download it.' : 'The download stopped. Check your internet and try again.'); }
+  finally { delete OFF.busy[v.id]; tk.classList.add('done'); setTimeout(() => tk.remove(), 600); }
+}
+offLoad();
 /* Save for later and Favourites: two small buttons on the player; the lists are on the Me page */
 const SVI = { later: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>', fav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-8-5.2-8-11A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.5c0 5.8-8 11-8 11z"/></svg>' };
-function lsBtns() { ['later', 'fav'].forEach(k => { const b = document.getElementById(k === 'later' ? 'bsv' : 'bfv'); if (!b) return; const on = (S[k] || []).includes(P.id); b.classList.toggle('lon', on); b.setAttribute('aria-label', k === 'later' ? (on ? 'Saved for later' : 'Save for later') : (on ? 'In favourites' : 'Add to favourites')); }); }
-async function lsToggle(k) {
+function lsBtns() { ['later', 'fav'].forEach(k => { const b = document.getElementById(k === 'later' ? 'bsv' : 'bfv'); if (!b) return; const on = (S[k] || []).includes(P.id); b.classList.toggle('lon', on); b.setAttribute('aria-label', k === 'later' ? (on ? 'Saved for later' : 'Save for later') : (on ? 'In favourites' : 'Add to favourites')); }); offBadge(); }
+async function lsToggle(k, quiet) {
   const id = P.id; if (!id || !S.uid) return; const on = (S[k] || []).includes(id), F = firebase.firestore.FieldValue;
+  if (k === 'later' && on && OFF.ids.has(id)) offDel(id);
+  if (k === 'later' && !on && !quiet) { const v = S.vids.find(x => x.id === id); if (v && !(P.data && (P.data.live || P.data.tv))) setTimeout(() => offAsk(v, false), 50); }
   S[k] = on ? S[k].filter(x => x !== id) : [id].concat(S[k] || []); lsBtns();
-  toast(k === 'later' ? (on ? 'Removed from Saved for later' : 'Saved for later ✓') : (on ? 'Removed from Favourites' : 'Added to Favourites ♥'));
+  if (!quiet && !(k === 'later' && !on)) toast(k === 'later' ? 'Removed from Saved for later' : (on ? 'Removed from Favourites' : 'Added to Favourites ♥'));
   try { await DB.collection('tv_lists').doc(S.uid).set({ [k]: on ? F.arrayRemove(id) : F.arrayUnion(id) }, { merge: true }); } catch (e) { toast('Could not save. Check your internet.'); }
 }
 setInterval(() => { const el = P.el, j = P.data; const on = (el && !el.paused) || BG.on; if (!S.uid || !j || !on || !(j.tv || j.live)) return;
@@ -2021,7 +2067,9 @@ async function bindWatch(id) {
   leavePlayer(); wDock(v); wPlace();
   P.id = id; P.qi = 0; P.mode = ls.get('cwMode', 'video') === 'audio' ? 'audio' : 'video';
   if (!may(cat)) { $('#plmsg').innerHTML = '<div style="width:100%;max-width:420px">' + unlockHTML(cat).replace('unlock card pad', 'unlock').replace('margin:30px auto', 'margin:0 auto') + '</div>'; const b = $('#ubtn'); if (b) { b.onclick = () => unlock(b.dataset.cat, () => render()); $('#ukey').onkeydown = e => { if (e.key === 'Enter') b.click(); }; } return; }
-  let j; try { j = await api('/tv/play', { id }); } catch (e) { j = { ok: false, error: e.message }; }
+  let j, rec = OFF.ids.has(id) ? await offGet(id) : null;
+  if (rec && rec.blob) { if (P.offUrl) URL.revokeObjectURL(P.offUrl); P.offUrl = URL.createObjectURL(rec.blob); j = { ok: true, offline: 1, mp4: [{ label: 'Downloaded', url: P.offUrl }], downloads: [] }; if (rec.audio && !v.au) P.mode = 'audio'; }
+  else { try { j = await api('/tv/play', { id }); } catch (e) { j = { ok: false, error: e.message }; } }
   if (P.id !== id) return;
   if (!j.ok) { $('#plmsg').innerHTML = '<div>' + (j.error === 'locked' ? '🔒 This message is locked for your account.' : j.status === 404 ? 'This message is not available right now.' : 'Could not load the video. Check your internet and try again.<br><br><button class="btn sm" onclick="render()">Try again</button>') + '</div>'; return; }
   P.data = j; drawActs(v); startPlayer(v, true);
@@ -2029,10 +2077,10 @@ async function bindWatch(id) {
 function drawActs(v) {
   const j = P.data, a = $('#acts'); if (!a) return;
   a.innerHTML = '<button class="btn sm" id="agive" style="background:linear-gradient(#f3d891,#c99a38)!important;color:#1d1606!important;border:0!important;font-weight:800">Give</button>' + (v.au ? '' : '<button class="btn silver sm ' + (P.mode === 'audio' ? 'on' : '') + '" id="aaud">🎧 ' + (P.mode === 'audio' ? 'Listening' : 'Listen only') + '</button>') +
-    (j.downloads && j.downloads.length ? '<button class="btn sm" id="adl">⬇️ Download</button>' : '') + '<button class="btn sm" id="ashare">↗️ Share</button>';
+    (!j.offline && ((j.downloads && j.downloads.length) || (j.mp4 && j.mp4.length && !j.live && !j.tv)) ? '<button class="btn sm" id="adl">⬇️ Download</button>' : '') + '<button class="btn sm" id="ashare">↗️ Share</button>';
   $('#agive').onclick = () => giveSheet();
   if ($('#aaud')) $('#aaud').onclick = () => { P.mode = P.mode === 'audio' ? 'video' : 'audio'; ls.set('cwMode', P.mode); drawActs(v); startPlayer(v, false); };
-  const dl = $('#adl'); if (dl) dl.onclick = () => dlSheet(v);
+  const dl = $('#adl'); if (dl) dl.onclick = () => sheet('<h3>Download</h3><p class="muted sm" style="margin:0 0 10px">Where do you want it?</p><button class="opt" id="dlapp"><span class="ic">📲</span><span class="tx"><b>In CCW Studios</b><small>Plays without internet, from Saved for later</small></span><span>›</span></button><button class="opt" id="dlphone"><span class="ic">📁</span><span class="tx"><b>On my phone</b><small>Saved to Files or Gallery</small></span><span>›</span></button>', s => { $('#dlapp', s).onclick = () => { closeSheet(); offAsk(v, true); }; $('#dlphone', s).onclick = () => { closeSheet(); setTimeout(() => dlSheet(v), 250); }; });
   $('#ashare').onclick = async () => { const url = location.href.split('#')[0] + '#watch/' + v.id, t = v.t + ' · ' + S.name; try { if (navigator.share) await navigator.share({ title: t, text: t, url }); else { await navigator.clipboard.writeText(url); toast('Link copied. Only people with an account can watch.'); } } catch (e) {} };
 }
 function dlSheet(v) {
