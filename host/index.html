@@ -474,6 +474,10 @@ body.scd .top .givebtn{height:36px}
 .pl .art.au .viz{position:absolute;inset:0;width:100%;height:100%}
 .pl .art.au .cov{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;overflow:hidden;transform:translate(-50%,-50%);box-shadow:0 0 0 3px #f3d89199,0 0 40px #e0a93b66;background:#111}
 .pl .art.au .cov img{width:100%;height:100%;object-fit:cover}
+.pl .art.au .abg{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(24px) brightness(.5);transform:scale(1.05)}
+.pl .art.au .afg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pl .art.au .alogo{position:absolute;left:50%;top:50%;width:min(38%,200px);transform:translate(-50%,-50%);opacity:.9}
+.pl .art.au .viz{z-index:1;pointer-events:none}
 .wdock.mini .pl .art.au .viz{display:none}
 .pl .art.au .loopv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pl .art.au .fxb{position:absolute;right:10px;top:10px;z-index:3;padding:6px 11px;border-radius:999px;background:#000a;border:1px solid #ffffff33;color:#fff;font-size:12px;font-weight:700}
@@ -682,6 +686,15 @@ body.pc .pcsep{display:none!important}
  .cwa-form::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin:0 auto 16px}
  .cwa-brand{display:none}.cwa-form h1{font-size:28px}
 }
+
+/* sound button: glass circle with a line icon */
+.mute{display:grid!important;place-items:center;padding:0;color:#fff!important;background:rgba(20,21,26,.55)!important;border:1px solid rgba(255,255,255,.28)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;box-shadow:0 4px 14px rgba(0,0,0,.4)!important;cursor:pointer}
+.hh .mute{width:44px;height:44px}
+.mute svg{display:block}
+
+/* PC: show the video wide (close to 16:9) and frame it from the upper part, so heads are never cut */
+body.pc .hh{height:clamp(420px,min(calc((100vw - 56px) * .5625),80vh),860px)!important}
+body.pc .hh .pvi,body.pc .hh .pvv{object-position:50% 22%}
 </style>
 </head>
 <body>
@@ -862,7 +875,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v40';
+  const APPV = 'v41';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
@@ -1053,7 +1066,7 @@ function homeHTML() {
   const pub = S.vids.filter(v => v.st === 'pub');
   const onAir = pub.filter(v => v.live && S.live[v.id] && may(catOf(v.c)));
   const rest = pub.filter(v => !v.live).sort((a, b) => new Date(b.at) - new Date(a.at));
-  const SV = upSvcs().slice(0, 4), mut = '<button class="mute gl" aria-label="Sound on or off">🔇</button>';
+  const SV = upSvcs().slice(0, 4), mut = '<button class="mute gl" aria-label="Turn sound on">'+SNDI.off+'</button>';
   const feats = rest.filter(v => v.feat && may(catOf(v.c))).slice(0, 5);
   let hero;
   if (onAir.length) {
@@ -1126,11 +1139,11 @@ function bindHome() {
   if (cd && SV.length > 1) { let j = 0; homeRot = setInterval(() => { const c = $('.hh.cd'); if (!c) return clearInterval(homeRot); j = (j + 1) % SV.length; c.innerHTML = svcInner(SV[j], j, SV.length); bindRem(); }, SLIDE); }
   const box = $('.hh [data-hero]');
   if (box && 'IntersectionObserver' in window) {
-    const list = S.vids.filter(v => v.st === 'pub' && !v.live && v.feat && may(catOf(v.c))).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 5);
+    const list = S.vids.filter(v => v.st === 'pub' && !v.live && !v.au && v.feat && may(catOf(v.c))).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 5);
     if (!list.length) return;
     const hh = $('.hh'), hsv = $('#hsv'), dots = () => $$('.hh > .hi .dts i');
     let shows = 0, j = 0, svcOn = false, seen = false;
-    const c = pvCard(hh, null, { list, onShow: (v, k) => {
+    const c = pvCard(hh, null, { list, clip: 35000, onShow: (v, k) => {
       shows++; if (k === 0 && shows > 1 && hsv) { showSvc(); return; }
       $('#htt').innerHTML = heroT(v.t); $('#htg').innerHTML = dual(esc(catOf(v.c).name), 'Featured message'); $('#htm').textContent = heroSub(v); $('#hgo').href = '#watch/' + v.id; dots().forEach((d, n) => d.classList.toggle('on', n === SV.length + k)); } });
     function showSvc() {
@@ -2084,11 +2097,16 @@ function auViz(box, el, v) {
     if (an && on) { an.getByteFrequencyData(data); for (let i = 0; i < N; i++) lv[i] += ((data[Math.floor(i * .9)] / 255) - lv[i]) * .35; }
     else for (let i = 0; i < N; i++) { const beat = Math.pow(Math.max(0, Math.cos(t * Math.PI * 2)), 6), target = on ? Math.min(1, (i < 14 ? beat * .8 : beat * .3) + .2 + .45 * Math.abs(Math.sin(t * (1.1 + (i % 7) * .31) + i * .7) * Math.sin(t * .6 + i * 1.3))) : .05; lv[i] += (target - lv[i]) * .15; }
     let avg = 0; for (let i = 0; i < N; i++) avg += lv[i]; avg /= N;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1;
-    if (!fx) { bgDraw(w, h, '#1d2a4a'); coverDraw(w / 2, h / 2, Math.min(w * .2, h * .3), false); return; }
-    const k = Math.floor(playT / SPAN), into = playT - k * SPAN, cur = MODES[k % 4];
-    drawMode(cur, w, h, t, avg);
-    if (into < FADE && k > 0) { g.globalAlpha = 1 - into / FADE; drawMode(MODES[(k - 1) % 4], w, h, t, avg); g.globalAlpha = 1; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h);
+    if (!fx) return;
+    /* the thumbnail stays fully visible: the effect is a thin glowing sound wave along the bottom edge only */
+    const base = h - 30, amp = 5 + avg * 26;
+    const sh = g.createLinearGradient(0, h * .55, 0, h); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = sh; g.fillRect(0, h * .55, w, h * .45);
+    const line = (k, col, lw, blur, sp, ph) => { g.beginPath(); for (let px = 0; px <= w; px += 3) { const u = px / w, bi = lv[Math.min(N - 1, Math.floor(u * N * .7))], yy = base + Math.sin(u * (7 + k * 2) + t * sp + ph) * amp * (.55 + bi * .9) * Math.sin(u * Math.PI); px ? g.lineTo(px, yy) : g.moveTo(px, yy); }
+      g.strokeStyle = col; g.lineWidth = lw; g.shadowColor = col; g.shadowBlur = blur; g.stroke(); g.shadowBlur = 0; };
+    line(2, 'rgba(143,176,255,.45)', 1, 0, 1.3, 2);
+    line(1, 'rgba(224,169,59,.55)', 1.4, 0, 1.8, 1);
+    line(0, 'rgba(255,224,138,.95)', 2, 8, 2.4, 0);
   };
   requestAnimationFrame(draw);
 }
@@ -2101,7 +2119,7 @@ function startPlayer(v, first) {
     P.poll = setTimeout(wait, v.src === 'cw' ? 60000 : 20000); return; }
   const audio = P.mode === 'audio' || !!v.au, el = document.createElement(audio ? 'audio' : 'video');
   el.setAttribute('playsinline', ''); el.setAttribute('webkit-playsinline', ''); el.preload = 'auto'; if (!audio && v.th) el.poster = v.th;
-  if (audio && v.au) { el.crossOrigin = 'anonymous'; box.insertAdjacentHTML('afterbegin', '<div class="art au">' + (j.loop ? '<video class="loopv" muted playsinline loop autoplay preload="auto" src="' + esc(j.loop) + '"></video>' : '<canvas class="viz"></canvas><button class="fxb" type="button">' + (ls.get('cwFx', 1) ? '✨ Effects on' : 'Effects off') + '</button>') + '</div>'); }
+  if (audio && v.au) { el.crossOrigin = 'anonymous'; box.insertAdjacentHTML('afterbegin', '<div class="art au">' + (j.loop ? '<video class="loopv" muted playsinline loop autoplay preload="auto" src="' + esc(j.loop) + '"></video>' : (v.th ? '<img class="abg" src="' + esc(v.th) + '" alt=""><img class="afg" src="' + esc(v.th) + '" alt="">' : '<img class="alogo" src="logo.png" alt="">') + '<canvas class="viz"></canvas><button class="fxb" type="button">' + (ls.get('cwFx', 1) ? '✨ Effects on' : 'Effects off') + '</button>') + '</div>'); }
   else if (audio) box.insertAdjacentHTML('afterbegin', '<div class="art">' + (v.th ? '<img class="a1" src="' + esc(v.th) + '" alt="">' : '') + '<div class="a2">🎧 Listening · keeps playing with the screen off</div><div class="eq"><i></i><i></i><i></i><i></i></div></div>');
   box.insertBefore(el, box.firstChild); P.el = el; el.playbackRate = P.rate; if (audio && v.au) { if (j.loop) auLoop(box, el); else auViz(box, el, v); }
   box.insertAdjacentHTML('beforeend', '<div class="spin" id="plspin"></div><div class="flash l" id="fl">« 10s</div><div class="flash r" id="fr">10s »</div><div class="ui">' +
@@ -2668,7 +2686,7 @@ function catsHTML() {
     const pic = top && top.th ? '<img class="pvi" src="' + esc(top.th) + '" alt="" onerror="this.remove()">' : '<div class="ph"><img src="logo.png" alt=""></div>';
     const play = ok && n;
     return '<a class="cc" href="#cat/' + esc(c.id) + '"' + (play ? ' data-pv="' + esc(c.id) + '"' : '') + '><div class="pv">' + pic +
-      (!ok ? '<div class="lockv"><span>' + lockText(c) + '</span></div>' : play ? '<div class="seg">' + vs.slice(0, 6).map(() => '<i><b></b></i>').join('') + '</div><button class="mute" aria-label="Sound on or off">🔇</button><span class="now"></span>' : '') +
+      (!ok ? '<div class="lockv"><span>' + lockText(c) + '</span></div>' : play ? '<div class="seg">' + vs.slice(0, 6).map(() => '<i><b></b></i>').join('') + '</div><button class="mute" aria-label="Turn sound on">'+SNDI.off+'</button><span class="now"></span>' : '') +
       '</div><div class="cx"><img src="logo.png" alt=""><div><b>' + esc(c.name) + '</b><small>' + (n ? n + (n === 1 ? ' message' : ' messages') + ' · newest ' + esc(fmtD(top.at)) : 'Nothing here yet') + '</small></div></div></a>';
   }).join('') + '</div>';
 }
@@ -2679,11 +2697,12 @@ function bindCats() {
   PV.io = new IntersectionObserver(es => es.forEach(e => { const c = PV.cards.get(e.target); if (c) (e.isIntersecting && e.intersectionRatio >= 0.5) ? c.start() : c.pause(); }), { threshold: [0, 0.5, 1] });
   $$('.cc[data-pv]').forEach(card => { const c = pvCard(card, card.dataset.pv); PV.cards.set(card, c); PV.io.observe(card); });
 }
+const SNDI = { off: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.7 6.5 8.5H3v7h3.5l4.5 3.8z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>', on: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.7 6.5 8.5H3v7h3.5l4.5 3.8z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>' };
 function pvCard(card, cid, o) {
   o = o || {}; const vs = (o.list || catVids(cid).filter(x => !x.au)).slice(0, 6), box = $('.pv', card), segs = $$('.seg i', card), now = $('.now', card), mute = $('.mute', card), img = $('.pvi', card);
   let i = 0, on = false, el = null, hls = null, t = 0, muted = true, fails = 0;
-  const CLIP = 5000;
-  if (mute) mute.onclick = e => { e.preventDefault(); e.stopPropagation(); muted = !muted; mute.textContent = muted ? '🔇' : '🔊'; if (el) { el.muted = muted; if (!muted) el.play().catch(() => {}); } if (!muted) { if (TV.on) tvStop(); else if (P.el && !P.el.paused) P.el.pause(); } };
+  const CLIP = o.clip || 15000; // long enough to draw people in, like Netflix
+  if (mute) mute.onclick = e => { e.preventDefault(); e.stopPropagation(); muted = !muted; mute.innerHTML = muted ? SNDI.off : SNDI.on; mute.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off'); if (el) { el.muted = muted; if (!muted) el.play().catch(() => {}); } if (!muted) { if (TV.on) tvStop(); else if (P.el && !P.el.paused) P.el.pause(); } };
   const clear = () => { clearTimeout(t); if (hls) { try { hls.destroy(); } catch (e) {} hls = null; } if (el) { const x = el; el = null; x.classList.remove('on'); setTimeout(() => { try { x.pause(); x.removeAttribute('src'); x.load(); } catch (e) {} x.remove(); }, 400); } };
   const next = () => { clearTimeout(t); i++; play(); };
   async function play() {
@@ -2697,9 +2716,9 @@ function pvCard(card, cid, o) {
     clear(); fails = 0;
     const x = document.createElement('video'); x.muted = muted; x.playsInline = true; x.setAttribute('playsinline', ''); x.preload = 'auto'; x.className = 'pvv'; el = x; box.appendChild(x);
     if (j.hls && window.Hls && Hls.isSupported()) { hls = new Hls({ startLevel: 0, capLevelToPlayerSize: true, maxBufferLength: 8 }); hls.loadSource(src); hls.attachMedia(x); } else x.src = src;
-    x.addEventListener('loadedmetadata', () => { const D = x.duration || v.dur || 0; if (D > 60) x.currentTime = D * (0.15 + 0.5 * Math.random()); x.play().catch(() => {}); }, { once: true });
+    x.addEventListener('loadedmetadata', () => { const D = x.duration || v.dur || 0; if (D > 90) x.currentTime = D * (0.12 + 0.45 * Math.random()); x.play().catch(() => {}); }, { once: true });
     x.addEventListener('playing', () => { if (el !== x) return; x.classList.add('on'); const sg = segs[k]; if (sg) sg.className = 'run'; clearTimeout(t); t = setTimeout(next, CLIP); }, { once: true });
-    t = setTimeout(next, 9000); // it never started: try the next one
+    t = setTimeout(next, 25000); // it never started: try the next one (big phone videos can take a while)
   }
   return { start() { if (on) return; on = true; play(); }, pause() { on = false; clear(); segs.forEach(s => { if (s.className === 'run') s.className = ''; }); }, stop() { on = false; clear(); } };
 }
