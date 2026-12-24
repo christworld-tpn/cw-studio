@@ -440,7 +440,7 @@ body.dn .nav a{font-size:0!important;padding:9px 4px!important}
 .nxs .t{flex:1;min-width:0}.nxs small{display:block;font-size:11px;font-weight:800;letter-spacing:1.2px;color:#f3d891;text-transform:uppercase}.nxs b{display:block;font-size:16px}.nxs span{font-size:12.5px;color:#bbb}
 .nxs .c{font-weight:800;font-size:15px;color:#f3d891;white-space:nowrap}
 .hsv{position:absolute;inset:0;z-index:4;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;background:#141518}.hsv.on{opacity:1;visibility:visible}.hsv .hi{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;padding:calc(122px + var(--safeT)) 18px 24px}
-.hh.cd{height:auto}.hh.cd .hi{position:relative;left:auto;right:auto;bottom:auto;padding:calc(122px + var(--safeT)) 18px 24px}.hh .cdl{display:block;width:min(42vw,190px);margin:0 auto 22px;filter:drop-shadow(0 10px 30px #0008)}
+.hh.cd{height:auto}.hh.cd .hi{position:relative;left:auto;right:auto;bottom:auto;padding:calc(122px + var(--safeT)) 18px 24px}.hh .cdl{display:block;aspect-ratio:240/179;width:min(42vw,190px);margin:0 auto 22px;filter:drop-shadow(0 10px 30px #0008)}
 .top .gl,.top .av,.ytabs a{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .top .gl{background:#202125!important;border:1px solid rgba(255,255,255,.08)!important;box-shadow:0 4px 14px rgba(0,0,0,.45)!important}
 .top .brand b{color:#fff!important}.top .ib{color:#fff!important}
@@ -692,9 +692,72 @@ body.pc .pcsep{display:none!important}
 .hh .mute{width:44px;height:44px}
 .mute svg{display:block}
 
-/* PC: show the video wide (close to 16:9) and frame it from the upper part, so heads are never cut */
-body.pc .hh{height:clamp(420px,min(calc((100vw - 56px) * .5625),80vh),860px)!important}
-body.pc .hh .pvi,body.pc .hh .pvv{object-position:50% 22%}
+/* PC Home (computers only: phones also carry the "pc" class, so everything here stays inside the width check) */
+.pvb,.amb,.hrays,.hd{display:none}
+@media(min-width:1000px){
+body.pc .amb{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,#6d6a72 0,#4a484f 34%,#2c2c33 100%)}
+body.pc .amb img{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(90px) saturate(1.25) brightness(.8);opacity:0;transition:opacity 1.4s}
+body.pc .amb img.on{opacity:.42}
+body.pc .amb:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 0,#1c1d2166 60%,#1c1d21cc 100%)}
+body.pc.hometop .top{background:linear-gradient(180deg,#0000004d,#0000)!important;box-shadow:none!important;transition:background .3s}
+body.pc.hometop.scd .top{background:#17181cf2!important}
+body.pc.hometop .top:before{display:none}
+body.pc .top{padding:14px 3.4vw 10px!important;gap:22px}
+body.pc .top .brand b{font-size:17px!important;letter-spacing:2px}
+body.pc .pcn,body.pc .pcn a.on{border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.pc .pcn{padding:0;gap:4px;background:none}
+body.pc .pcn a{padding:8px 15px;font-size:14.5px;font-weight:600;color:#e9e9ec;text-shadow:0 1px 6px #0006}
+body.pc .pcn a:hover{background:#ffffff14;color:#fff}
+body.pc .pcn a.on{background:#ffffff38;color:#fff;font-weight:700}
+body.pc .pcn a.on::before,body.pc .pcn a.on::after{display:none}
+/* the big screen in the middle */
+body.pc .hh{margin:0 3.4vw!important;height:clamp(400px,calc(100vh - 212px),calc((100vw - 6.8vw) * .5625))!important;border-radius:16px;background:#0b0b0e;box-shadow:0 0 0 1px #ffffff1f,0 24px 60px #0007}
+body.pc .hh .pvi{animation:none}
+body.pc .hh .pvi,body.pc .hh .pvv{object-position:50% 6%}
+body.pc .hh .pvv{transition:opacity .9s}
+body.pc .hh .pvb{display:block;position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(46px) brightness(.42) saturate(1.2)}
+/* a tall or square picture is shown whole on the right, never as a cropped strip */
+body.pc .hh .tall{left:auto;right:5%;width:auto;max-width:62%;object-fit:contain;object-position:100% 50%;-webkit-mask-image:linear-gradient(90deg,#0000,#000 20%,#000 86%,#0000);mask-image:linear-gradient(90deg,#0000,#000 20%,#000 86%,#0000)}
+body.pc .hh .pv.vtall .pvv.tall.on~.pvi,body.pc .hh .pv.vtall .pvi{opacity:0;transition:opacity .6s}
+body.pc .hh .pv[data-hero]:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#08080bfa 0,#08080bf5 38%,#08080b00 62%)}
+body.pc .hh .pv[data-hero]:has(.pvv.on):after{opacity:0}body.pc .hh .pv[data-hero]:after{transition:opacity .9s}
+body.pc .hh:after{background:linear-gradient(90deg,rgba(8,8,11,.86) 0,rgba(8,8,11,.5) 30%,rgba(8,8,11,0) 58%),linear-gradient(0deg,rgba(8,8,11,.55) 0,rgba(8,8,11,0) 34%)}
+body.pc .hh .hi,body.pc .hh.cd .hi,body.pc .hsv .hi{position:absolute!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:auto;min-height:0;max-width:none!important;box-sizing:border-box;padding:0 2.6vw 2.4vw!important;z-index:2}
+body.pc .hh .tg{display:none}
+body.pc .hh .ht,body.pc .hh.cd .ht,body.pc .hsv .ht{max-width:50%;margin:0 0 12px;font:900 clamp(40px,4.7vw,92px)/.98 "Segoe UI Black","Arial Black",Inter,system-ui,sans-serif;letter-spacing:-.015em;text-transform:uppercase;color:#fff;text-shadow:0 3px 22px #0009;-webkit-line-clamp:3}
+body.pc .hh.cd .ht,body.pc .hsv .ht{font-size:clamp(36px,4vw,80px)}
+body.pc .hh .ht em{display:inline;font:inherit;color:inherit;letter-spacing:inherit}body.pc .hh .ht em:before{content:" "}
+body.pc .hh .hm{font-size:clamp(13px,1vw,17px);font-weight:700;color:#fff;margin:0;text-shadow:0 1px 8px #000a}
+body.pc .hh .hd{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:min(38%,640px);max-height:6em;margin-top:12px;font-size:clamp(14px,1.12vw,20px);line-height:1.38;font-weight:500;color:#f1f1f3;text-shadow:0 1px 8px #000a;transition:max-height .7s ease,opacity .5s,margin .7s}
+body.pc .hh .hd:empty{display:none}
+body.pc .hh.calm .hd{max-height:0;opacity:0;margin-top:0}
+body.pc .hh .hb{gap:10px;margin-top:20px}
+body.pc .hh .hb .w,body.pc .hh .hb .gl{padding:11px 26px!important;border-radius:999px!important;font-size:clamp(14px,1.02vw,18px);font-weight:700;letter-spacing:0;text-transform:none}
+body.pc .hh .hb .w{background:#fff!important;color:#111!important}body.pc .hh .hb .w:hover{background:#e4e4e6!important}
+body.pc .hh .hb .gl{background:rgba(130,130,140,.62)!important;border:0!important;box-shadow:none!important;color:#fff!important}body.pc .hh .hb .gl:hover{background:rgba(130,130,140,.85)!important}
+body.pc .hh .bdg{position:absolute;right:2.2vw;bottom:2.4vw;display:flex;gap:8px}
+body.pc .hh .bdg span{padding:6px 12px;border-radius:7px;background:#0c0c0fb8;color:#fff;font-size:clamp(11.5px,.82vw,14px);font-weight:700}
+body.pc .hh .bdg span:first-child{color:#f3d891}
+body.pc .hh .dts{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);margin:0}
+body.pc .hh .mute{top:20px;right:22px;bottom:auto;width:40px;height:40px;background:rgba(110,110,120,.6)!important;border:0!important}
+/* the countdown slide fills the same screen */
+body.pc .hh .hrays{display:block;position:absolute;right:-6%;top:50%;width:min(78%,1250px);aspect-ratio:1;transform:translateY(-50%);background:radial-gradient(closest-side,#ffe7a066 0,#e3b54b2e 38%,#0000 72%),repeating-conic-gradient(from 0deg,#ffe7a01c 0 5deg,#0000 5deg 15deg);-webkit-mask-image:radial-gradient(closest-side,#000 30%,#0000);mask-image:radial-gradient(closest-side,#000 30%,#0000);animation:hrays 90s linear infinite}
+@keyframes hrays{to{transform:translateY(-50%) rotate(360deg)}}
+body.pc .hh.cd .cdl,body.pc .hsv .cdl{position:absolute;right:5.5%;left:auto;top:auto;bottom:calc(50% - 0px);transform:none;margin:0!important}
+body.pc .hsv .pv:after,body.pc .hh.cd .pv:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,9,16,.82) 0,rgba(8,9,16,.42) 40%,rgba(8,9,16,0) 64%),linear-gradient(0deg,rgba(8,9,16,.6) 0,rgba(8,9,16,0) 40%)}
+body.pc .hh .cdart{display:block;position:absolute;right:4%;top:50%;height:80%;width:auto;transform:translateY(-50%);filter:drop-shadow(0 26px 60px #000b)}
+body.pc .hh .hi .cdl{display:none!important}
+body.pc .hh .cdn{max-width:none;width:max-content;gap:12px;margin-top:20px}
+body.pc .hh .cdn .gl{min-width:clamp(96px,8.4vw,160px);padding:clamp(12px,1.1vw,20px) 14px;border-radius:14px;background:#0b0d18a8!important;border:1px solid #ffffff2e!important}
+body.pc .hh .cdn b{font-size:clamp(32px,3.5vw,66px);line-height:1}
+body.pc .hh .cdn span{font-size:clamp(11.5px,.86vw,15px)}
+/* the rows under it */
+body.pc h2.rowt{margin:20px 3.4vw 10px;font-size:clamp(16px,1.15vw,21px)}body.pc h2.rowt:after{display:none}
+body.pc h2.rowt a{margin-left:auto}
+body.pc .row{padding:2px 3.4vw 8px;gap:10px}
+body.pc .row .vc{flex:0 0 calc((100% - 5*10px)/6)}body.pc .cwr .vc{flex:0 0 calc((100% - 4*10px)/5)}
+}
+.cdart{display:none}
 
 /* offline downloads */
 .offprog{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;width:min(360px,calc(100% - 32px));background:#202125;border:1px solid #ffffff1f;border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px #0008;display:grid;gap:4px;transition:opacity .5s}
@@ -893,7 +956,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v41';
+  const APPV = 'v42';
   const fresh = async () => { try { const v = (await (await fetch('version.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!/^v\d+$/.test(v) || v === APPV) return; const n = +(sessionStorage.getItem('cwup:' + v) || 0); if (n >= 2) return; sessionStorage.setItem('cwup:' + v, n + 1);
     if (window.CWUP && CWUP.busy) return; if (window.caches) { for (const k of await caches.keys()) await caches.delete(k); } const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update().catch(() => {}); location.reload(); } catch (e) {} };
   fresh(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
@@ -1018,7 +1081,7 @@ function render() {
   if (r === 'cat') body = catHTML(a); else if (r === 'search') body = searchHTML(); else if (r === 'live') body = liveHTML(); else if (r === 'tv') body = tvHTML();
   else if (r === 'me') body = meHTML(); else if (r === 'cats') body = catsHTML(); else if (r === 'testimonies') body = testiHTML(); else if (r === 'rooms') body = roomsHTML(); else body = homeHTML();
   app.innerHTML = sideHTML(r, a) + topHTML() + (['home', 'tv', 'live', 'cat'].includes(r) ? tabsHTML(r, a) : '') + '<main>' + body + '</main>' + navHTML(r);
-  document.body.classList.toggle('nohero', !$('.hh')); scrollBars(); keepTabs();
+  document.body.classList.toggle('nohero', !$('.hh')); document.body.classList.toggle('hometop', !!$('.hh')); if (!$('.hh')) { const am = $('.amb'); if (am) am.remove(); } else if (isWide()) { const pi = $('.hh .pvi'); ambient(pi ? pi.getAttribute('src') : ''); } scrollBars(); keepTabs();
   if (r !== 'testimonies') testiStop(); if (r !== 'rooms') roomsStop();
   bindCommon(); bindHome(); if (r === 'testimonies') bindTesti(); if (r === 'rooms') bindRooms(); if (r === 'search') bindSearch(); if (r === 'me') bindMe(); if (r === 'cat') bindCat(a); if (r === 'cats') bindCats(); else if (!$('.hh [data-hero]')) pvStop();
   if (r === 'tv') bindTV(); else tvPlace();
@@ -1092,8 +1155,8 @@ function homeHTML() {
     hero = '<section class="hh"><div class="pv">' + (v.th ? '<img class="pvi" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '</div><div class="hi"><div class="tg"><span class="lv"><i></i>LIVE</span>' + esc(catOf(v.c).name) + '</div><div class="ht">' + esc(v.t) + '</div><div class="hm">On air now</div><div class="hb"><a class="w" href="#watch/' + esc(v.id) + '">▶ Watch live</a></div></div></section>';
   } else if (feats.length) {
     const v = feats[0], all = SV.length + feats.length;
-    hero = '<section class="hh"><div class="pv" data-hero="1">' + (v.th ? '<img class="pvi" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '<span class="now" hidden></span></div>' + mut +
-      '<div class="hi"><div class="tg" id="htg">' + dual(esc(catOf(v.c).name), 'Featured message') + '</div><div class="ht" id="htt">' + heroT(v.t) + '</div><div class="hm" id="htm">' + esc(heroSub(v)) + '</div><div class="hb"><a class="w" id="hgo" href="#watch/' + esc(v.id) + '">' + dual('▶ Watch', '▶ PLAY NOW') + '</a><a class="gl" href="#cats">' + dual('All services', 'EXPLORE ›') + '</a></div>' +
+    hero = '<section class="hh"><div class="pv" data-hero="1">' + (v.th ? '<img class="pvb" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '') + (v.th ? '<img class="pvi" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '<span class="now" hidden></span></div>' + mut +
+      '<div class="hi"><div class="tg" id="htg">' + dual(esc(catOf(v.c).name), 'Featured message') + '</div><div class="ht" id="htt">' + heroT(v.t) + '</div><div class="hm" id="htm">' + esc(heroSub(v)) + '</div><div class="hd" id="hds">' + esc(heroDesc(v)) + '</div><div class="hb"><a class="w" id="hgo" href="#watch/' + esc(v.id) + '">' + dual('▶ Watch', '▶&ensp;Play') + '</a><a class="gl" id="hmore" href="#cats">' + dual('All services', 'Explore') + '</a></div><div class="bdg htp" id="hbg">' + heroBdg(v) + '</div>' +
       (all > 1 ? '<div class="dts">' + Array.from({ length: all }, (_, k) => '<i class="' + (k === SV.length ? 'on' : '') + '"></i>').join('') + '</div>' : '') + '</div>' + (SV.length ? '<div class="hsv" id="hsv"></div>' : '') + '</section>';
   } else {
     hero = '<section class="hh cd">' + svcInner(SV[0] || nextSvc(), 0, SV.length) + '</section>';
@@ -1106,7 +1169,12 @@ function homeHTML() {
 }
 /* the next live service (the media team can change it in CCW Host → Publish); times are Ghana time */
 // under the big title: the date on phones; on computers also the speaker and category
-function heroSub(v) { if (!matchMedia('(min-width:1000px)').matches) return fmtD(v.at); const sp = String(v.t || '').split('|')[1]; return [sp && sp.trim(), catOf(v.c).name, fmtD(v.at)].filter(Boolean).join(' · '); }
+const isWide = () => !HOST && matchMedia('(min-width:1000px)').matches;
+function heroSub(v) { if (!isWide()) return fmtD(v.at); const sp = String(v.t || '').split('|')[1], m = Math.round((v.dur || 0) / 60); return [sp && sp.trim(), fmtD(v.at), m > 0 && (m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60 ? m % 60 + 'm' : '') : m + ' min')].filter(Boolean).join('  •  '); }
+const heroDesc = v => String(v.d || '').replace(/\s+/g, ' ').trim().slice(0, 260);
+const heroBdg = v => '<span>Featured message</span><span>' + esc(catOf(v.c).name) + '</span>';
+/* PC: the page around the big screen takes the colours of what is showing */
+function ambient(src) { if (!isWide()) return; let a = $('.amb'); if (!a) { a = document.createElement('div'); a.className = 'amb'; document.body.prepend(a); } const cur = a.lastElementChild; if (cur && cur.dataset.s === (src || '')) return; $$('img', a).forEach(i => { i.classList.remove('on'); setTimeout(() => i.remove(), 1500); }); if (!src) return; const i = new Image(); i.alt = ''; i.dataset.s = src; i.onload = () => i.classList.add('on'); i.onerror = () => i.remove(); i.src = src; a.appendChild(i); }
 // the big Home title: phones show it as it is; computers show it in capitals with the last word in gold
 function heroT(t) { t = String(t || ''); const main = t.split('|')[0].trim() || t, w = main.split(/\s+/), last = w.length > 1 ? w.pop() : ''; return '<span class="htm">' + esc(t) + '</span><span class="htp">' + esc(w.join(' ')) + (last ? '<em>' + esc(last) + '</em>' : '') + '</span>'; }
 const dual = (m, p) => '<span class="htm">' + m + '</span><span class="htp">' + p + '</span>';
@@ -1134,8 +1202,9 @@ const SVBG = { navy: '', wine: 'radial-gradient(90% 70% at 50% 25%,#6e1a2c 0%,#3
 const svcBg = n => n.img ? ' style="background:linear-gradient(0deg,#0b0b0dee 8%,#0b0b0d88 45%,#0b0b0d55),url(&quot;' + esc(n.img) + '&quot;) center/cover"' : SVBG[n.bg] ? ' style="background:' + SVBG[n.bg] + '"' : '';
 function svcInner(n, k, all, dot) {
   const pub = S.vids.some(v => v.st === 'pub');
-  return '<div class="pv"><div class="ph"' + svcBg(n) + '></div></div><div class="hi">' + (n.img ? '' : '<img class="cdl" src="logo.png" alt="">') + '<div class="tg">' + (k ? 'Upcoming service' : 'Next live service') + '</div><div class="ht">' + heroT(n.name) + '</div><div class="hm">' + esc(n.when) + '</div>' + cdnHTML(n) +
-    '<div class="hb"><button class="w" data-rem="' + k + '">🔔 Remind me</button>' + (pub ? '<a class="gl" href="#cats">Watch past services</a>' : '') + '</div>' +
+  const past = S.vids.filter(v => v.st === 'pub' && !v.live && v.th && may(catOf(v.c))).sort((a, b) => new Date(b.at) - new Date(a.at)), like = past.find(v => String(catOf(v.c).name).toLowerCase() === String(n.name).toLowerCase()) || past[0];
+  return '<div class="pv"><div class="ph"' + svcBg(n) + '></div>' + (n.img || !isWide() ? '' : '<i class="hrays" data-amb="' + esc(like ? like.th : '') + '"></i>') + (n.img || !isWide() ? '' : '<img class="cdart" src="emblem.webp" alt="">') + '</div><div class="hi">' + (n.img ? '' : '<img class="cdl" src="logo.png" alt="">') + '<div class="tg">' + (k ? 'Upcoming service' : 'Next live service') + '</div><div class="ht">' + heroT(n.name) + '</div><div class="hm">' + esc(n.when) + '</div>' + cdnHTML(n) +
+    '<div class="hb"><button class="w" data-rem="' + k + '">🔔 Remind me</button>' + (pub ? '<a class="gl" href="#cats">Watch past services</a>' : '') + '</div><div class="bdg htp"><span>' + (k ? 'Upcoming service' : 'Next live service') + '</span></div>' +
     (all > 1 ? '<div class="dts">' + Array.from({ length: all }, (_, x) => '<i class="' + (x === (dot === undefined ? k : dot) ? 'on' : '') + '"></i>').join('') + '</div>' : '') + '</div>';
 }
 function leftParts(at) { const s = Math.max(0, at - Date.now()) / 1000; return [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60)]; }
@@ -1160,15 +1229,15 @@ function bindHome() {
     const list = S.vids.filter(v => v.st === 'pub' && !v.live && !v.au && v.feat && may(catOf(v.c))).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 5);
     if (!list.length) return;
     const hh = $('.hh'), hsv = $('#hsv'), dots = () => $$('.hh > .hi .dts i');
-    let shows = 0, j = 0, svcOn = false, seen = false;
-    const c = pvCard(hh, null, { list, clip: 35000, onShow: (v, k) => {
+    let shows = 0, j = 0, svcOn = false, seen = false, calmT = 0;
+    const c = pvCard(hh, null, { list, clip: 35000, art: isWide() ? 3000 : 0, onPlay: () => { clearTimeout(calmT); calmT = setTimeout(() => hh.classList.add('calm'), 6000); }, onShow: (v, k) => {
       shows++; if (k === 0 && shows > 1 && hsv) { showSvc(); return; }
-      $('#htt').innerHTML = heroT(v.t); $('#htg').innerHTML = dual(esc(catOf(v.c).name), 'Featured message'); $('#htm').textContent = heroSub(v); $('#hgo').href = '#watch/' + v.id; dots().forEach((d, n) => d.classList.toggle('on', n === SV.length + k)); } });
+      $('#htt').innerHTML = heroT(v.t); $('#htg').innerHTML = dual(esc(catOf(v.c).name), 'Featured message'); $('#htm').textContent = heroSub(v); $('#hgo').href = '#watch/' + v.id; $('#hds').textContent = heroDesc(v); $('#hbg').innerHTML = heroBdg(v); hh.classList.remove('calm'); ambient(v.th); dots().forEach((d, n) => d.classList.toggle('on', n === SV.length + k)); } });
     function showSvc() {
-      svcOn = true; c.pause(); hsv.innerHTML = svcInner(SV[j], j, SV.length + list.length, j); hsv.classList.add('on'); bindRem();
+      svcOn = true; c.pause(); hsv.innerHTML = svcInner(SV[j], j, SV.length + list.length, j); hsv.classList.add('on'); bindRem(); clearTimeout(calmT); const bi = $('.hrays', hsv); ambient(SV[j].img || (bi && bi.dataset.amb));
       homeRot = setTimeout(() => { if (!$('#hsv')) return; hsv.classList.remove('on'); j = (j + 1) % SV.length; shows = 0; svcOn = false; if (seen) c.start(); }, SLIDE);
     }
-    if (hsv) { hsv.innerHTML = svcInner(SV[0], 0, 1); const need = $('.hi', hsv).offsetHeight; if (need > hh.offsetHeight) hh.style.height = need + 'px'; showSvc(); }
+    if (hsv) { hsv.innerHTML = svcInner(SV[0], 0, 1); showSvc(); if (!isWide()) { const fit = () => { const hi = $('.hi', hsv); if (hi && hi.offsetHeight > hh.offsetHeight) hh.style.height = hi.offsetHeight + 'px'; }; fit(); const lg = $('.cdl', hsv); if (lg && !lg.complete) lg.addEventListener('load', fit, { once: true }); } }
     pvStop(); PV.io = new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting && e.intersectionRatio >= 0.4; if (seen && !svcOn) c.start(); else if (!seen) c.pause(); }), { threshold: [0, 0.4, 1] });
     PV.cards.set(hh, c); PV.io.observe(hh);
   }
@@ -2757,28 +2826,58 @@ function bindCats() {
 }
 const SNDI = { off: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.7 6.5 8.5H3v7h3.5l4.5 3.8z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>', on: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.7 6.5 8.5H3v7h3.5l4.5 3.8z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>' };
 function pvCard(card, cid, o) {
-  o = o || {}; const vs = (o.list || catVids(cid).filter(x => !x.au)).slice(0, 6), box = $('.pv', card), segs = $$('.seg i', card), now = $('.now', card), mute = $('.mute', card), img = $('.pvi', card);
-  let i = 0, on = false, el = null, hls = null, t = 0, muted = true, fails = 0;
+  o = o || {}; const vs = (o.list || catVids(cid).filter(x => !x.au)).slice(0, 6), box = $('.pv', card), segs = $$('.seg i', card), now = $('.now', card), mute = $('.mute', card), img = $('.pvi', card), back = $('.pvb', card);
+  let i = 0, on = false, el = null, hls = null, t = 0, muted = true, fails = 0, run = 0, left = 0, t0 = 0;
   const CLIP = o.clip || 15000; // long enough to draw people in, like Netflix
-  if (mute) mute.onclick = e => { e.preventDefault(); e.stopPropagation(); muted = !muted; mute.innerHTML = muted ? SNDI.off : SNDI.on; mute.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off'); if (el) { el.muted = muted; if (!muted) el.play().catch(() => {}); } if (!muted) { if (TV.on) tvStop(); else if (P.el && !P.el.paused) P.el.pause(); } };
-  const clear = () => { clearTimeout(t); if (hls) { try { hls.destroy(); } catch (e) {} hls = null; } if (el) { const x = el; el = null; x.classList.remove('on'); setTimeout(() => { try { x.pause(); x.removeAttribute('src'); x.load(); } catch (e) {} x.remove(); }, 400); } };
+  const setMute = m => { muted = m; if (el) el.muted = m; if (mute) { mute.innerHTML = m ? SNDI.off : SNDI.on; mute.setAttribute('aria-label', m ? 'Turn sound on' : 'Turn sound off'); } };
+  // phones refuse to start a new clip with sound by itself: then it plays without sound instead of staying on the picture
+  const go = x => x.play().catch(e => { if (el !== x || PV.away || !on) return; if (e && e.name === 'NotAllowedError') { if (!x.muted) { setMute(true); x.play().catch(() => tapGo(x)); } else tapGo(x); } });
+  // battery saver can refuse even silent clips: start at the first touch
+  const tapGo = x => document.addEventListener('pointerup', () => { if (el === x && on && !PV.away) x.play().catch(() => {}); }, { once: true });
+  if (mute) mute.onclick = e => { e.preventDefault(); e.stopPropagation(); setMute(!muted); if (!muted) { if (el && el.src) el.play().catch(() => {}); if (TV.on) tvStop(); else if (P.el && !P.el.paused) P.el.pause(); } };
+  const wideOnly = (e, w, h) => { const tall = !!(w && h && w / h < 1.5); e.classList.toggle('tall', tall); return tall; };
+  if (img) { const f = () => wideOnly(img, img.naturalWidth, img.naturalHeight); img.addEventListener('load', f); if (img.complete) f(); }
+  // one video player is kept for all the clips, so once the viewer turns the sound on it stays allowed
+  const player = () => { if (el) return el; const x = el = document.createElement('video'); x.muted = muted; x.defaultMuted = true; x.playsInline = true; x.setAttribute('playsinline', ''); x.preload = 'auto'; x.className = 'pvv'; box.appendChild(x); return x; };
+  const quiet = () => { clearTimeout(t); run++; if (hls) { try { hls.destroy(); } catch (e) {} hls = null; } if (el) { el.classList.remove('on'); el.onloadedmetadata = el.onplaying = el.onended = null; el.pause(); } box.classList.remove('vtall'); };
+  const clear = () => { quiet(); if (el) { const x = el; el = null; setTimeout(() => { try { x.removeAttribute('src'); x.load(); } catch (e) {} x.remove(); }, 400); } };
   const next = () => { clearTimeout(t); i++; play(); };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
   async function play() {
-    if (!on || !vs.length) return; const k = i % vs.length, v = vs[k];
+    if (!on || PV.away || !vs.length) return; const k = i % vs.length, v = vs[k];
+    quiet(); const my = run, began = Date.now(); left = 0;
     segs.forEach((s, n) => s.className = n < k ? 'd' : ''); if (k === 0 && i) segs.forEach(s => s.className = '');
-    now.textContent = '▶ ' + v.t; if (img && v.th) img.src = v.th; if (o.onShow) o.onShow(v, k);
-    let j = PV.cache[v.id]; if (!j) { try { j = await api('/tv/play', { id: v.id }); } catch (e) { j = { ok: false }; } PV.cache[v.id] = j; }
-    if (!on) return;
+    if (now) now.textContent = '▶ ' + v.t; if (img && v.th) img.src = v.th; if (back && v.th) back.src = v.th; if (o.onShow) o.onShow(v, k);
+    if (my !== run || !on) return;
+    let j = PV.cache[v.id]; if (!j) { try { j = await api('/tv/play', { id: v.id }); } catch (e) { j = { ok: false }; } if (j.ok) PV.cache[v.id] = j; }
+    if (!on || my !== run) return;
     const src = j.ok && !j.live ? (j.hls || (j.mp4 && j.mp4.length && j.mp4[j.mp4.length - 1].url)) : '';
     if (!src) { if (++fails > vs.length) return; t = setTimeout(next, 300); return; }
-    clear(); fails = 0;
-    const x = document.createElement('video'); x.muted = muted; x.playsInline = true; x.setAttribute('playsinline', ''); x.preload = 'auto'; x.className = 'pvv'; el = x; box.appendChild(x);
-    if (j.hls && window.Hls && Hls.isSupported()) { hls = new Hls({ startLevel: 0, capLevelToPlayerSize: true, maxBufferLength: 8 }); hls.loadSource(src); hls.attachMedia(x); } else x.src = src;
-    x.addEventListener('loadedmetadata', () => { const D = x.duration || v.dur || 0; if (D > 90) x.currentTime = D * (0.12 + 0.45 * Math.random()); x.play().catch(() => {}); }, { once: true });
-    x.addEventListener('playing', () => { if (el !== x) return; x.classList.add('on'); const sg = segs[k]; if (sg) sg.className = 'run'; clearTimeout(t); t = setTimeout(next, CLIP); }, { once: true });
-    t = setTimeout(next, 25000); // it never started: try the next one (big phone videos can take a while)
+    const fade = 450 - (Date.now() - began); if (fade > 0 && el) { await wait(fade); if (!on || my !== run) return; }
+    fails = 0; const x = player(); x.muted = muted;
+    x.onloadedmetadata = async () => {
+      const D = x.duration || v.dur || 0; if (D > 90) x.currentTime = D * (0.12 + 0.45 * Math.random());
+      const tl = wideOnly(x, x.videoWidth, x.videoHeight);
+      clearTimeout(t); t = setTimeout(next, 25000); // the file answered: give a slow connection time to fill
+      const hold = (o.art || 0) - (Date.now() - began); if (hold > 0) { await wait(hold); if (!on || my !== run || PV.away) return; }
+      x.onplaying = () => { if (my !== run) return; x.onplaying = null; x.classList.add('on'); box.classList.toggle('vtall', tl); const sg = segs[k]; if (sg) sg.className = 'run'; if (o.onPlay) o.onPlay(v); clearTimeout(t); t0 = Date.now(); left = CLIP; t = setTimeout(next, CLIP); };
+      x.onended = () => { if (my === run && on) next(); }; go(x);
+    };
+    if (j.hls && window.Hls && Hls.isSupported()) { hls = new Hls({ startLevel: 0, capLevelToPlayerSize: true, maxBufferLength: 8 }); hls.loadSource(src); hls.attachMedia(x); } else { x.src = src; x.load(); }
+    t = setTimeout(next, 14000); // no answer at all: try the next one
   }
-  return { start() { if (on) return; on = true; play(); }, pause() { on = false; clear(); segs.forEach(s => { if (s.className === 'run') s.className = ''; }); }, stop() { on = false; clear(); } };
+  return { start() { if (on) return; on = true; play(); }, pause() { on = false; clear(); segs.forEach(s => { if (s.className === 'run') s.className = ''; }); }, stop() { on = false; clear(); },
+    // the app was minimised: the preview and its sound stop, and carry on when it is opened again
+    away() { if (!on) return; clearTimeout(t); if (el && left && el.classList.contains('on')) { left = Math.max(3000, left - (Date.now() - t0)); el.pause(); } else { left = 0; quiet(); } },
+    back() { if (!on) return; if (el && left && el.classList.contains('on')) { t0 = Date.now(); go(el); t = setTimeout(next, left); } else play(); } };
+}
+/* previews only: a message, service or Commonwealth TV that someone is really playing carries on */
+function pvAway(a) { a = !!a; if (!!PV.away === a) return; PV.away = a; PV.cards.forEach(c => a ? c.away() : c.back()); }
+document.addEventListener('visibilitychange', () => pvAway(document.hidden));
+if (self.CW_DESKTOP) { // the Windows app: ask Windows whether the window was minimised
+  const win = () => { try { return self.__TAURI__.window.getCurrentWindow(); } catch (e) { return null; } };
+  addEventListener('blur', () => [120, 450, 1200].forEach(ms => setTimeout(() => { const w = win(); if (w) w.isMinimized().then(m => { if (m) pvAway(true); }).catch(() => {}); }, ms)));
+  addEventListener('focus', () => { if (!document.hidden) pvAway(false); });
 }
 
 /* ---------- quick guide: shown once, the first time someone opens the app ---------- */
