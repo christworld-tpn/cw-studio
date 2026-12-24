@@ -1293,7 +1293,7 @@ function bindHome() {
     if (!list.length) return;
     const hh = $('.hh'), hsv = $('#hsv'), dots = () => $$('.hh > .hi .dts i');
     let shows = 0, j = 0, svcOn = false, seen = false, calmT = 0;
-    const c = pvCard(hh, null, { list, clip: 35000, keep: true, art: isWide() ? 3000 : 0, rest: isWide() ? 4000 : 0, onRest: () => { clearTimeout(calmT); hh.classList.remove('calm'); }, onPlay: () => { clearTimeout(calmT); calmT = setTimeout(() => hh.classList.add('calm'), 6000); }, onShow: (v, k) => {
+    const c = pvCard(hh, null, { list, clip: 35000, keep: true, art: isWide() ? 3000 : 0, onPlay: () => { clearTimeout(calmT); calmT = setTimeout(() => hh.classList.add('calm'), 6000); }, onShow: (v, k) => {
       shows++; if (k === 0 && shows > 1 && hsv) { showSvc(); return; }
       $('#htt').innerHTML = heroT(v.t); $('#htg').innerHTML = dual(esc(catOf(v.c).name), 'Featured message'); $('#htm').textContent = heroSub(v); $('#hgo').href = '#watch/' + v.id; $('#hds').textContent = heroDesc(v); $('#hbg').innerHTML = heroBdg(v); hh.classList.remove('calm'); hh.classList.toggle('dark', heroLook(v) === 'dark'); dots().forEach((d, n) => d.classList.toggle('on', n === SV.length + k)); } });
     function showSvc() {
@@ -2903,7 +2903,6 @@ function pvCard(card, cid, o) {
   const quiet = () => { clearTimeout(t); run++; if (hls) { try { hls.destroy(); } catch (e) {} hls = null; } if (el) { el.classList.remove('on'); el.onloadedmetadata = el.onplaying = el.onended = null; el.pause(); } box.classList.remove('vtall'); };
   const clear = keepRun => { if (!keepRun) quiet(); if (el) { const x = el; el = null; setTimeout(() => { try { x.removeAttribute('src'); x.load(); } catch (e) {} x.remove(); }, 400); } };
   const next = () => { clearTimeout(t); i++; play(); };
-  const over = () => { if (!o.rest || !on || PV.away) return next(); clearTimeout(t); quiet(); left = 0; if (o.onRest) o.onRest(); t = setTimeout(next, o.rest); };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function play() {
     if (!on || PV.away || !vs.length) return; const k = i % vs.length, v = vs[k];
@@ -2922,8 +2921,8 @@ function pvCard(card, cid, o) {
       const tl = wideOnly(x, x.videoWidth, x.videoHeight);
       clearTimeout(t); t = setTimeout(next, 25000); // the file answered: give a slow connection time to fill
       const hold = (o.art || 0) - (Date.now() - began); if (hold > 0) { await wait(hold); if (!on || my !== run || PV.away) return; }
-      const show = x.onplaying = () => { if (my !== run || !x.onplaying) return; x.onplaying = null; x.classList.add('on'); box.classList.toggle('vtall', tl); const sg = segs[k]; if (sg) sg.className = 'run'; if (o.onPlay) o.onPlay(v); clearTimeout(t); t0 = Date.now(); left = CLIP; t = setTimeout(over, CLIP); };
-      x.onended = () => { if (my === run && on) over(); }; if (!x.paused && x.readyState > 2) show(); else go(x);
+      const show = x.onplaying = () => { if (my !== run || !x.onplaying) return; x.onplaying = null; x.classList.add('on'); box.classList.toggle('vtall', tl); const sg = segs[k]; if (sg) sg.className = 'run'; if (o.onPlay) o.onPlay(v); clearTimeout(t); t0 = Date.now(); left = CLIP; t = setTimeout(next, CLIP); };
+      x.onended = () => { if (my === run && on) next(); }; if (!x.paused && x.readyState > 2) show(); else go(x);
     };
     if (j.hls && window.Hls && Hls.isSupported()) { hls = new Hls({ startLevel: 0, capLevelToPlayerSize: true, maxBufferLength: 8 }); hls.loadSource(src); hls.attachMedia(x); } else { x.src = src; x.load(); }
     t = setTimeout(next, 14000); // no answer at all: try the next one
@@ -2931,7 +2930,7 @@ function pvCard(card, cid, o) {
   return { start() { if (on) return; on = true; play(); }, pause() { on = false; clear(); segs.forEach(s => { if (s.className === 'run') s.className = ''; }); }, stop() { on = false; clear(); },
     // the app was minimised: the preview and its sound stop, and carry on when it is opened again
     away() { if (!on) return; clearTimeout(t); if (el && left && el.classList.contains('on')) { left = Math.max(3000, left - (Date.now() - t0)); el.pause(); } else { left = 0; quiet(); } },
-    back() { if (!on) return; if (el && left && el.classList.contains('on')) { t0 = Date.now(); go(el); t = setTimeout(over, left); } else play(); } };
+    back() { if (!on) return; if (el && left && el.classList.contains('on')) { t0 = Date.now(); go(el); t = setTimeout(next, left); } else play(); } };
 }
 /* previews only: a message, service or Commonwealth TV that someone is really playing carries on */
 function pvAway(a) { a = !!a; if (!!PV.away === a) return; PV.away = a; PV.cards.forEach(c => a ? c.away() : c.back()); }
