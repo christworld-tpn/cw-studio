@@ -473,6 +473,8 @@ body.inchat{overflow:hidden}body.inchat .top{display:none}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{.top,.noprint,.toast,.sheet,.veil,.actions{display:none!important}body{background:#fff}main{padding:0}.card,.tile{break-inside:avoid;border-color:#ccc}}
 /* ---- announcements, register, attendance, statistics, spreadsheets ---- */
+.gform{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:10px}@media(max-width:600px){.gform{grid-template-columns:1fr}}
+.upbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(108px + env(safe-area-inset-bottom));z-index:9000;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:18px;background:#101820;color:#fff;font-weight:600;box-shadow:0 12px 34px rgba(0,0,0,.35);white-space:nowrap}.upbar .btn{min-height:40px;padding:6px 16px}@media(min-width:1000px){.upbar{bottom:28px}}
 .seg{display:flex;gap:4px;background:var(--cream);border:1px solid var(--line);border-radius:999px;padding:4px;margin:0 0 16px;width:max-content;max-width:100%;overflow-x:auto}
 .seg button{border:0;background:none;padding:8px 16px;border-radius:999px;font:600 14px/1.2 inherit;color:var(--muted);cursor:pointer;white-space:nowrap}
 .seg button.on{background:var(--navy);color:#fff}
@@ -1228,7 +1230,7 @@ function applyBrand(b){
   if(true) try{ const base=location.origin+location.pathname.replace(/[^/]*$/,''); const man={name:S.brand.shortName, short_name:S.brand.shortName, start_url:base+'#dashboard', scope:base, display:'standalone', background_color:(APP==='treasury'?'#06261d':'#0b1f4a'), theme_color:(APP==='treasury'?'#0b3b2e':'#0b1f4a'), icons:[{src:base+'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:base+'icons/icon-512.png',sizes:'512x512',type:'image/png'},{src:base+'icons/maskable-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]}; const l=document.querySelector('link[rel=manifest]'); if(l){ if(l._u) URL.revokeObjectURL(l._u); l._u=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'})); l.href=l._u; } }catch(e){}
 }
 if(APP==='treasury'){ document.querySelectorAll('.brand img').forEach(i=>{ i.src='icons/icon-192.png'; i.classList.add('art'); }); }
-if(APP==='treasury'){ document.getElementById('tabs').innerHTML='<a href="#dashboard">Dashboard</a><a href="#messages">Messages<span class="tb" id="bMessages" hidden></span></a><a href="#requests">Requests<span class="tb" id="bRequests" hidden></span></a><a href="#money">Money in &amp; out</a><a href="#cwgifts">From CW Studios<span class="tb" id="bCwg" hidden></span></a><a href="#accounts">Accounts</a><a href="#partners">Partners<span class="tb" id="bPartners" hidden></span></a><a href="#budgets">Budgets</a><a href="#assets">Church assets</a><a href="#reports">Reports</a><a href="#data">Statistics</a><a href="#settings" id="tabAdmins" hidden>Settings<span class="tb" id="bSettings" hidden></span></a>'; PARTNER_FORM[3].f=PARTNER_FORM[3].f.filter(f=>f.k!=='memberLink'); PARTNER_FORM[3].f.splice(PARTNER_FORM[3].f.length-1,0,{k:'autoRemind',l:'Send automatic email reminders when a payment is due',type:'bool'}); }
+if(APP==='treasury'){ document.getElementById('tabs').innerHTML='<a href="#dashboard">Dashboard</a><a href="#messages">Messages<span class="tb" id="bMessages" hidden></span></a><a href="#requests">Requests<span class="tb" id="bRequests" hidden></span></a><a href="#money">Money in &amp; out</a><a href="#cwgifts">From CCW Studios<span class="tb" id="bCwg" hidden></span></a><a href="#accounts">Accounts</a><a href="#partners">Partners<span class="tb" id="bPartners" hidden></span></a><a href="#budgets">Budgets</a><a href="#assets">Church assets</a><a href="#reports">Reports</a><a href="#data">Statistics</a><a href="#settings" id="tabAdmins" hidden>Settings<span class="tb" id="bSettings" hidden></span></a>'; PARTNER_FORM[3].f=PARTNER_FORM[3].f.filter(f=>f.k!=='memberLink'); PARTNER_FORM[3].f.splice(PARTNER_FORM[3].f.length-1,0,{k:'autoRemind',l:'Send automatic email reminders when a payment is due',type:'bool'}); }
 try{ const b=JSON.parse(localStorage.getItem('tpnBrand')||'null'); applyBrand(b||undefined); }catch(e){ applyBrand(); }
 
 /* ---------- vault: records are encrypted on this device before they are saved ---------- */
@@ -1798,48 +1800,90 @@ function eventStatus(ev){
   return {k:'mute',t:'Not sent to Treasury'};
 }
 function expRows(list){ return (list&&list.length?list:[{item:'',amount:''}]).map(x=>`<div class="row exprow" style="margin-bottom:8px"><input class="grow" placeholder="Item (e.g. canopy hire)" value="${esc(x.item)}" aria-label="Expense item"><input type="number" min="0" step="any" inputmode="decimal" placeholder="Amount" value="${esc(x.amount)}" style="flex:0 1 140px" aria-label="Amount"><button type="button" class="btn ghost" data-rmexp style="min-height:44px;padding:4px 14px" aria-label="Remove line">✕</button></div>`).join(''); }
+/* a weekly service is planned once, but every week keeps its own expenses, decision and offering: ev.weeks['2026-12-26']={currency,expenses,expSentAt,expSentHash}. One week is shown as its own record with the id "service@date" (the same id Treasury uses). */
+const occBase = id => String(id||'').split('@')[0], occDate = id => String(id||'').split('@')[1]||'';
+function occOf(ev, ds){ const w=(ev.weeks||{})[ds]||{}; return {...ev, id:ev.id+'@'+ds, base:ev.id, date:ds, weekly:true, currency:w.currency||ev.currency||'GHS', expenses:w.expenses||[], expSentAt:w.expSentAt||'', expSentHash:w.expSentHash||'', minutes:'', minuteFiles:[]}; }
+function evFind(id){ const b=S.events.find(x=>x.id===occBase(id)); if(!b) return null; const ds=occDate(id); return ds?occOf(b, ds):b; }
+// the weeks to show for a weekly service: the next one, every one of the last 12 weeks, and any older week that has expenses, a decision or an offering
+function weekDates(ev, back=84){ const out=new Set(Object.keys(ev.weeks||{}).filter(d=>((ev.weeks[d]||{}).expenses||[]).length)), n=new Date(), days=(ev.repeat&&ev.repeat.days)||[];
+  for(const x of S.exchange) if(occBase(x.ref)===ev.id && occDate(x.ref)) out.add(occDate(x.ref));
+  for(let i=-back;i<=0;i++){ const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i), ds=ymdL(d); if(ds>=(ev.date||'') && days.includes(d.getDay())) out.add(ds); }
+  const nx=nextOcc(ev); if(nx) out.add(nx); return [...out].sort((a,b)=>b.localeCompare(a)); }
+async function saveWeek(ev, ds, w){ const cur=S.events.find(x=>x.id===ev); if(!cur) return false; const d={...cur, weeks:{...(cur.weeks||{}), [ds]:w}}; delete d.id;
+  if(!await save('events', ev, d)) return false; S.events=S.events.map(x=>x.id===ev?{...d,id:ev}:x); return true; }
+function weekExpEdit(id){ const oc=evFind(id); if(!oc) return; const base=S.events.find(x=>x.id===oc.base), prev=weekDates(base, 370).filter(d=>d<oc.date && ((base.weeks||{})[d]||{}).expenses && base.weeks[d].expenses.length)[0], from=prev?base.weeks[prev].expenses:((base.expenses||[]).length?base.expenses:null);
+  openSheet(`Expenses · ${fmtD(oc.date)}`, `<form id="wkf" novalidate><div class="row" style="margin-bottom:12px">${dateTile(oc.date)}<div class="grow"><b>${esc(oc.title)}</b><div class="sub">For this week only. The other weeks keep their own expenses.</div></div></div>
+   <div class="sec"><h3>What is needed this week</h3>
+   ${from&&!oc.expenses.length?`<button type="button" class="btn ghost" id="wkCopy" style="margin-bottom:12px">Copy the list from ${prev?esc(fmtD(prev)):'before'}</button>`:''}
+   <div class="f" style="max-width:220px;margin-bottom:10px"><label for="evCur">Currency</label><select id="evCur">${CURR.map(c=>`<option ${c===(oc.currency||'GHS')?'selected':''}>${c}</option>`).join('')}</select></div>
+   <div id="expList">${expRows(oc.expenses)}</div><button type="button" class="btn ghost" id="expAdd">+ Add expense line</button><div id="expTot" style="margin-top:10px;font-weight:700"></div></div>
+   <div class="actions"><button type="button" class="btn ghost" id="cancel">Cancel</button><button class="btn gold">Save</button></div></form>`);
+  bindExpRows(); if($('#wkCopy')) $('#wkCopy').onclick=()=>{ $('#expList').innerHTML=expRows(from); $('#expList').oninput(); $('#wkCopy').hidden=true; };
+  $('#cancel').onclick=()=>eventView(id);
+  $('#wkf').onsubmit=async e=>{ e.preventDefault(); const cur=(S.events.find(x=>x.id===oc.base)||{}).weeks||{}, w={...(cur[oc.date]||{}), currency:$('#evCur').value, expenses:readExpRows(), by:S.email, at:nowISO()};
+    if(await saveWeek(oc.base, oc.date, w)){ toast('Saved for '+fmtD(oc.date)); eventView(id); } }; }
+const readExpRows = () => [...document.querySelectorAll('#expList .exprow')].map(r=>({item:r.children[0].value.trim(), amount:Number(r.children[1].value)||0})).filter(x=>x.item||x.amount);
+function bindExpRows(){ const tot=()=>{ const s=[...document.querySelectorAll('#expList .exprow')].reduce((a,r)=>a+(Number(r.children[1].value)||0),0); $('#expTot').textContent='Total: '+money($('#evCur').value,s); };
+  $('#expList').oninput=tot; $('#evCur').onchange=tot; tot();
+  $('#expAdd').onclick=()=>{ $('#expList').insertAdjacentHTML('beforeend', expRows([{item:'',amount:''}])); };
+  $('#expList').onclick=e=>{ const b=e.target.closest('[data-rmexp]'); if(b){ b.parentElement.remove(); tot(); } }; }
 function eventEdit(rec){ rec=rec||{kind:'Service', currency:'GHS'};
   const rp=(rec.repeat&&rec.repeat.days)||[];
   openSheet(rec.id?'Edit service / meeting':'New service / meeting', `<form id="evf" novalidate>${formHTML(EVENT_FORM, rec)}
    <div class="sec"><h3>Repeats</h3><label class="opt"><input type="checkbox" id="evRep" ${rp.length?'checked':''}> Repeats every week (set it once)</label>
     <div id="evRepW" ${rp.length?'':'hidden'} style="margin-top:10px"><p class="sub" style="margin-top:0">On these days, at the start time above. The date above is the first one.</p><div class="daypick">${DAYF.map((d,i)=>`<label><input type="checkbox" name="evDay" value="${i}" ${rp.includes(i)?'checked':''}>${d}</label>`).join('')}</div></div></div>
-   <div class="sec"><h3>Expenses needed</h3><p class="sub" style="margin-top:0">List what it will cost. After saving, send the list to Treasury to ask for the funds.</p>
+   <p class="note" id="evWkNote" ${rp.length?'':'hidden'}>Expenses for a weekly service are set <b>week by week</b>. Save, then tap the week you want.</p>
+   <div class="sec" id="evExpW" ${rp.length?'hidden':''}><h3>Expenses needed</h3><p class="sub" style="margin-top:0">List what it will cost. After saving, send the list to Treasury to ask for the funds.</p>
    <div class="f" style="max-width:220px;margin-bottom:10px"><label for="evCur">Currency</label><select id="evCur">${CURR.map(c=>`<option ${c===(rec.currency||'GHS')?'selected':''}>${c}</option>`).join('')}</select></div>
    <div id="expList">${expRows(rec.expenses)}</div><button type="button" class="btn ghost" id="expAdd">+ Add expense line</button><div id="expTot" style="margin-top:10px;font-weight:700"></div></div>
    <div class="actions"><button type="button" class="btn ghost" id="cancel">Cancel</button><button class="btn gold">Save</button></div></form>`);
-  const tot=()=>{ const s=[...document.querySelectorAll('#expList .exprow')].reduce((a,r)=>a+(Number(r.children[1].value)||0),0); $('#expTot').textContent='Total: '+money($('#evCur').value,s); };
-  $('#expList').oninput=tot; $('#evCur').onchange=tot; tot();
-  $('#expAdd').onclick=()=>{ $('#expList').insertAdjacentHTML('beforeend', expRows([{item:'',amount:''}])); };
-  $('#expList').onclick=e=>{ const b=e.target.closest('[data-rmexp]'); if(b){ b.parentElement.remove(); tot(); } };
+  bindExpRows();
   $('#cancel').onclick=()=> rec.id?eventView(rec.id):closeSheet();
-  $('#evRep').onchange=()=>{ $('#evRepW').hidden=!$('#evRep').checked; if($('#evRep').checked && !document.querySelector('input[name=evDay]:checked')){ const dv=$('#evf').elements.date.value; if(dv){ const b=document.querySelector(`input[name=evDay][value="${new Date(dv+'T12:00').getDay()}"]`); if(b) b.checked=true; } } };
-  $('#evf').onsubmit=async e=>{ e.preventDefault(); const d=readForm(e.target, EVENT_FORM); if(!d.title||!d.date){ toast('Enter the title and the date.'); return; }
+  $('#evRep').onchange=()=>{ $('#evRepW').hidden=!$('#evRep').checked; $('#evExpW').hidden=$('#evRep').checked; $('#evWkNote').hidden=!$('#evRep').checked; if($('#evRep').checked && !document.querySelector('input[name=evDay]:checked')){ const dv=$('#evf').elements.date.value; if(dv){ const b=document.querySelector(`input[name=evDay][value="${new Date(dv+'T12:00').getDay()}"]`); if(b) b.checked=true; } } };
+  $('#evf').onsubmit=async e=>{ e.preventDefault(); const old={...(S.events.find(x=>x.id===rec.id)||rec)}; delete old.id; const d={...old, ...readForm(e.target, EVENT_FORM)}; if(!d.title||!d.date){ toast('Enter the title and the date.'); return; }
     const days=$('#evRep').checked?[...document.querySelectorAll('input[name=evDay]:checked')].map(x=>Number(x.value)):[]; if($('#evRep').checked && !days.length){ toast('Choose the day it repeats on.'); return; } d.repeat=days.length?{days}:'';
-    d.currency=$('#evCur').value; d.expenses=[...document.querySelectorAll('#expList .exprow')].map(r=>({item:r.children[0].value.trim(), amount:Number(r.children[1].value)||0})).filter(x=>x.item||x.amount);
+    d.currency=$('#evCur').value; d.expenses=readExpRows();
     d.expSentAt=rec.expSentAt||''; d.expSentHash=rec.expSentHash||''; d.createdAt=rec.createdAt||nowISO(); d.createdBy=rec.createdBy||S.email;
     const id=rec.id||newId('e'); if(await save('events',id,d)){ requeueEvent(id,d); toast('Saved'); S.events=[...S.events.filter(x=>x.id!==id),{...d,id}]; eventView(id); } };
 }
 function eventView(id){
-  const ev=S.events.find(x=>x.id===id); if(!ev) return closeSheet(); markDecisionSeen(id); setTimeout(updateBadges,0);
+  const ev=evFind(id); if(!ev) return closeSheet(); if(isRepeat(ev) && !ev.weekly) return seriesView(ev); markDecisionSeen(id); setTimeout(updateBadges,0);
   const st=eventStatus(ev), dec=exch('expdec',id), off=exch('offering',id), total=expTotal(ev);
-  openSheet(ev.title, `<div class="row" style="margin-bottom:12px">${dateTile(ev.date)}<div class="grow"><b>${esc(ev.kind||'')}</b> · ${esc(fmtD(ev.date))}${ev.time?' · '+esc(ev.time):''}${ev.endTime?'–'+esc(ev.endTime):''}<div class="sub">${esc([ev.venue, famName(ev.family)].filter(Boolean).join(' · '))}</div></div>${S.canWrite?'<button class="btn" id="evEdit">Edit</button>':''}</div>
-   ${calButtons({t:ev.title,d:ev.date,h:ev.time,m:minsBetween(ev.time,ev.endTime),x:ev.notes||'',l:ev.venue||''})}
+  openSheet(ev.title, `<div class="row" style="margin-bottom:12px">${dateTile(ev.date)}<div class="grow"><b>${esc(ev.kind||'')}</b> · ${esc(fmtD(ev.date))}${ev.time?' · '+esc(ev.time):''}${ev.endTime?'–'+esc(ev.endTime):''}<div class="sub">${esc([ev.venue, famName(ev.family)].filter(Boolean).join(' · '))}</div></div>${S.canWrite&&!ev.weekly?'<button class="btn" id="evEdit">Edit</button>':''}</div>
+   ${ev.weekly?`<button class="btn ghost" id="evAll" style="margin-bottom:12px">← All weeks of ${esc(ev.title)}</button>`:''}${calButtons({t:ev.title,d:ev.date,h:ev.time,m:minsBetween(ev.time,ev.endTime),x:ev.notes||'',l:ev.venue||''})}
    <div class="sec" style="margin-top:14px"><h3>Expenses <span class="badge b-${st.k}">${esc(st.t)}</span></h3>
-    ${(ev.expenses||[]).length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="num">Amount</th></tr></thead><tbody>${ev.expenses.map(x=>`<tr><td>${esc(x.item)}</td><td class="num">${esc(money(ev.currency,x.amount))}</td></tr>`).join('')}<tr><td><b>Total requested</b></td><td class="num"><b>${esc(money(ev.currency,total))}</b></td></tr></tbody></table></div>`:'<p class="sub">No expenses listed. Tap Edit to add them.</p>'}
+    ${(ev.expenses||[]).length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="num">Amount</th></tr></thead><tbody>${ev.expenses.map(x=>`<tr><td>${esc(x.item)}</td><td class="num">${esc(money(ev.currency,x.amount))}</td></tr>`).join('')}<tr><td><b>Total requested</b></td><td class="num"><b>${esc(money(ev.currency,total))}</b></td></tr></tbody></table></div>`:(ev.weekly?'<p class="sub">No expenses set for this week yet.</p>':'<p class="sub">No expenses listed. Tap Edit to add them.</p>')}
+    ${S.canWrite&&ev.weekly?`<div class="row" style="margin-top:10px"><button class="btn ${(ev.expenses||[]).length?'ghost':'gold'}" id="evWk">${(ev.expenses||[]).length?'Change this week’s expenses':'+ Set this week’s expenses'}</button></div>`:''}
     ${dec?`<div class="note" style="margin-top:10px"><b>Treasury decision:</b> ${esc(dec.data.status==='declined'?'Declined':(dec.data.status==='reduced'?'Reduced to ':'Approved ')+money(dec.data.currency||ev.currency,dec.data.amount))}${dec.data.note?`<br>${esc(dec.data.note)}`:''}<div class="sub">${esc(dec.data.by||'')}</div></div>`:''}
     ${S.canWrite&&total>0&&!(dec&&ev.expSentHash===expHash(ev))?`<div class="row" style="margin-top:12px"><button class="btn gold" id="evSend">${ev.expSentAt?(ev.expSentHash!==expHash(ev)?'Send the updated request to Treasury':'Send again'):'Send expense request to Treasury'}</button></div>`:''}
     ${ev.expSentAt?`<p class="sub">Sent ${esc(fmtD(ev.expSentAt.slice(0,10)))}.${S.treasuryPub?'':' The Treasury app is not set up yet: the request is kept safe and reaches Treasury as soon as their app is ready.'}</p>`:''}
    </div>
    <div class="sec"><h3>Offering</h3>${off?`<div style="font:700 30px/1 'Plus Jakarta Sans',Inter,sans-serif;color:var(--navy2)">${esc(money(off.data.currency||'GHS',off.data.amount))}</div><div class="sub">Recorded by Treasury</div>`:`<p class="sub" style="margin:0">${S.treasuryPub?'Treasury has not recorded the offering for this one yet.':'Offerings appear here once the Treasury app is set up and records them.'}</p>`}</div>
-   ${minutesHTML(ev)}
-   ${viewHTML(EVENT_FORM, ev)}
-   ${S.canWrite?`<div class="actions"><button class="btn danger" id="evDel">Delete</button></div><div id="cf"></div>`:''}`);
-  bindMinutes(ev);
+   ${ev.weekly?'':minutesHTML(ev)}
+   ${ev.weekly?'':viewHTML(EVENT_FORM, ev)}
+   ${S.canWrite&&!ev.weekly?`<div class="actions"><button class="btn danger" id="evDel">Delete</button></div><div id="cf"></div>`:''}`);
+  if($('#evAll')) $('#evAll').onclick=()=>eventView(ev.base);
+  if(!ev.weekly) bindMinutes(ev);
   if(!S.canWrite) return;
-  $('#evEdit').onclick=()=>eventEdit(ev);
   if($('#evSend')) $('#evSend').onclick=()=>sendExpenses(ev);
+  if(ev.weekly){ $('#evWk').onclick=()=>weekExpEdit(id); return; }
+  $('#evEdit').onclick=()=>eventEdit(ev);
   $('#evDel').onclick=()=>{ $('#cf').innerHTML=`<div class="confirm"><b>Delete ${esc(ev.title)}?</b> This cannot be undone.<div class="row" style="margin-top:10px"><button class="btn ghost" id="no">Keep</button><button class="btn danger" id="yes">Yes, delete</button></div></div>`;
     $('#no').onclick=()=>$('#cf').innerHTML=''; $('#yes').onclick=async()=>{ if(await remove('events',id)){ unqueueJob('ev_'+id); if(ev.expSentAt) remove('exchange','req_'+id); toast('Deleted'); closeSheet(); } }; };
+}
+function weekRow(ev, ds, nx){ const oc=occOf(ev, ds), st=eventStatus(oc), off=exch('offering',oc.id), tot=expTotal(oc);
+  const day=new Date(ds+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  return `<button class="item" data-ev="${esc(oc.id)}">${dateTile(ds)}<span class="grow"><span class="t">${esc(day)}${ds===nx?' · next':''}</span><br><span class="d">${tot?'Expenses '+esc(money(oc.currency,tot)):'No expenses. Tap to set.'}${off?'<br>Offering '+esc(money(off.data.currency||'GHS',off.data.amount)):''}</span>${st.t!=='No expenses'?`<br><span class="badge b-${st.k}" style="margin-top:6px">${esc(st.t)}</span>`:''}</span></button>`; }
+function seriesView(ev){ const nx=nextOcc(ev), ds=weekDates(ev), dec=exch('expdec',ev.id), days=ev.repeat.days.map(d=>DAYF[d]).join(', ');
+  openSheet(ev.title, `<div class="row" style="margin-bottom:12px">${dateTile(nx)}<div class="grow"><b>Every ${esc(days)}</b>${ev.time?' · '+esc(ev.time):''}${ev.endTime?'–'+esc(ev.endTime):''}<div class="sub">${esc([ev.venue, famName(ev.family)].filter(Boolean).join(' · '))}</div></div>${S.canWrite?'<button class="btn" id="evEdit">Edit</button>':''}</div>
+   <div class="sec"><h3>Week by week</h3><p class="sub" style="margin-top:0">Each week keeps its own expenses, Treasury decision and offering. Tap a week.</p><div class="list">${ds.map(d=>weekRow(ev,d,nx)).join('')}</div></div>
+   ${(ev.expenses||[]).length?`<div class="sec"><h3>Set earlier, before weekly expenses</h3><div class="scroll"><table><tbody>${ev.expenses.map(x=>`<tr><td>${esc(x.item)}</td><td class="num">${esc(money(ev.currency,x.amount))}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="num"><b>${esc(money(ev.currency,expTotal(ev)))}</b></td></tr></tbody></table></div><p class="sub">${ev.expSentAt?'Sent to Treasury on '+esc(fmtD(ev.expSentAt.slice(0,10)))+'. ':''}${dec?esc(eventStatus(ev).t)+'. ':''}Kept here so nothing is lost.</p></div>`:''}
+   ${minutesHTML(ev)}${viewHTML(EVENT_FORM, ev)}
+   ${S.canWrite?`<div class="actions"><button class="btn danger" id="evDel">Delete</button></div><div id="cf"></div>`:''}`);
+  document.querySelectorAll('#shBody [data-ev]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); eventView(b.dataset.ev); });
+  bindMinutes(ev); if(!S.canWrite) return; $('#evEdit').onclick=()=>eventEdit(ev);
+  $('#evDel').onclick=()=>{ $('#cf').innerHTML=`<div class="confirm"><b>Delete ${esc(ev.title)} and all its weeks?</b> This cannot be undone.<div class="row" style="margin-top:10px"><button class="btn ghost" id="no">Keep</button><button class="btn danger" id="yes">Yes, delete</button></div></div>`;
+    $('#no').onclick=()=>$('#cf').innerHTML=''; $('#yes').onclick=async()=>{ if(await remove('events',ev.id)){ unqueueJob('ev_'+ev.id); S.exchange.filter(x=>x.kind==='expreq'&&occBase(x.ref)===ev.id).forEach(x=>remove('exchange',x.id)); toast('Deleted'); closeSheet(); } }; };
 }
 async function sendExpenses(ev){
   if(!S.boxPriv || !S.adminPub){ toast(S.isOwner?'Secure sending is still being set up. Try again in a moment.':'The owner needs to open the app once to finish setting up secure sending.'); return; }
@@ -1847,7 +1891,9 @@ async function sendExpenses(ev){
   const payload={title:ev.title, kind:ev.kind||'', date:ev.date, time:ev.time||'', venue:ev.venue||'', family:famName(ev.family), currency:ev.currency||'GHS', expenses:ev.expenses||[], total:expTotal(ev), requestedBy:nameOf(S.email), requestedByEmail:S.email, requestedAt:nowISO()};
   const {box}=await boxSeal(payload, {admin:S.adminPub, treasury:S.treasuryPub});
   const ok=await write(S.db.collection('exchange').doc('req_'+ev.id).set({kind:'expreq', ref:ev.id, box, at:firebase.firestore.FieldValue.serverTimestamp(), v:1}));
-  if(ok){ const d={...ev}; delete d.id; d.expSentAt=nowISO(); d.expSentHash=expHash(ev);
+  if(ok && ev.weekly){ const w={...(((S.events.find(x=>x.id===ev.base)||{}).weeks||{})[ev.date]||{}), expSentAt:nowISO(), expSentHash:expHash(ev)};
+    if(await saveWeek(ev.base, ev.date, w)){ sendPush('treasury','all','expreq'); queueExpWait(ev.id, ev.title); toast('Expense request sent to Treasury'); eventView(ev.id); return; } }
+  else if(ok){ const d={...ev}; delete d.id; d.expSentAt=nowISO(); d.expSentHash=expHash(ev);
     if(await save('events',ev.id,d)){ sendPush('treasury','all','expreq'); queueExpWait(ev.id, ev.title); toast('Expense request sent to Treasury'); S.events=S.events.map(x=>x.id===ev.id?{...d,id:ev.id}:x); eventView(ev.id); return; } }
   if(b){ b.disabled=false; b.textContent='Send expense request to Treasury'; }
 }
@@ -1856,10 +1902,10 @@ function eventRow(ev){ const st=eventStatus(ev), off=exch('offering',ev.id);
 function balanceTile(){ const bal=exch('balance','church');
   return `<div class="tile"${route()==='services'?' data-go="svcUp" role="button" tabindex="0"':' data-go="#services" role="button" tabindex="0"'}><div class="n" style="font-size:clamp(22px,4vw,30px)">${bal?esc(money(bal.data.currency||'GHS',bal.data.total)):'—'}</div><div class="l">Church account total</div><div class="s">${bal?'As of '+esc(fmtD(String(bal.data.asOf||'').slice(0,10))):(S.treasuryPub?'Treasury has not shared a total yet':'Shown once the Treasury app is set up')}</div></div>`; }
 function pageServices(){
-  const t=today(), up=upEvents().sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))), past=S.events.filter(e=>!isRepeat(e) && (e.date||'')<t).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const t=today(), wk=S.events.filter(isRepeat), up=upEvents().map(e=>isRepeat(e)?occOf(S.events.find(x=>x.id===e.id)||e, e.date):e).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))), past=[...S.events.filter(e=>!isRepeat(e) && (e.date||'')<t), ...wk.flatMap(e=>weekDates(e).filter(d=>d<t).map(d=>occOf(e,d)))].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return `${statusNote()}<div class="head"><div><h1>Services &amp; meetings</h1><p>Plan them, request funds from Treasury and see offerings</p></div>${S.canWrite?'<button class="btn gold" id="addE">+ New service / meeting</button>':''}</div>
-  <div class="tiles">${balanceTile()}<div class="tile" data-go="svcUp" role="button" tabindex="0"><div class="n">${up.length}</div><div class="l">Coming up</div></div><div class="tile" data-go="svcUp" role="button" tabindex="0"><div class="n">${S.events.filter(e=>e.expSentAt&&!exch('expdec',e.id)).length}</div><div class="l">Waiting for Treasury</div></div></div>
-  ${countdownCard()}${(()=>{ const w=S.events.filter(isRepeat); return w.length?`<div class="card" style="margin-bottom:16px"><h2>Every week</h2><div class="list">${w.map(e=>eventRow({...e, date:nextOcc(e)})).join('')}</div><p class="sub" style="margin:8px 0 0">Set once: they come round every week by themselves.</p></div>`:''; })()}
+  <div class="tiles">${balanceTile()}<div class="tile" data-go="svcUp" role="button" tabindex="0"><div class="n">${up.length}</div><div class="l">Coming up</div></div><div class="tile" data-go="svcUp" role="button" tabindex="0"><div class="n">${[...S.events, ...wk.flatMap(e=>Object.keys(e.weeks||{}).map(d=>occOf(e,d)))].filter(e=>e.expSentAt&&!exch('expdec',e.id)).length}</div><div class="l">Waiting for Treasury</div></div></div>
+  ${countdownCard()}${(()=>{ const w=S.events.filter(isRepeat); return w.length?`<div class="card" style="margin-bottom:16px"><h2>Every week</h2><div class="list">${w.map(e=>eventRow({...occOf(e,nextOcc(e)), id:e.id})).join('')}</div><p class="sub" style="margin:8px 0 0">Set once: they come round every week by themselves. Tap one to see its history and set the expenses for each week.</p></div>`:''; })()}
   <div class="card" style="margin-bottom:16px" id="svcUp"><h2>Coming up</h2>${loading('e')||(up.length?`<div class="list">${up.map(eventRow).join('')}</div>`:'<div class="empty">Nothing planned yet.</div>')}</div>
   <div class="card"><h2>Past</h2>${past.length?`<div class="list">${past.slice(0,40).map(eventRow).join('')}</div>`:'<div class="empty">No past services or meetings yet.</div>'}</div>`;
 }
@@ -3455,12 +3501,15 @@ function accBalance(a, upto){
 function churchTotal(){ let tot=0; const missing=new Set();
   for(const a of S.accounts){ if(a.archived) continue; const g=toGHS(accBalance(a), a.currency||'GHS'); if(g===null) missing.add(a.currency); else tot+=g; }
   return {total:Math.round(tot*100)/100, missing:[...missing]}; }
+// an account's opening balance is money the church already had: shown as money in on its date (the balances already include it, so nothing is counted twice)
+const openingTx = () => S.accounts.filter(a=>Number(a.opening)).map(a=>({id:'open_'+a.id, opening:a.id, type:Number(a.opening)<0?'expense':'income', date:a.openingDate||(a.createdAt||'').slice(0,10)||today(), account:a.id, amount:Math.abs(Number(a.opening)), category:'Opening balance', notes:'', at:a.createdAt||''}));
+const allTx = () => [...S.txns, ...openingTx()];
 function sumGHS(list){ let s=0; const miss=new Set(); for(const t of list){ const g=toGHS(t.amount, accCur(t.account)); if(g===null) miss.add(accCur(t.account)); else s+=g; } return {sum:Math.round(s*100)/100, missing:[...miss]}; }
 const inPeriod = (t,from,to) => (t.date||'')>=from && (t.date||'')<=to;
 const svcRaw = () => ((exch('svcdir','all')||{}).data||{}).list||[];
 // a weekly service shows as one entry per week (the last 10 weeks and the next 2), so each week's offering is kept apart
 const svcList = () => svcRaw().flatMap(s=>{ if(!(s.days&&s.days.length)) return [s]; const out=[], t=new Date(); for(let i=-70;i<=14;i++){ const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i), ds=ymdL(d); if(ds<s.date || !s.days.includes(d.getDay())) continue; out.push({...s, id:s.id+'@'+ds, date:ds, base:s.id}); } return out; });
-const svcName = id => { const s=svcList().find(x=>x.id===id); return s?`${s.title} (${fmtD(s.date)})`:''; };
+const svcName = id => { const s=svcList().find(x=>x.id===id); if(s) return `${s.title} (${fmtD(s.date)})`; const [b,d]=String(id||'').split('@'), o=d&&svcRaw().find(x=>x.id===b); return o?`${o.title} (${fmtD(d)})`:''; };
 const partnerName = id => (S.partners.find(p=>p.id===id)||{}).name||'';
 function txnLabel(t){ return t.type==='transfer' ? `Transfer to ${(accOf(t.toAccount)||{}).name||'?'}` : (t.category||(t.type==='income'?'Income':'Expense')); }
 function txnRow(t){
@@ -3566,7 +3615,7 @@ function txnEdit(rec){ rec=rec||{type:'income', date:today()};
 }
 function pageMoney(){
   const m=S.tm||today().slice(0,7), from=m+'-01', to=m+'-31';
-  let list=S.txns.filter(t=>inPeriod(t,from,to) && (!S.tacc || t.account===S.tacc || t.toAccount===S.tacc) && (!S.ttype || t.type===S.ttype));
+  let list=allTx().filter(t=>inPeriod(t,from,to) && (!S.tacc || t.account===S.tacc || t.toAccount===S.tacc) && (!S.ttype || t.type===S.ttype));
   if(S.tq){ const q=S.tq.toLowerCase(); list=list.filter(t=>[t.category,t.payee,t.notes,t.ref,partnerName(t.partner),svcName(t.event)].join(' ').toLowerCase().includes(q)); }
   list.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||'').localeCompare(a.at||''));
   const inc=sumGHS(list.filter(t=>t.type==='income')), exp=sumGHS(list.filter(t=>t.type==='expense'));
@@ -3574,7 +3623,7 @@ function pageMoney(){
   <div class="row" style="margin-bottom:14px"><input type="month" id="tmF" value="${esc(m)}" style="flex:0 1 190px" aria-label="Month"><select id="taF" style="flex:1 1 170px" aria-label="Account"><option value="">All accounts</option>${S.accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===S.tacc?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
   <select id="ttF" style="flex:1 1 150px" aria-label="Type"><option value="">All types</option><option value="income" ${S.ttype==='income'?'selected':''}>Money in</option><option value="expense" ${S.ttype==='expense'?'selected':''}>Money out</option><option value="transfer" ${S.ttype==='transfer'?'selected':''}>Transfers</option></select>
   <input class="grow" type="search" id="tqF" placeholder="Search" value="${esc(S.tq||'')}" aria-label="Search entries"></div>
-  <div class="tiles"><div class="tile" data-go="#money" data-set='{"ttype":"income"}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px);color:var(--ok)">${esc(ghs(inc.sum))}</div><div class="l">Money in (shown month)</div></div><div class="tile" data-go="#money" data-set='{"ttype":"expense"}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px);color:var(--warn)">${esc(ghs(exp.sum))}</div><div class="l">Money out (shown month)</div></div><div class="tile" data-go="#money" data-set='{"ttype":""}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px)">${esc(ghs(inc.sum-exp.sum))}</div><div class="l">Difference</div>${inc.missing.length||exp.missing.length?'<div class="s"><span class="badge b-warn">Set exchange rates to include all currencies</span></div>':''}</div></div>
+  <div class="tiles"><div class="tile" data-go="#money" data-set='{"ttype":"income"}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px);color:var(--ok)">${esc(ghs(inc.sum))}</div><div class="l">Money in (shown month)</div>${(()=>{ const o=sumGHS(list.filter(t=>t.opening&&t.type==='income')).sum; return o?`<div class="s">Includes opening balance ${esc(ghs(o))}</div>`:''; })()}</div><div class="tile" data-go="#money" data-set='{"ttype":"expense"}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px);color:var(--warn)">${esc(ghs(exp.sum))}</div><div class="l">Money out (shown month)</div></div><div class="tile" data-go="#money" data-set='{"ttype":""}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px)">${esc(ghs(inc.sum-exp.sum))}</div><div class="l">Difference</div>${inc.missing.length||exp.missing.length?'<div class="s"><span class="badge b-warn">Set exchange rates to include all currencies</span></div>':''}</div></div>
   ${loading('x')||(list.length?`<div class="list">${list.map(txnRow).join('')}</div>`:'<div class="empty">No entries for this selection.</div>')}`;
 }
 
@@ -3700,7 +3749,7 @@ function reportRange(){ const t=today(), m=S.rp||'month';
   return [t.slice(0,7)+'-01', t.slice(0,7)+'-31', new Date().toLocaleDateString('en-GB',{month:'long',year:'numeric'})]; }
 function byCat(list){ const m={}; for(const t of list){ const k=t.category||'Uncategorised'; (m[k]=m[k]||[]).push(t); } return Object.entries(m).map(([k,l])=>[k,sumGHS(l).sum]).sort((a,b)=>b[1]-a[1]); }
 function pageReports(){
-  const [from,to,label]=reportRange(), list=S.txns.filter(t=>inPeriod(t,from,to));
+  const [from,to,label]=reportRange(), list=allTx().filter(t=>inPeriod(t,from,to));
   const inc=list.filter(t=>t.type==='income'), exp=list.filter(t=>t.type==='expense'), ti=sumGHS(inc), te=sumGHS(exp);
   const pg={}; inc.filter(t=>t.partner).forEach(t=>{ (pg[t.partner]=pg[t.partner]||[]).push(t); });
   const dayBefore=d=>{ const x=new Date(d+'T00:00:00'); x.setDate(x.getDate()-1); return x.toISOString().slice(0,10); };
@@ -3708,7 +3757,7 @@ function pageReports(){
   return `${statusNote()}<div class="head noprint"><div><h1>Reports</h1><p>Income, spending, accounts and partner giving</p></div><div class="row"><button class="btn ghost" id="rpCsv">Download Excel (CSV)</button><button class="btn gold" id="rpPrint">Print / save as PDF</button></div></div>
   <div class="row noprint" style="margin-bottom:14px"><select id="rpP" style="flex:0 1 200px" aria-label="Period">${[['month','This month'],['last','Last month'],['year','This year'],['custom','Choose dates']].map(([v,l])=>`<option value="${v}" ${(S.rp||'month')===v?'selected':''}>${l}</option>`).join('')}</select>${S.rp==='custom'?`<input type="date" id="rpF" value="${esc(from)}" style="flex:0 1 180px" aria-label="From"><input type="date" id="rpT" value="${esc(to)}" style="flex:0 1 180px" aria-label="To">`:''}</div>
   <h2 style="font-size:28px;margin-bottom:4px">${esc(S.brand.orgName)} · financial report</h2><p class="sub" style="margin-top:0">${esc(label)} · amounts in Cedis at the saved exchange rates</p>
-  <div class="tiles"><div class="tile" data-go="#money" data-set='{"ttype":"income"}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px);color:var(--ok)">${esc(ghs(ti.sum))}</div><div class="l">Total income</div></div><div class="tile" data-go="#money" data-set='{"ttype":"expense"}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px);color:var(--warn)">${esc(ghs(te.sum))}</div><div class="l">Total spending</div></div><div class="tile" data-go="#money" data-set='{"ttype":""}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px)">${esc(ghs(ti.sum-te.sum))}</div><div class="l">Surplus / deficit</div></div></div>
+  <div class="tiles"><div class="tile" data-go="#money" data-set='{"ttype":"income"}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px);color:var(--ok)">${esc(ghs(ti.sum))}</div><div class="l">Total income</div>${(()=>{ const o=sumGHS(inc.filter(t=>t.opening)).sum; return o?`<div class="s">Includes opening balance ${esc(ghs(o))}</div>`:''; })()}</div><div class="tile" data-go="#money" data-set='{"ttype":"expense"}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px);color:var(--warn)">${esc(ghs(te.sum))}</div><div class="l">Total spending</div></div><div class="tile" data-go="#money" data-set='{"ttype":""}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px)">${esc(ghs(ti.sum-te.sum))}</div><div class="l">Surplus / deficit</div></div></div>
   <div class="grid2" style="margin-bottom:16px"><div class="card"><h2>Income by category</h2>${inc.length?`<table><tbody>${byCat(inc).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${esc(ghs(v))}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">None.</p>'}</div>
   <div class="card"><h2>Spending by category</h2>${exp.length?`<table><tbody>${byCat(exp).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${esc(ghs(v))}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">None.</p>'}</div></div>
   <div class="card" style="margin-bottom:16px"><h2>Accounts</h2><div class="scroll"><table><thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Closing</th></tr></thead><tbody>${S.accounts.map(a=>`<tr><td>${esc(a.name)}</td><td class="num">${esc(amt2(a.currency,accBalance(a,dayBefore(from))))}</td><td class="num">${esc(amt2(a.currency,accBalance(a,to)))}</td></tr>`).join('')}</tbody></table></div></div>
@@ -3717,13 +3766,13 @@ function pageReports(){
 }
 function reportCSV(){ const [from,to]=reportRange(); const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const rows=[['Date','Type','Category','Account','Currency','Amount','Amount (GHS)','To account','Partner','Service','Received from / paid to','Method','Reference','Notes','Entered by']];
-  S.txns.filter(t=>inPeriod(t,from,to)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(t=>{ const c=accCur(t.account), g=toGHS(t.amount,c);
+  allTx().filter(t=>inPeriod(t,from,to)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(t=>{ const c=accCur(t.account), g=toGHS(t.amount,c);
     rows.push([t.date, t.type, t.category||'', (accOf(t.account)||{}).name||'', c, t.amount, g===null?'':g.toFixed(2), t.toAccount?(accOf(t.toAccount)||{}).name:'', partnerName(t.partner), svcName(t.event), t.payee||'', t.method||'', t.ref||'', t.notes||'', nameOf(t.by)]); });
   const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}), url=URL.createObjectURL(blob), a=document.createElement('a');
   a.href=url; a.download=`TPN-transactions-${from}-to-${to}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),10000); }
 
 
-/* ---- gifts sent from CW Studios ---- */
+/* ---- gifts sent from CCW Studios ---- */
 const CWSYM={GHS:'GH₵ ',USD:'US$ ',CAD:'C$ ',GBP:'£',EUR:'€'};
 const CWCH={telecel:'Telecel Cash',mtn:'MTN MoMo',paypal:'PayPal'};
 const cwMoney=g=>(CWSYM[g.cur]||((g.cur||'')+' '))+((g.minor||0)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -3731,17 +3780,17 @@ const cwWhen=g=>{ const t=g.at&&g.at.toMillis?g.at.toMillis():0; return t?new Da
 function cwgWaiting(){ return (S.cwg||[]).filter(g=>g.status==='sent'||g.status==='paid'); }
 function pageCwGifts(){
   const wait=cwgWaiting(), done=(S.cwg||[]).filter(g=>g.status==='recorded'||g.status==='notreceived').slice(0,60);
-  const row=(g,act)=>`<div class="card" style="padding:14px 16px;margin-bottom:10px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(g.giver||'A member')}</b> <span class="muted">· ${esc(g.purpose||'Gift')}</span><div class="muted" style="font-size:13px">${esc(CWCH[g.channel]||g.channel||'')} · from CW Studios · ${esc(cwWhen(g))}${g.phone?' · '+esc(g.phone):''}</div></div><b style="font-size:18px">${esc(cwMoney(g))}</b></div>
+  const row=(g,act)=>`<div class="card" style="padding:14px 16px;margin-bottom:10px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(g.giver||'A member')}</b> <span class="muted">· ${esc(g.purpose||'Gift')}</span><div class="muted" style="font-size:13px">${esc(CWCH[g.channel]||g.channel||'')} · from CCW Studios · ${esc(cwWhen(g))}${g.phone?' · '+esc(g.phone):''}</div></div><b style="font-size:18px">${esc(cwMoney(g))}</b></div>
     ${act?`<div class="muted" style="font-size:13px;margin-top:6px">${g.status==='paid'?'✓ Confirmed by PayPal. Record it in an account.':'The giver tapped “I’ve sent it”. Check it arrived, then record it.'}</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn gold" data-cwok="${esc(g.id)}">${g.status==='paid'?'Record it':'Confirm it arrived'}</button>${g.status==='paid'?'':`<button class="btn ghost" data-cwno="${esc(g.id)}">Not received</button>`}</div>`
       :`<div class="muted" style="font-size:13px;margin-top:6px">${g.status==='recorded'?'Recorded'+(g.account&&accOf(g.account)?' in '+esc(accOf(g.account).name):''):'Marked as not received'}${g.checkedBy?' by '+esc(nameOf(g.checkedBy)):''}</div>`}</div>`;
-  return `<div class="head"><div><h1>From CW Studios</h1><p>Gifts sent from the CW Studios app.</p></div></div>
+  return `<div class="head"><div><h1>From CCW Studios</h1><p>Gifts sent from the CCW Studios app.</p></div></div>
   <h2 style="font-size:17px;margin:4px 0 10px">To check (${wait.length})</h2>${wait.length?wait.map(g=>row(g,1)).join(''):'<p class="muted">Nothing waiting. New gifts show here, and you get an alert.</p>'}
   <h2 style="font-size:17px;margin:18px 0 10px">Done</h2>${done.length?done.map(g=>row(g,0)).join(''):'<p class="muted">None yet.</p>'}`;
 }
 function cwRecord(id){
   const g=(S.cwg||[]).find(x=>x.id===id); if(!g) return;
   const accs=S.accounts.filter(a=>!a.closed), pick=accs.find(a=>(a.currency||'GHS')===(g.cur||'GHS'))||accs[0];
-  openSheet('Record gift from CW Studios',`<p class="muted" style="margin-top:0">${esc(g.giver||'A member')} · ${esc(g.purpose||'Gift')} · <b>${esc(cwMoney(g))}</b> · ${esc(CWCH[g.channel]||'')}</p>
+  openSheet('Record gift from CCW Studios',`<p class="muted" style="margin-top:0">${esc(g.giver||'A member')} · ${esc(g.purpose||'Gift')} · <b>${esc(cwMoney(g))}</b> · ${esc(CWCH[g.channel]||'')}</p>
     <label>Account it went into</label><select id="cwA">${accs.map(a=>`<option value="${esc(a.id)}"${pick&&a.id===pick.id?' selected':''}>${esc(a.name)} (${esc(a.currency||'GHS')})</option>`).join('')}</select>
     <label>Amount that arrived (<span id="cwC">${esc(pick?pick.currency||'GHS':'GHS')}</span>)</label><input id="cwM" type="number" inputmode="decimal" step="0.01" value="${pick&&(pick.currency||'GHS')===(g.cur||'GHS')?(g.minor||0)/100:''}">
     <p class="muted" id="cwHint" style="font-size:13px;margin:6px 0 0">${pick&&(pick.currency||'GHS')!==(g.cur||'GHS')?'The giver chose '+esc(g.cur)+'. Type what arrived in this account.':''}</p>
@@ -3750,7 +3799,7 @@ function cwRecord(id){
   $('#cwA').onchange=sync; $('#cwX').onclick=closeSheet;
   $('#cwS').onclick=async()=>{ const amount=Number($('#cwM').value), account=$('#cwA').value; if(!account||!(amount>0)){ toast('Choose the account and type the amount.'); return; }
     const b=$('#cwS'); b.disabled=true; b.textContent='Saving…';
-    const tid=newId('x'), d={type:'income', date:today(), account, amount, method:CWCH[g.channel]||g.channel||'', ref:'CW Studios', notes:`From CW Studios: ${cwMoney(g)} ${g.purpose||''}`.trim(), category:g.purpose||'Offering', event:'', payee:g.giver||'', partner:'', request:'', by:S.email, at:nowISO()};
+    const tid=newId('x'), d={type:'income', date:today(), account, amount, method:CWCH[g.channel]||g.channel||'', ref:'CCW Studios', notes:`From CCW Studios: ${cwMoney(g)} ${g.purpose||''}`.trim(), category:g.purpose||'Offering', event:'', payee:g.giver||'', partner:'', request:'', by:S.email, at:nowISO()};
     try{ d.receiptNo=await allocId('receipts','TPN-R-',S.txns,'receiptNo'); }catch(e){}
     if(await save('t_txns', tid, d)){ try{ await S.db.collection('tv_gifts').doc(g.id).update({status:'recorded', txn:tid, account, checkedBy:S.email, checkedAt:nowISO()}); }catch(e){} closeSheet(); toast('Recorded'); }
     else { b.disabled=false; b.textContent='Record it'; } };
@@ -3763,7 +3812,7 @@ function pageTDashboardOld(){
   const ct=churchTotal(), m=today().slice(0,7), inc=sumGHS(S.txns.filter(t=>t.type==='income'&&(t.date||'').startsWith(m))), exp=sumGHS(S.txns.filter(t=>t.type==='expense'&&(t.date||'').startsWith(m)));
   const pend=pendingReqs(), behind=S.partners.filter(p=>(p.partnerStatus||'Active')==='Active' && partnerState(p).k==='warn');
   const recent=[...S.txns].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||'').localeCompare(a.at||'')).slice(0,8);
-  return `${statusNote()}${alertsCard()}${backupNote()}${attentionBar([[cwgWaiting().length,`gift${cwgWaiting().length>1?'s':''} from CW Studios to check and record`,'#cwgifts',1],[pend.length,`expense request${pend.length>1?'s are':' is'} waiting for a decision`,'#requests',1],[behind.length,`partner${behind.length>1?'s':''} to remind`,'#partners',0]])}<div class="head hero"><div><p class="hdate">${esc(new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p><h1>${greetWord()}, ${esc(myFirst())}<br><span>Treasury overview</span></h1></div><div class="row"><button class="btn ghost" data-go="#reports">Reports</button><button class="btn gold" id="addTx">+ New entry</button></div></div>
+  return `${statusNote()}${alertsCard()}${backupNote()}${attentionBar([[cwgWaiting().length,`gift${cwgWaiting().length>1?'s':''} from CCW Studios to check and record`,'#cwgifts',1],[pend.length,`expense request${pend.length>1?'s are':' is'} waiting for a decision`,'#requests',1],[behind.length,`partner${behind.length>1?'s':''} to remind`,'#partners',0]])}<div class="head hero"><div><p class="hdate">${esc(new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p><h1>${greetWord()}, ${esc(myFirst())}<br><span>Treasury overview</span></h1></div><div class="row"><button class="btn ghost" data-go="#reports">Reports</button><button class="btn gold" id="addTx">+ New entry</button></div></div>
   ${countdownCard()}<div class="tiles"><div class="tile" data-go="#accounts" role="button" tabindex="0"><div class="n" style="font-size:clamp(22px,4vw,32px)">${esc(ghs(ct.total))}</div><div class="l">Church total</div><div class="s">${ct.missing.length?`<span class="badge b-warn">Set the ${esc(ct.missing.join(', '))} rate</span>`:S.accounts.length+' accounts'}</div></div>
   <div class="tile" data-go="#money" data-set='{"ttype":"income","tm":"${m}","tacc":"","tq":""}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px);color:var(--ok)">${esc(ghs(inc.sum))}</div><div class="l">Money in this month</div></div>
   <div class="tile" data-go="#money" data-set='{"ttype":"expense","tm":"${m}","tacc":"","tq":""}' role="button" tabindex="0"><div class="n" style="font-size:clamp(20px,4vw,28px);color:var(--warn)">${esc(ghs(exp.sum))}</div><div class="l">Money out this month</div></div>
@@ -3801,28 +3850,40 @@ const validEmail = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v||'').trim());
 const firstName = n => { const w=String(n||'').trim().split(/\s+/)[0]||''; return w ? w.charAt(0).toUpperCase()+w.slice(1).toLowerCase() : ''; };
 
 /* ---------- announcements (admin app) ---------- */
+const anMode = d => d.to||(d.act===false?'all':'active');
+const typedEmails = v => [...new Set(String(v||'').split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(validEmail))];
+function annList(d){ if(anMode(d)!=='pick') return annRecipients(anMode(d)==='active'); const pick=new Set(d.pick||[]), out=annRecipients(false).filter(r=>pick.has(r.email)), seen=new Set(out.map(r=>r.email)); for(const e of typedEmails(d.extra)) if(!seen.has(e)){ seen.add(e); const m=S.members.find(x=>String(x.email||'').trim().toLowerCase()===e); out.push({email:e, name:m?(m.preferredName||m.fullName||''):''}); } return out; }
 function annRecipients(activeOnly){ const seen=new Set(), out=[];
   for(const m of S.members){ if(activeOnly && (m.memberStatus||'Active')!=='Active') continue;
     const em=String(m.email||'').trim().toLowerCase(); if(!validEmail(em) || seen.has(em)) continue; seen.add(em); out.push({email:em, name:m.preferredName||m.fullName||''}); }
   return out; }
 const annBody = (name, msg) => `Dear ${firstName(name)||'member'},\n\n${msg}\n\nGod bless you,\n${S.brand.orgName}`;
 const waText = (t, b) => `*${t}*\n\n${b}\n\n_${S.brand.orgName}_`;
+const anBtn=(mode,n)=>mode==='pick'?`📧 Email ${n||'the chosen'} ${n===1?'person':'people'}`:mode==='all'?'📧 Email all members':'📧 Email active members';
 function pageAnnounce(){
-  const d=S.anDraft||{t:'',b:'',act:true}, list=annRecipients(d.act), days=Math.ceil(list.length/EMAILS_PER_DAY);
+  const d=S.anDraft||{t:'',b:'',act:true}, mode=anMode(d), list=annList(d), days=Math.ceil(list.length/EMAILS_PER_DAY);
   const hist=[...(S.announcements||[])].sort((a,b)=>(b.at||'').localeCompare(a.at||''));
   return `${statusNote()}<div class="head"><div><h1>Announcements</h1><p>Tell every member about special services, events and news, by email and WhatsApp</p></div></div>
   <div class="grid2"><div class="card"><h2>New announcement</h2>
    <div class="f"><label for="anT">Title</label><input id="anT" maxlength="150" placeholder="e.g. Special Sacred Service this Saturday" value="${esc(d.t)}"></div>
    <div class="f" style="margin-top:10px"><label for="anB">Message</label><textarea id="anB" maxlength="4000" style="min-height:190px" placeholder="Date, time, venue and anything members should know">${esc(d.b)}</textarea></div>
-   <label class="opt" style="margin-top:10px"><input type="checkbox" id="anAct" ${d.act?'checked':''}> Active members only</label>
-   <div class="note" style="margin-top:10px">📧 <b>${list.length}</b> member${list.length===1?'':'s'} with an email address will get it, each addressed by their first name.${days>1?`<br>Gmail sends about ${EMAILS_PER_DAY} a day for free, so it goes out over <b>${days} days</b>: the first ${EMAILS_PER_DAY} straight away, the rest automatically each day after.`:''}</div>
-   <div class="row" style="margin-top:12px"><button type="button" class="btn gold" id="anMail" ${S.canWrite&&list.length?'':'disabled'}>📧 Email all members</button><button type="button" class="btn ok" id="anWa">💬 Send on WhatsApp</button><button type="button" class="btn ghost" id="anCopy">Copy text</button></div>
+   <div class="f" style="margin-top:14px"><label>Who gets the email</label><div class="opts" role="radiogroup" aria-label="Who gets the email">${[['active','Active members'],['all','All members'],['pick','Choose people']].map(([v,l])=>`<label class="opt"><input type="radio" name="anTo" value="${v}" ${mode===v?'checked':''}> ${l}</label>`).join('')}</div></div>
+   ${mode==='pick'?`<div class="sec" style="margin-top:10px"><div class="row" style="margin-bottom:10px"><input id="anQ" class="grow" type="search" placeholder="Search a name, email or family" aria-label="Search people"><button type="button" class="btn ghost" id="anTick">Tick everyone shown</button><button type="button" class="btn ghost" id="anClr">Clear</button></div>
+    <div class="attlist" id="anL">${annRecipients(false).sort((a,b)=>a.name.localeCompare(b.name)).map(r=>{ const m=S.members.find(x=>String(x.email||'').trim().toLowerCase()===r.email)||{}; return `<label class="attrow" data-n="${esc((r.name+' '+(m.fullName||'')+' '+r.email+' '+famName(m.family)).toLowerCase())}"><input type="checkbox" value="${esc(r.email)}" ${(d.pick||[]).includes(r.email)?'checked':''}>${avatar(m.fullName||r.name,m.photoThumb)}<span class="grow"><b>${esc(m.fullName||r.name)}</b><br><small>${esc(r.email)}${m.family?' · '+esc(famName(m.family)):''}</small></span></label>`; }).join('')||'<div class="empty">No members have an email address yet.</div>'}</div>
+    <div class="f" style="margin-top:12px"><label for="anX">Other email addresses (not on the register)</label><textarea id="anX" style="min-height:70px" placeholder="name@example.com, another@example.com">${esc(d.extra||'')}</textarea></div></div>`:''}
+   <div class="note" style="margin-top:10px">📧 <span id="anCount"><b>${list.length}</b> ${mode==='pick'?(list.length===1?'person':'people'):`member${list.length===1?'':'s'} with an email address`}</span> will get it, each addressed by their first name.${days>1?`<br>Gmail sends about ${EMAILS_PER_DAY} a day for free, so it goes out over <b>${days} days</b>: the first ${EMAILS_PER_DAY} straight away, the rest automatically each day after.`:''}</div>
+   <div class="row" style="margin-top:12px"><button type="button" class="btn gold" id="anMail" ${S.canWrite&&list.length?'':'disabled'}>${anBtn(mode,list.length)}</button><button type="button" class="btn ok" id="anWa">💬 Send on WhatsApp</button><button type="button" class="btn ghost" id="anCopy">Copy text</button></div>
    <p class="sub">WhatsApp opens with the message ready. Choose your church group or broadcast list, then tap Send once.</p></div>
   <div class="card"><h2>Sent before</h2>${loading('an')||(hist.length?`<div class="list">${hist.slice(0,40).map(a=>`<button class="item" data-ann="${esc(a.id)}"><span class="av">📣</span><span class="grow"><span class="t">${esc(a.title)}</span><br><span class="d">${esc(fmtD((a.at||'').slice(0,10)))} · ${esc(a.byName||'')}${a.emails?` · 📧 ${a.emails}`:''}${a.wa?' · 💬 WhatsApp':''}</span></span></button>`).join('')}</div>`:'<div class="empty">Nothing sent yet.</div>')}</div></div>`;
 }
 function bindAnnounce(){
-  const keep=()=>{ S.anDraft={t:$('#anT').value, b:$('#anB').value, act:$('#anAct').checked}; };
-  $('#anT').oninput=keep; $('#anB').oninput=keep; $('#anAct').onchange=()=>{ keep(); render(); };
+  const mode=()=>document.querySelector('input[name=anTo]:checked').value;
+  const keep=()=>{ const o=S.anDraft||{}; S.anDraft={t:$('#anT').value, b:$('#anB').value, to:mode(), pick:$('#anL')?[...document.querySelectorAll('#anL input:checked')].map(i=>i.value):(o.pick||[]), extra:$('#anX')?$('#anX').value:(o.extra||'')}; };
+  const live=()=>{ keep(); const n=annList(S.anDraft).length, m=mode(); $('#anCount').innerHTML=`<b>${n}</b> ${n===1?'person':'people'}`; $('#anMail').disabled=!(S.canWrite&&n); $('#anMail').textContent=anBtn(m,n); };
+  $('#anT').oninput=keep; $('#anB').oninput=keep; document.querySelectorAll('input[name=anTo]').forEach(r=>r.onchange=()=>{ keep(); render(); });
+  if($('#anL')){ $('#anL').onchange=live; $('#anX').oninput=live;
+    $('#anQ').oninput=e=>{ const q=e.target.value.trim().toLowerCase(); document.querySelectorAll('#anL .attrow').forEach(r=>r.hidden=!!q && !r.dataset.n.includes(q)); };
+    $('#anTick').onclick=()=>{ document.querySelectorAll('#anL .attrow:not([hidden]) input').forEach(i=>i.checked=true); live(); }; $('#anClr').onclick=()=>{ document.querySelectorAll('#anL input').forEach(i=>i.checked=false); live(); }; }
   const text=()=>({t:$('#anT').value.trim(), b:$('#anB').value.trim()});
   $('#anWa').onclick=async()=>{ const {t,b}=text(); if(!t||!b){ toast('Write a title and a message first.'); return; }
     window.open('https://wa.me/?text='+encodeURIComponent(waText(t,b)), '_blank', 'noopener');
@@ -3838,9 +3899,9 @@ async function annLog(t, b, extra){ // one history entry per announcement: sendi
 }
 async function annSend(){
   const t=$('#anT').value.trim(), b=$('#anB').value.trim(); if(!t||!b){ toast('Write a title and a message first.'); return; }
-  const list=annRecipients($('#anAct').checked); if(!list.length){ toast('No members have an email address yet.'); return; }
+  const dr={...(S.anDraft||{}), to:document.querySelector('input[name=anTo]:checked').value}, pk=dr.to==='pick', list=annList(dr); if(!list.length){ toast(pk?'Choose at least one person first.':'No members have an email address yet.'); return; }
   const days=Math.ceil(list.length/EMAILS_PER_DAY);
-  if(!confirm(`Email “${t}” to ${list.length} member${list.length>1?'s':''}?${days>1?`\n\nIt goes out over ${days} days (${EMAILS_PER_DAY} a day).`:''}`)) return;
+  if(!confirm(`Email “${t}” to ${list.length} ${pk?(list.length>1?'people':'person'):'member'+(list.length>1?'s':'')}?${days>1?`\n\nIt goes out over ${days} days (${EMAILS_PER_DAY} a day).`:''}`)) return;
   const btn=$('#anMail'); btn.disabled=true; btn.textContent='Sending…';
   const now=Date.now(), TS=firebase.firestore.Timestamp;
   try{
@@ -3848,14 +3909,14 @@ async function annSend(){
       list.slice(i,i+400).forEach((r,j)=>{ const k=i+j, at=new Date(now+Math.floor(k/EMAILS_PER_DAY)*864e5);
         batch.set(S.db.collection('outbox').doc(), {channel:'email', app:'admin', to:r.email, toName:String(r.name||'').slice(0,80), kind:'announce', subject:t.slice(0,150), body:annBody(r.name,b), sendAt:TS.fromDate(at), status:'pending', createdBy:S.email, createdAt:nowISO()}); });
       await batch.commit(); }
-    await annLog(t, b, {emails:list.length, days});
-    S.anDraft=null; toast(days>1?`Sending: ${Math.min(list.length,EMAILS_PER_DAY)} today, the rest over the next ${days-1} day${days>2?'s':''}`:`Sending to ${list.length} member${list.length>1?'s':''} ✓`, 5000); soon();
-  }catch(e){ console.warn(e); toast('Could not send. Check your internet connection and try again.'); btn.disabled=false; btn.textContent='📧 Email all members'; }
+    await annLog(t, b, {emails:list.length, days, ...(pk?{chosen:list.map(r=>r.name||r.email).slice(0,60)}:{})});
+    S.anDraft=null; toast(days>1?`Sending: ${Math.min(list.length,EMAILS_PER_DAY)} today, the rest over the next ${days-1} day${days>2?'s':''}`:`Sending to ${list.length} ${pk?(list.length>1?'people':'person'):'member'+(list.length>1?'s':'')} ✓`, 5000); soon();
+  }catch(e){ console.warn(e); toast('Could not send. Check your internet connection and try again.'); btn.disabled=false; btn.textContent=anBtn(dr.to,list.length); }
 }
 function annView(id){ const a=(S.announcements||[]).find(x=>x.id===id); if(!a) return;
-  openSheet(a.title, `<div class="note">${esc(fmtD((a.at||'').slice(0,10)))} · ${esc(a.byName||'')}${a.emails?`<br>📧 Emailed to ${a.emails} member${a.emails>1?'s':''}${a.days>1?` over ${a.days} days`:''}`:''}${a.wa?'<br>💬 Sent on WhatsApp':''}</div><div class="minutes">${linkify(a.body||'')}</div>
+  openSheet(a.title, `<div class="note">${esc(fmtD((a.at||'').slice(0,10)))} · ${esc(a.byName||'')}${a.emails?`<br>📧 Emailed to ${a.emails} ${a.chosen?(a.emails>1?'chosen people':'chosen person')+': '+esc(a.chosen.join(', ')):'member'+(a.emails>1?'s':'')}${a.days>1?` over ${a.days} days`:''}`:''}${a.wa?'<br>💬 Sent on WhatsApp':''}</div><div class="minutes">${linkify(a.body||'')}</div>
    <div class="actions"><button class="btn ghost" id="anAgain">Use this text again</button><button class="btn ok" id="anWa2">💬 WhatsApp</button></div>`);
-  $('#anAgain').onclick=()=>{ S.anDraft={t:a.title, b:a.body, act:true}; closeSheet(); location.hash='announce'; render(); };
+  $('#anAgain').onclick=()=>{ S.anDraft={t:a.title, b:a.body, to:'active'}; closeSheet(); location.hash='announce'; render(); };
   $('#anWa2').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(waText(a.title,a.body)), '_blank', 'noopener');
 }
 
@@ -3874,7 +3935,8 @@ function pageRegister(){
     <div class="tiles"><div class="tile"><div class="n">${last?pc(last):'—'}</div><div class="l">Last service</div><div class="s">${last?esc(last.service)+' · '+esc(fmtD(last.date)):'No register taken yet'}</div></div>
      <div class="tile"><div class="n">${last&&prev?trendBadge(pc(last),pc(prev)):'—'}</div><div class="l">Compared with the one before</div></div>
      <div class="tile"><div class="n">${list.length}</div><div class="l">Registers taken</div></div></div>
-    <div class="card">${loading('at')||(list.length?`<div class="list">${list.map(a=>`<button class="item" data-att="${esc(a.id)}">${dateTile(a.date)}<span class="grow"><span class="t">${esc(a.service)}</span><br><span class="d">${(a.present||[]).length} member${(a.present||[]).length===1?'':'s'}${Number(a.visitors)?` + ${Number(a.visitors)} visitor${Number(a.visitors)>1?'s':''}`:''}${a.by?' · marked by '+esc(nameOf(a.by)):''}</span></span><span class="r"><b style="font-size:20px">${pc(a)}</b></span></button>`).join('')}</div>`:'<div class="empty">No attendance taken yet. Tap <b>+ Take attendance</b> at the start of a service.</div>')}</div>`;
+    <div class="card">${loading('at')||(list.length?`<div class="list">${list.map(a=>`<button class="item" data-att="${esc(a.id)}">${dateTile(a.date)}<span class="grow"><span class="t">${esc(a.service)}</span><br><span class="d">${(a.present||[]).length} member${(a.present||[]).length===1?'':'s'}${Number(a.visitors)?` + ${Number(a.visitors)} non-member${Number(a.visitors)>1?'s':''}`:''}${a.by?' · marked by '+esc(nameOf(a.by)):''}</span></span><span class="r"><b style="font-size:20px">${pc(a)}</b></span></button>`).join('')}</div>`:'<div class="empty">No attendance taken yet. Tap <b>+ Take attendance</b> at the start of a service.</div>')}</div>
+    ${(()=>{ const g=guestBook(); return g.length?`<div class="card" style="margin-top:16px"><h2>Non-members who came <span class="badge b-info">${g.length}</span></h2><div class="scroll"><table><thead><tr><th>Name</th><th>Phone</th><th class="num">Times</th><th>Last came</th></tr></thead><tbody>${g.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${x.phone?`<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>`:'—'}</td><td class="num">${x.times}</td><td>${esc(fmtD(x.last))}</td></tr>`).join('')}</tbody></table></div></div>`:''; })()}`;
   }
   const q=(S.regQ||'').toLowerCase(), st=S.regSt||'', rows=regList().filter(m=>(!st || (m.memberStatus||'Active')===st) && (!q || [m.fullName,m.memberId,m.phone,m.email,famName(m.family)].join(' ').toLowerCase().includes(q)));
   const counts={}; for(const m of S.members){ const k=m.memberStatus||'Active'; counts[k]=(counts[k]||0)+1; }
@@ -3894,9 +3956,12 @@ function bindRegister(){
   if($('#attNew')) $('#attNew').onclick=()=>attEdit(null);
   document.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>attEdit(S.attendance.find(a=>a.id===b.dataset.att)));
 }
+// every non-member written down so far, with how often they came
+function guestBook(){ const m=new Map(); for(const a of attSorted()) for(const g of a.guests||[]){ const x=m.get(g.id); if(x){ x.times++; if(!x.phone) x.phone=g.phone||''; } else m.set(g.id,{id:g.id, name:g.name, phone:g.phone||'', times:1, last:a.date}); } return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name)); }
 function attEdit(rec){
   const isNew=!rec, t=today(), near=S.events.filter(e=>e.date && Math.abs(new Date(e.date)-new Date(t))<15*864e5).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  rec=rec||{service:SVC_WEEKLY, date:t, present:[], visitors:0, notes:''};
+  rec=rec||{service:SVC_WEEKLY, date:t, present:[], visitors:0, guests:[], notes:''};
+  const guests=(rec.guests||[]).map(g=>({...g})), extra0=Math.max(0,(Number(rec.visitors)||0)-guests.length);
   const present=new Set(rec.present||[]), people=[...S.members].filter(m=>(m.memberStatus||'Active')!=='Deceased').sort((a,b)=>String(a.fullName||'').localeCompare(String(b.fullName||'')));
   const opts=[[SVC_WEEKLY,'',SVC_WEEKLY+' (weekly)'], ...near.map(e=>[e.title, e.id, `${e.title} · ${fmtD(e.date)}`])];
   const curKey=rec.eventId?('e:'+rec.eventId):(opts.some(o=>o[0]===rec.service&&!o[1])?'w:'+rec.service:'other');
@@ -3904,13 +3969,24 @@ function attEdit(rec){
     <div class="f"><label for="atS">Service</label><select id="atS">${opts.map(([n,id,l])=>{ const k=id?'e:'+id:'w:'+n; return `<option value="${esc(k)}" data-name="${esc(n)}" data-date="${esc(id?(S.events.find(e=>e.id===id)||{}).date||'':'')}" ${k===curKey?'selected':''}>${esc(l)}</option>`; }).join('')}<option value="other" ${curKey==='other'?'selected':''}>Another service…</option></select></div>
     <div class="f"><label for="atD">Date</label><input type="date" id="atD" value="${esc(rec.date||t)}"></div>
     <div class="f" id="atOW" ${curKey==='other'?'':'hidden'}><label for="atO">Name of the service</label><input id="atO" value="${esc(curKey==='other'?rec.service:'')}" placeholder="e.g. Prophetic Convocation"></div>
-    <div class="f"><label for="atV">Visitors / first-timers (number)</label><input type="number" min="0" inputmode="numeric" id="atV" value="${Number(rec.visitors)||0}"></div></div></div>
+    </div></div>
+   <div class="sec"><h3>Non-members present <span class="badge b-info" id="atGN">0</span></h3><p class="sub" style="margin-top:0">Visitors and first-timers. Their names are remembered, so next time you only tick them.</p>
+    <div class="gform"><input id="gN" placeholder="Full name" aria-label="Non-member's name" maxlength="80"><input id="gP" type="tel" placeholder="Phone (optional)" aria-label="Phone" maxlength="30"><button type="button" class="btn" id="gAdd">+ Add</button></div>
+    <div class="attlist" id="atG"></div>
+    <div class="f" style="margin-top:12px;max-width:340px"><label for="atV">Others, without names (number)</label><input type="number" min="0" inputmode="numeric" id="atV" value="${extra0}"></div></div>
    <div class="sec"><h3>Members present <span class="badge b-info" id="atN">${present.size}</span></h3>
     <div class="row" style="margin-bottom:10px"><input id="atQ" class="grow" placeholder="Search a name"><button type="button" class="btn ghost" id="atAll">Tick everyone shown</button><button type="button" class="btn ghost" id="atNone">Clear</button></div>
     <div class="attlist" id="atL">${people.map(m=>`<label class="attrow" data-n="${esc(String(m.fullName||'').toLowerCase()+' '+(m.memberId||'').toLowerCase())}"><input type="checkbox" value="${esc(m.id)}" ${present.has(m.id)?'checked':''}>${avatar(m.fullName,m.photoThumb)}<span class="grow"><b>${esc(m.fullName||'')}</b><br><small>${esc(m.memberId||'')}${m.family?' · '+esc(famName(m.family)):''}</small></span></label>`).join('')||'<div class="empty">No members on the register yet.</div>'}</div></div>
    <div class="sec"><div class="f"><label for="atNt">Notes (optional)</label><textarea id="atNt" maxlength="1000">${esc(rec.notes||'')}</textarea></div></div>
    <div class="actions">${isNew?'':'<button type="button" class="btn danger" id="atDel">Delete</button>'}<button type="button" class="btn ghost" id="cancel">Cancel</button><button class="btn gold">Save register</button></div><div id="atCf"></div></form>`);
   const count=()=>{ $('#atN').textContent=document.querySelectorAll('#atL input:checked').length; };
+  const known=guestBook().filter(g=>!guests.some(x=>x.id===g.id)), on=new Set(guests.map(g=>g.id)), all=[...guests, ...known];
+  const gCount=()=>{ $('#atGN').textContent=on.size+Math.max(0,Number($('#atV').value)||0); };
+  const gDraw=()=>{ $('#atG').innerHTML=all.map(g=>`<label class="attrow"><input type="checkbox" value="${esc(g.id)}" ${on.has(g.id)?'checked':''}><span class="av">${esc(initials(g.name))}</span><span class="grow"><b>${esc(g.name)}</b><br><small>${esc([g.phone, g.times?`came ${g.times} time${g.times>1?'s':''}`:'first time'].filter(Boolean).join(' · '))}</small></span></label>`).join('')||'<p class="sub" style="margin:0">No names yet. Type a name above and tap Add.</p>'; gCount(); };
+  $('#atG').onchange=e=>{ e.target.checked?on.add(e.target.value):on.delete(e.target.value); gCount(); }; $('#atV').oninput=gCount; gDraw();
+  const gAdd=()=>{ const n=$('#gN').value.trim().replace(/\s+/g,' '), p=$('#gP').value.trim(); if(!n) return false; const same=all.find(g=>g.name.toLowerCase()===n.toLowerCase() && (!p || !g.phone || g.phone===p));
+    if(same){ if(p) same.phone=p; on.add(same.id); } else { const g={id:newId('g'), name:n, phone:p}; all.unshift(g); on.add(g.id); } $('#gN').value=''; $('#gP').value=''; gDraw(); return true; };
+  $('#gAdd').onclick=()=>{ if(!gAdd()) toast('Type the name first.'); $('#gN').focus(); }; [$('#gN'),$('#gP')].forEach(i=>i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#gAdd').click(); } });
   $('#atL').onchange=count;
   $('#atS').onchange=()=>{ const o=$('#atS').selectedOptions[0]; $('#atOW').hidden=$('#atS').value!=='other'; if(o && o.dataset.date) $('#atD').value=o.dataset.date; };
   $('#atQ').oninput=e=>{ const q=e.target.value.trim().toLowerCase(); document.querySelectorAll('#atL .attrow').forEach(r=>r.hidden=!!q && !r.dataset.n.includes(q)); };
@@ -3923,8 +3999,8 @@ function attEdit(rec){
   $('#atF').onsubmit=async e=>{ e.preventDefault(); if(busy) return;
     const sv=$('#atS').value, o=$('#atS').selectedOptions[0], service=sv==='other'?$('#atO').value.trim():(o?o.dataset.name:SVC_WEEKLY);
     if(!service){ toast('Type the name of the service.'); $('#atO').focus(); return; }
-    const date=$('#atD').value; if(!date){ toast('Choose the date.'); return; }
-    const d={service:service.slice(0,120), eventId:sv.startsWith('e:')?sv.slice(2):'', date, present:[...document.querySelectorAll('#atL input:checked')].map(i=>i.value), visitors:Math.max(0,Number($('#atV').value)||0), notes:$('#atNt').value.trim().slice(0,1000), by:rec.by||S.email, at:rec.at||nowISO(), editedBy:isNew?'':S.email};
+    const date=$('#atD').value; if(!date){ toast('Choose the date.'); return; } gAdd(); const gs=all.filter(g=>on.has(g.id)).map(g=>({id:g.id, name:g.name, phone:g.phone||''}));
+    const d={service:service.slice(0,120), eventId:sv.startsWith('e:')?sv.slice(2):'', date, present:[...document.querySelectorAll('#atL input:checked')].map(i=>i.value), guests:gs, visitors:gs.length+Math.max(0,Number($('#atV').value)||0), notes:$('#atNt').value.trim().slice(0,1000), by:rec.by||S.email, at:rec.at||nowISO(), editedBy:isNew?'':S.email};
     busy=true; const id=rec.id||newId('at');
     if(await save('attendance', id, d)){ S.attendance=[...(S.attendance||[]).filter(a=>a.id!==id), {...d,id}]; toast(`Saved: ${d.present.length+d.visitors} present`); closeSheet(); soon(); } busy=false; };
 }
@@ -3988,7 +4064,7 @@ function statsAdmin(dash){
 }
 function statsTreasury(dash){
   const mk=monthKeys(12), wk=weekKeys(12);
-  const sumM=(type,k)=>sumGHS(S.txns.filter(t=>t.type===type && (t.date||'').slice(0,7)===k)).sum, sumW=(type,k)=>sumGHS(S.txns.filter(t=>t.type===type && weekOf(t.date||'')===k)).sum;
+  const sumM=(type,k)=>sumGHS(allTx().filter(t=>t.type===type && (t.date||'').slice(0,7)===k)).sum, sumW=(type,k)=>sumGHS(allTx().filter(t=>t.type===type && weekOf(t.date||'')===k)).sum;
   const inM=mk.map(k=>sumM('income',k)), exM=mk.map(k=>sumM('expense',k)), netM=mk.map((k,i)=>inM[i]-exM[i]), inW=wk.map(k=>sumW('income',k)), exW=wk.map(k=>sumW('expense',k));
   const payM=mk.map(k=>S.txns.filter(t=>t.type==='income' && t.partner && (t.date||'').slice(0,7)===k).length);
   const L=a=>a[a.length-1]||0, P=a=>a[a.length-2]||0, m=v=>ghs(v), ct=churchTotal();
@@ -4021,17 +4097,18 @@ const colIndex = s => { let n=0; for(const ch of s) n=n*26+(ch.charCodeAt(0)-64)
 function sheetBooks(){
   const pick=(list, cols)=>[cols.map(c=>c[1]), ...list.map(r=>cols.map(c=>{ const v=typeof c[0]==='function'?c[0](r):r[c[0]]; return Array.isArray(v)?v.join('; '):(v&&typeof v==='object'?'':(v??'')); }))];
   if(APP==='treasury') return [
-    ['Money in & out', pick([...S.txns].sort((a,b)=>(b.date||'').localeCompare(a.date||'')),[['date','Date'],['type','Type'],['category','Category'],[t=>(accOf(t.account)||{}).name||'','Account'],[t=>accCur(t.account),'Currency'],[t=>Number(t.amount)||0,'Amount'],[t=>{ const g=toGHS(t.amount,accCur(t.account)); return g===null?'':g; },'Amount (GHS)'],['payee','Received from / paid to'],[t=>partnerName(t.partner),'Partner'],['receiptNo','Receipt no.'],['method','Method'],['ref','Reference'],['notes','Notes']])],
+    ['Money in & out', pick(allTx().sort((a,b)=>(b.date||'').localeCompare(a.date||'')),[['date','Date'],['type','Type'],['category','Category'],[t=>(accOf(t.account)||{}).name||'','Account'],[t=>accCur(t.account),'Currency'],[t=>Number(t.amount)||0,'Amount'],[t=>{ const g=toGHS(t.amount,accCur(t.account)); return g===null?'':g; },'Amount (GHS)'],['payee','Received from / paid to'],[t=>partnerName(t.partner),'Partner'],['receiptNo','Receipt no.'],['method','Method'],['ref','Reference'],['notes','Notes']])],
     ['Accounts', pick(S.accounts,[['name','Account'],['type','Type'],['currency','Currency'],[a=>Number(a.opening)||0,'Opening balance'],['openingDate','Opening date'],[a=>accBalance(a),'Balance now']])],
     ['Partners', pick([...S.partners].sort((a,b)=>idNum(a.partnerId)-idNum(b.partnerId)),[['partnerId','Partner ID'],['name','Name'],['phone','Phone'],['email','Email'],['currency','Currency'],[p=>Number(p.amount)||0,'Pledged amount'],['frequency','Frequency'],['startDate','Start date'],['partnerStatus','Status']])],
     ['Budgets', pick(S.budgets,[['name','Budget'],['period','Period'],['currency','Currency'],[b=>Number(b.amount)||0,'Amount'],['start','Start'],['notes','Notes']])],
-    ['Monthly summary', (()=>{ const mk=monthKeys(24); return [['Month','Money in (GHS)','Money out (GHS)','Surplus (GHS)'], ...mk.map(k=>{ const i=sumGHS(S.txns.filter(t=>t.type==='income'&&(t.date||'').slice(0,7)===k)).sum, o=sumGHS(S.txns.filter(t=>t.type==='expense'&&(t.date||'').slice(0,7)===k)).sum; return [k,i,o,Math.round((i-o)*100)/100]; })]; })()]];
+    ['Monthly summary', (()=>{ const mk=monthKeys(24); return [['Month','Money in (GHS)','Money out (GHS)','Surplus (GHS)'], ...mk.map(k=>{ const i=sumGHS(allTx().filter(t=>t.type==='income'&&(t.date||'').slice(0,7)===k)).sum, o=sumGHS(allTx().filter(t=>t.type==='expense'&&(t.date||'').slice(0,7)===k)).sum; return [k,i,o,Math.round((i-o)*100)/100]; })]; })()]];
   return [
     ['Church register', pick(regList(),[['memberId','Member ID'],['fullName','Full name'],['preferredName','Preferred name'],['gender','Gender'],['dob','Date of birth'],['phone','Phone'],['email','Email'],['address','Address'],[m=>famName(m.family),'Family'],['marital','Marital status'],['occupation','Occupation'],['teams','Teams'],['memberStatus','Status'],['dateReceived','Date joined'],[m=>{ const r=attRate(m.id); return r===null?'':r/100; },'Attendance (3 months)']])],
-    ['Attendance', (()=>{ const list=attSorted(); return [['Date','Service','Members present','Visitors','Total','Notes'], ...list.map(a=>[a.date, a.service, (a.present||[]).length, Number(a.visitors)||0, (a.present||[]).length+(Number(a.visitors)||0), a.notes||''])]; })()],
+    ['Attendance', (()=>{ const list=attSorted(); return [['Date','Service','Members present','Non-members','Total','Names of non-members','Notes'], ...list.map(a=>[a.date, a.service, (a.present||[]).length, Number(a.visitors)||0, (a.present||[]).length+(Number(a.visitors)||0), (a.guests||[]).map(g=>g.name).join(', '), a.notes||''])]; })()],
     ['Attendance by member', (()=>{ const list=attSorted().slice(0,30).reverse(); return [['Member ID','Name', ...list.map(a=>a.date+' '+a.service)], ...regList().map(m=>[m.memberId||'', m.fullName||'', ...list.map(a=>(a.present||[]).includes(m.id)?'✓':'')])]; })()],
     ['Partners', pick([...S.partners].sort((a,b)=>idNum(a.partnerId)-idNum(b.partnerId)),[['partnerId','Partner ID'],['name','Name'],['phone','Phone'],['email','Email'],['currency','Currency'],[p=>Number(p.amount)||0,'Amount'],['frequency','Frequency'],['partnerStatus','Status']])],
     ['Families', pick(S.families,[['name','Family'],[f=>S.members.filter(m=>m.family===f.id).length,'Members']])],
+    ['Service expenses by week', (()=>{ const L=S.events.flatMap(e=>isRepeat(e)?weekDates(e,370).map(d=>occOf(e,d)):[e]).filter(e=>(e.expenses||[]).length||exch('offering',e.id)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')); return [['Date','Service','Items','Currency','Expenses','Treasury','Offering (GHS)'], ...L.map(e=>{ const o=exch('offering',e.id); return [e.date, e.title, (e.expenses||[]).map(x=>x.item+' '+x.amount).join('; '), e.currency||'GHS', expTotal(e), eventStatus(e).t, o?o.data.amount:'']; })]; })()],
     ['Services', pick([...S.events].sort((a,b)=>(b.date||'').localeCompare(a.date||'')),[['date','Date'],['title','Title'],['kind','Kind'],['time','Time'],['venue','Venue']])],
     ['Monthly summary', (()=>{ const mk=monthKeys(24); return [['Month','New members','Services held','Registers taken','Average attendance'], ...mk.map(k=>{ const at=(S.attendance||[]).filter(a=>(a.date||'').slice(0,7)===k), tot=at.reduce((s,a)=>s+(a.present||[]).length+(Number(a.visitors)||0),0); return [k, S.members.filter(m=>(m.dateReceived||(m.createdAt||'').slice(0,10)||'').slice(0,7)===k).length, S.events.filter(e=>(e.date||'').slice(0,7)===k).length, at.length, at.length?Math.round(tot/at.length):'']; })]; })()]];
 }
@@ -4530,10 +4607,10 @@ function pageDashboard(){
 }
 
 function dvMonthSums(keys, byYear){ return keys.map(k=>{ const pick=t=>byYear?(t.date||'').slice(0,4)===k:(t.date||'').slice(0,7)===k;
-  return [sumGHS(S.txns.filter(t=>t.type==='income'&&pick(t))).sum, sumGHS(S.txns.filter(t=>t.type==='expense'&&pick(t))).sum]; }); }
+  const A=allTx(); return [sumGHS(A.filter(t=>t.type==='income'&&pick(t))).sum, sumGHS(A.filter(t=>t.type==='expense'&&pick(t))).sum]; }); }
 function dvMoneyChart(){ const mode=S.dvMon||'6';
   let keys, lab, byY=false;
-  if(mode==='a'){ const ys=[...new Set(S.txns.map(t=>(t.date||'').slice(0,4)).filter(Boolean))].sort().slice(-6); keys=ys.length?ys:[String(new Date().getFullYear())]; lab=keys; byY=true; }
+  if(mode==='a'){ const ys=[...new Set(allTx().map(t=>(t.date||'').slice(0,4)).filter(Boolean))].sort().slice(-6); keys=ys.length?ys:[String(new Date().getFullYear())]; lab=keys; byY=true; }
   else { keys=monthKeys(mode==='12'?12:6); lab=keys.map(lblM); }
   const s=dvMonthSums(keys,byY), inV=s.map(x=>x[0]), outV=s.map(x=>x[1]);
   const body=(inV.some(v=>v)||outV.some(v=>v))?dvBars(inV,lab,-1,outV)+'<div class="dv-leg"><span><i class="in"></i>Money in</span><span><i class="out"></i>Money out</span></div>':'<div class="dv-empty">Record money in and out and the chart fills in.</div>';
@@ -4568,18 +4645,18 @@ function totalSheet(){ const rows=[], ids=new Set(S.accounts.map(a=>a.id)); let 
   document.querySelectorAll('#shBody a[href^="#"]').forEach(x=>x.onclick=()=>closeSheet()); }
 function pageTDashboard(){
   const ct=churchTotal(), mk=monthKeys(7), m=mk[6], pm=mk[5];
-  const inc=sumGHS(S.txns.filter(t=>t.type==='income'&&(t.date||'').startsWith(m))), exp=sumGHS(S.txns.filter(t=>t.type==='expense'&&(t.date||'').startsWith(m)));
-  const incP=sumGHS(S.txns.filter(t=>t.type==='income'&&(t.date||'').startsWith(pm))), expP=sumGHS(S.txns.filter(t=>t.type==='expense'&&(t.date||'').startsWith(pm)));
-  const nIn=S.txns.filter(t=>t.type==='income'&&(t.date||'').startsWith(m)).length, nOut=S.txns.filter(t=>t.type==='expense'&&(t.date||'').startsWith(m)).length;
+  const inc=sumGHS(allTx().filter(t=>t.type==='income'&&(t.date||'').startsWith(m))), exp=sumGHS(allTx().filter(t=>t.type==='expense'&&(t.date||'').startsWith(m)));
+  const incP=sumGHS(allTx().filter(t=>t.type==='income'&&(t.date||'').startsWith(pm))), expP=sumGHS(allTx().filter(t=>t.type==='expense'&&(t.date||'').startsWith(pm)));
+  const nIn=allTx().filter(t=>t.type==='income'&&(t.date||'').startsWith(m)).length, nOut=allTx().filter(t=>t.type==='expense'&&(t.date||'').startsWith(m)).length;
   const pend=pendingReqs(), actP=S.partners.filter(p=>(p.partnerStatus||'Active')==='Active'), okP=actP.filter(p=>partnerState(p).k==='ok').length, behind=actP.filter(p=>partnerState(p).k==='warn');
   const pct=actP.length?Math.round(okP/actP.length*100):0, cwg=cwgWaiting().length;
   const mon=new Date().toLocaleDateString('en-GB',{month:'long'});
   const ends=mk.slice(1).map(k=>{ const d=new Date(+k.slice(0,4), +k.slice(5,7), 0); return ymdL(d)>today()?today():ymdL(d); });
   const trendT=ends.map(e=>S.accounts.filter(a=>!a.archived).reduce((s,a)=>s+(toGHS(accBalance(a,e),a.currency||'GHS')||0),0));
   const chips=[`<button class="dv-chip ${pend.length?'warn':'ok'}" data-dg="#requests">${di('inbox',15)}${pend.length?`${pend.length} expense request${pend.length>1?'s':''} waiting for you`:'No expense requests waiting'}</button>`];
-  if(cwg) chips.push(`<button class="dv-chip gold" data-dg="#cwgifts">${di('gift',15)}${cwg} gift${cwg>1?'s':''} from CW Studios to record</button>`);
+  if(cwg) chips.push(`<button class="dv-chip gold" data-dg="#cwgifts">${di('gift',15)}${cwg} gift${cwg>1?'s':''} from CCW Studios to record</button>`);
   if(behind.length) chips.push(`<button class="dv-chip info" data-dg="#partners">${di('users',15)}${behind.length} partner${behind.length>1?'s':''} to remind</button>`);
-  const recent=[...S.txns].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||'').localeCompare(a.at||'')).slice(0,7);
+  const recent=allTx().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||'').localeCompare(a.at||'')).slice(0,7);
   const total=`<div class="dv-total tile" id="dvTot" role="button" tabindex="0" aria-label="See how the church total is worked out"><div class="dv-sh"><span>Church total</span>${di('bank',20,'color:var(--gold2)')}</div>
     <div class="dv-tn">${esc(ghs0(ct.total))}</div><div class="dv-ts">${ct.missing.length?`Set the ${esc(ct.missing.join(', '))} rate on Accounts`:`Across ${S.accounts.filter(a=>!a.archived).length} account${S.accounts.filter(a=>!a.archived).length===1?'':'s'} · updated today`}</div>
     ${dvSpark(trendT)}</div>`;
@@ -4713,7 +4790,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-place]')){ const b=e.target.closest('[data-place]'); const m=S.members.find(x=>x.id===b.dataset.place); if(m){ const d={...m}; delete d.id; d.teams=[...new Set([...(m.teams||[]),b.dataset.team])]; save('members',m.id,d).then(ok=>ok&&toast(`${m.fullName} placed in ${b.dataset.team}`)); } return; }
   const mEl=e.target.closest('[data-m]'); if(mEl && !e.target.closest('select')){ memberView(mEl.dataset.m); return; }
   const pEl=e.target.closest('[data-p]'); if(pEl){ e.preventDefault(); (APP==='treasury'?tPartnerView:partnerView)(pEl.dataset.p); return; }
-  const tx=e.target.closest('[data-tx]'); if(tx){ const t=S.txns.find(x=>x.id===tx.dataset.tx); if(t) txnEdit(t); return; }
+  const tx=e.target.closest('[data-tx]'); if(tx && tx.dataset.tx.startsWith('open_')){ const a=S.accounts.find(x=>'open_'+x.id===tx.dataset.tx); if(a) accountEdit(a); return; } if(tx){ const t=S.txns.find(x=>x.id===tx.dataset.tx); if(t) txnEdit(t); return; }
   const ac=e.target.closest('[data-ac]'); if(ac){ const a=S.accounts.find(x=>x.id===ac.dataset.ac); if(a) accountEdit(a); return; }
   const rq=e.target.closest('[data-rq]'); if(rq){ requestView(rq.dataset.rq); return; }
   const bg=e.target.closest('[data-bg]'); if(bg){ const b=S.budgets.find(x=>x.id===bg.dataset.bg); if(b) budgetEdit(b); return; }
@@ -4895,17 +4972,21 @@ if(!window.firebase || !window.TPN_FIREBASE_CONFIG || !window.TPN_FIREBASE_CONFI
   $('#signOut').onclick=async()=>{ await forgetKey(); await disablePush(); stop(); (localStorage.removeItem('tpnIn'),AUTH.signOut()); };
   $('#lockBtn').onclick=async()=>{ const u=AUTH.currentUser; await forgetKey(); const vd=S.vaultDoc; stop(); S.vaultDoc=vd; S.db=firebase.firestore(); document.body.classList.remove('out'); vaultUnlock(u,'The records are locked on this device.'); };
 }
-if('serviceWorker' in navigator){
-  /* updates arrive by themselves: the app checks for a new version now and then, and once it has it, reloads at a quiet moment (never while someone is typing, recording, uploading, in a call or has a form open) */
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
-    const check=()=>{ reg.update().catch(()=>{}); };
-    setInterval(check, 5*60000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') check(); }); addEventListener('online', check);
-  }).catch(()=>{});
-  let had=!!navigator.serviceWorker.controller, want=false;
-  const busy=()=>{ try{ const a=document.activeElement; if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return true; if(document.querySelector('.ov')) return true; if(typeof CALL!=='undefined' && CALL.id) return true; if(typeof UP!=='undefined' && UP.busy) return true; if(typeof REC!=='undefined' && REC.mr) return true; }catch(e){} return false; };
-  const go=()=>{ if(!want) return; if(document.visibilityState==='hidden' || !busy()){ want=false; location.reload(); } else setTimeout(go, 3000); };
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!had){ had=true; return; } want=true; go(); });
-}
+/* updates arrive by themselves while the app is open: it looks for a new version every minute and each time it comes back on screen, and moves to it at a quiet moment (never while someone is typing, recording, uploading, in a call or has a form open). If the person is busy, a small bar offers "Update now". */
+const APPV='v37';
+(()=>{ let want='', bar=null, reg=null;
+  const busy=()=>{ try{ const a=document.activeElement; if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return true; if($('#sheet').classList.contains('on') || document.querySelector('.ov')) return true; const t=$('#anT'), c=$('#anB'); if((t&&t.value)||(c&&c.value)) return true; if(typeof CALL!=='undefined' && CALL.id) return true; if(typeof UP!=='undefined' && UP.busy) return true; if(typeof REC!=='undefined' && REC.mr) return true; }catch(e){} return false; };
+  const swap=async()=>{ const n=+(sessionStorage.getItem('tpnup:'+want)||0); if(n>=3){ if(bar) bar.remove(); return; } sessionStorage.setItem('tpnup:'+want,n+1); if(bar) bar.querySelector('span').textContent='Updating…';
+    try{ if(window.caches) for(const k of await caches.keys()) if(k!=='tpn-fonts') await caches.delete(k); if(reg) await Promise.race([reg.update().catch(()=>{}), new Promise(r=>setTimeout(r,4000))]); }catch(e){} location.reload(); };
+  const show=()=>{ if(bar) return; bar=document.createElement('div'); bar.className='upbar noprint'; bar.setAttribute('role','status'); bar.innerHTML='<span>A new version is ready</span><button type="button" class="btn gold">Update now</button>'; document.body.appendChild(bar); bar.querySelector('button').onclick=swap; };
+  const go=()=>{ if(!want) return; if(document.visibilityState==='hidden' || !busy()) swap(); else { show(); setTimeout(go,4000); } };
+  let last=0; const check=async(force)=>{ if(!force && Date.now()-last<8000) return; last=Date.now(); try{ const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.text()).trim(); if(!/^v\d+$/.test(v) || v===APPV || want) return; want=v; go(); }catch(e){} };
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{ reg=r; }).catch(()=>{});
+  setInterval(check, 60000); setTimeout(()=>check(true), 4000);
+  /* coming back to the app: look for a new version, and reconnect the records so what others changed shows at once (phones pause apps in the background) */
+  let away=0; const back=async()=>{ check(); const gone=away?Date.now()-away:0; away=0; if(gone<20000 || !S.ready || !S.db || !S.db.disableNetwork || (typeof CALL!=='undefined' && CALL.id)) return; try{ await S.db.disableNetwork(); await S.db.enableNetwork(); }catch(e){} };
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') away=Date.now(); else back(); }); addEventListener('pageshow',e=>{ if(e.persisted) back(); }); addEventListener('online',()=>check(true));
+})();
 }
 </script>
 </body>

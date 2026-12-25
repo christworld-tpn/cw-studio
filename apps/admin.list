@@ -18,4 +18,5 @@ ocr/tesseract.min.js
 ocr/worker.min.js
 scan.js
 sw.js
+version.txt
 xlsx.mini.min.js

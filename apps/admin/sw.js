@@ -1,6 +1,6 @@
 // Keeps the app shell available offline, and shows phone alerts even when the app is closed.
 // Records sync through Firebase.
-const CACHE = 'tpn-admin-v36';
+const CACHE = 'tpn-admin-v37';
 const SHELL = ['./', './index.html', './config.js', './logo.png', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './fb/firebase-app-compat.js', './fb/firebase-auth-compat.js', './fb/firebase-firestore-compat.js', './fb/firebase-messaging-compat.js'];
 
@@ -49,7 +49,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open('tpn-fonts').then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }))));
     return;
   }
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('/version.txt')) return;
   // open instantly from the copy saved on the phone, and quietly fetch the newest copy for next time
   const fresh = fetch(e.request).then(r => { if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; });
   e.respondWith(caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(hit => {
