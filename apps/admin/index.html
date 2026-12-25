@@ -1021,6 +1021,11 @@ body.chat-e .tg-menu{background:#fff!important;box-shadow:0 6px 24px rgba(0,0,0,
 
 .dv-sidex{display:none}
 @media(min-width:1000px){ .dv-sidex{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px} .dv-sidex .dv-stat{display:block!important} .dv-sidex .dv-n{font-size:26px} }
+/* ---- the page never slides sideways on phones: nothing decorative may be wider than the screen ---- */
+html{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+body{overflow-x:clip;max-width:100%}
+body::before{inset:0!important;filter:none!important;background-size:140% 140%!important;background-position:50% 50%!important;background-repeat:no-repeat!important}
+@media(max-width:760px){.dv-hero:before{width:80vw}}
 </style>
 </head>
 <body class="out"><script>try{if(localStorage.getItem("tpnIn")==="1")document.body.classList.remove("out")}catch(e){}</script>
@@ -3871,7 +3876,7 @@ function pageAnnounce(){
    ${mode==='pick'?`<div class="sec" style="margin-top:10px"><div class="row" style="margin-bottom:10px"><input id="anQ" class="grow" type="search" placeholder="Search a name, email or family" aria-label="Search people"><button type="button" class="btn ghost" id="anTick">Tick everyone shown</button><button type="button" class="btn ghost" id="anClr">Clear</button></div>
     <div class="attlist" id="anL">${annRecipients(false).sort((a,b)=>a.name.localeCompare(b.name)).map(r=>{ const m=S.members.find(x=>String(x.email||'').trim().toLowerCase()===r.email)||{}; return `<label class="attrow" data-n="${esc((r.name+' '+(m.fullName||'')+' '+r.email+' '+famName(m.family)).toLowerCase())}"><input type="checkbox" value="${esc(r.email)}" ${(d.pick||[]).includes(r.email)?'checked':''}>${avatar(m.fullName||r.name,m.photoThumb)}<span class="grow"><b>${esc(m.fullName||r.name)}</b><br><small>${esc(r.email)}${m.family?' · '+esc(famName(m.family)):''}</small></span></label>`; }).join('')||'<div class="empty">No members have an email address yet.</div>'}</div>
     <div class="f" style="margin-top:12px"><label for="anX">Other email addresses (not on the register)</label><textarea id="anX" style="min-height:70px" placeholder="name@example.com, another@example.com">${esc(d.extra||'')}</textarea></div></div>`:''}
-   <div class="note" style="margin-top:10px">📧 <span id="anCount"><b>${list.length}</b> ${mode==='pick'?(list.length===1?'person':'people'):`member${list.length===1?'':'s'} with an email address`}</span> will get it, each addressed by their first name.${days>1?`<br>Gmail sends about ${EMAILS_PER_DAY} a day for free, so it goes out over <b>${days} days</b>: the first ${EMAILS_PER_DAY} straight away, the rest automatically each day after.`:''}</div>
+   <div class="note" style="margin-top:10px">📧 <span id="anCount"><b>${list.length}</b> ${mode==='pick'?(list.length===1?'person':'people'):`member${list.length===1?'':'s'} with an email address`}</span> will get it, each addressed by their first name.${days>1?`<br>About ${EMAILS_PER_DAY} emails go out a day, so it goes out over <b>${days} days</b>: the first ${EMAILS_PER_DAY} straight away, the rest automatically each day after.`:''}</div>
    <div class="row" style="margin-top:12px"><button type="button" class="btn gold" id="anMail" ${S.canWrite&&list.length?'':'disabled'}>${anBtn(mode,list.length)}</button><button type="button" class="btn ok" id="anWa">💬 Send on WhatsApp</button><button type="button" class="btn ghost" id="anCopy">Copy text</button></div>
    <p class="sub">WhatsApp opens with the message ready. Choose your church group or broadcast list, then tap Send once.</p></div>
   <div class="card"><h2>Sent before</h2>${loading('an')||(hist.length?`<div class="list">${hist.slice(0,40).map(a=>`<button class="item" data-ann="${esc(a.id)}"><span class="av">📣</span><span class="grow"><span class="t">${esc(a.title)}</span><br><span class="d">${esc(fmtD((a.at||'').slice(0,10)))} · ${esc(a.byName||'')}${a.emails?` · 📧 ${a.emails}`:''}${a.wa?' · 💬 WhatsApp':''}</span></span></button>`).join('')}</div>`:'<div class="empty">Nothing sent yet.</div>')}</div></div>`;
@@ -4632,13 +4637,13 @@ function totalSheet(){ const rows=[], ids=new Set(S.accounts.map(a=>a.id)); let 
       else if(t.type==='transfer'){ if(t.account===a.id) tout+=v; if(t.toAccount===a.id) tin+=Number(t.toAmount||t.amount)||0; } }
     const bal=op+inn-out+tin-tout, g=toGHS(bal,cur); if(g!==null) grand+=g;
     rows.push(`<div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 8px">${esc(a.name)}</h3><table class="bk"><tbody>
-      <tr><td>Opening balance${a.openingDate?' ('+esc(fmtD(a.openingDate))+')':''}</td><td class="num">${esc(amt2(cur,op))}</td></tr>
-      <tr><td>+ Money in</td><td class="num" style="color:var(--ok)">${esc(amt2(cur,inn))}</td></tr><tr><td>− Money out</td><td class="num" style="color:var(--warn)">${esc(amt2(cur,out))}</td></tr>
+      ${op<0?`<tr><td>Opening balance${a.openingDate?' ('+esc(fmtD(a.openingDate))+')':''}</td><td class="num">${esc(amt2(cur,op))}</td></tr>`:''}
+      <tr><td>+ Money in${op>0?`<br><span class="sub">Includes opening balance of ${esc(amt2(cur,op))}${a.openingDate?' ('+esc(fmtD(a.openingDate))+')':''}</span>`:''}</td><td class="num" style="color:var(--ok)">${esc(amt2(cur,inn+Math.max(op,0)))}</td></tr><tr><td>− Money out</td><td class="num" style="color:var(--warn)">${esc(amt2(cur,out))}</td></tr>
       ${tin||tout?`<tr><td>+ Moved in from other accounts</td><td class="num">${esc(amt2(cur,tin))}</td></tr><tr><td>− Moved out to other accounts</td><td class="num">${esc(amt2(cur,tout))}</td></tr>`:''}
       <tr><td><b>Balance</b></td><td class="num"><b>${esc(amt2(cur,bal))}</b></td></tr></tbody></table>
       ${op?`<p class="sub" style="margin:6px 0 0">The opening balance is the money that was already in this account when it was added. If it should not be there, edit the account and set it to 0.</p>`:''}</div>`); }
   const lost=S.txns.filter(t=>(t.account&&!ids.has(t.account))||(t.type!=='transfer'&&!t.account)), arch=S.accounts.filter(a=>a.archived);
-  openSheet('How the church total is worked out', `<div class="note" style="margin-bottom:12px">Church total: <b>${esc(ghs0(grand))}</b><br><span class="sub">Each account: opening balance + money in − money out ± money moved between accounts.</span></div>${rows.join('')}
+  openSheet('How the church total is worked out', `<div class="note" style="margin-bottom:12px">Church total: <b>${esc(ghs0(grand))}</b><br><span class="sub">Each account: money in − money out ± money moved between accounts. An opening balance counts as money in.</span></div>${rows.join('')}
     ${lost.length?`<div class="note" style="border-color:var(--warn)"><b>${lost.length} record${lost.length>1?'s are':' is'} not linked to an account</b>, so ${lost.length>1?'they are':'it is'} not counted: ${lost.slice(0,5).map(t=>esc(txnLabel(t)+' '+amt2(accCur(t.account),t.amount)+' · '+fmtD(t.date))).join('; ')}</div>`:''}
     ${arch.length?`<p class="sub">Not counted (archived): ${arch.map(a=>esc(a.name)+' '+esc(amt2(a.currency||'GHS',accBalance(a)))).join(', ')}</p>`:''}
     <div class="actions"><a class="btn" href="#accounts">Open Accounts</a><a class="btn gold" href="#money">See all records</a></div>`);
@@ -4973,7 +4978,7 @@ if(!window.firebase || !window.TPN_FIREBASE_CONFIG || !window.TPN_FIREBASE_CONFI
   $('#lockBtn').onclick=async()=>{ const u=AUTH.currentUser; await forgetKey(); const vd=S.vaultDoc; stop(); S.vaultDoc=vd; S.db=firebase.firestore(); document.body.classList.remove('out'); vaultUnlock(u,'The records are locked on this device.'); };
 }
 /* updates arrive by themselves while the app is open: it looks for a new version every minute and each time it comes back on screen, and moves to it at a quiet moment (never while someone is typing, recording, uploading, in a call or has a form open). If the person is busy, a small bar offers "Update now". */
-const APPV='v37';
+const APPV='v38';
 (()=>{ let want='', bar=null, reg=null;
   const busy=()=>{ try{ const a=document.activeElement; if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return true; if($('#sheet').classList.contains('on') || document.querySelector('.ov')) return true; const t=$('#anT'), c=$('#anB'); if((t&&t.value)||(c&&c.value)) return true; if(typeof CALL!=='undefined' && CALL.id) return true; if(typeof UP!=='undefined' && UP.busy) return true; if(typeof REC!=='undefined' && REC.mr) return true; }catch(e){} return false; };
   const swap=async()=>{ const n=+(sessionStorage.getItem('tpnup:'+want)||0); if(n>=3){ if(bar) bar.remove(); return; } sessionStorage.setItem('tpnup:'+want,n+1); if(bar) bar.querySelector('span').textContent='Updating…';
