@@ -1,7 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1c1d21">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +19,8 @@
 :root{--bg:#2a2c30;--bg2:#33363b;--card:#3a3d43;--card2:#2e303500;--line:#c9ccd233;--tx:#f6f6f4;--mut:#c9ccd2;--dim:#9da1a8;--gold:#d6ad4a;--gold2:#f3d891;--goldg:linear-gradient(180deg,#f7e3a0,#d9ad48 45%,#b4862b);--ink:#1d1606;--silver:linear-gradient(180deg,#f4f5f7,#c3c7cd 55%,#9aa0a8);--red:#ff3b4d;--ok:#3ccf8e;--rad:14px;--safeT:env(safe-area-inset-top);--safeB:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;overscroll-behavior-y:none}
+html,body{overscroll-behavior:none}
+body{min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 a{color:var(--gold2)}
@@ -899,7 +902,7 @@ html.cwfull,html.cwfull body{overflow:hidden}
 .newv{position:fixed;left:50%;bottom:calc(92px + var(--safeB));transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:14px;padding:9px 9px 9px 18px;border-radius:999px;background:#202125f2;border:1px solid #ffffff2e;box-shadow:0 10px 30px #0009;color:#fff;font-size:14px;font-weight:600;white-space:nowrap}.newv button{padding:9px 16px;border-radius:999px;background:linear-gradient(180deg,#f3d891,#d6ad4a);color:#1d1606;font-weight:800;font-size:14px}
 html:has(.wdock.mini,.tvdock.mini) .newv{bottom:calc(186px + var(--safeB))}html.cwfull .newv{display:none}body.pc .newv{left:24px;transform:none;bottom:24px!important}
 .spl{position:fixed;inset:0;z-index:5000;display:grid;place-content:center;justify-items:center;text-align:center;padding:0 24px 5vh;color:#fff;background:radial-gradient(40% 30% at 15% 20%,#d6ad4a40,#0000 70%),radial-gradient(45% 35% at 90% 55%,#8a8d9840,#0000 70%),radial-gradient(40% 30% at 30% 90%,#d6ad4a2a,#0000 70%),#1c1d21;transition:opacity .4s ease}
-.spl .in{display:grid;justify-items:center;transition:opacity .19s ease}.spl.bye .in{opacity:0}.spl.bye{opacity:0;pointer-events:none;transition:opacity .35s .18s ease}
+.spl .sin{display:grid;justify-items:center;transition:opacity .19s ease}.spl.bye .sin{opacity:0}.spl.bye{opacity:0;pointer-events:none;transition:opacity .35s .18s ease}
 .spl .em{position:relative;width:min(62vw,290px);aspect-ratio:677/500}
 .spl .em img{position:absolute;inset:0;width:100%;height:100%;animation:splE 1.15s cubic-bezier(.3,.1,.2,1) both}
 @keyframes splE{0%{opacity:0;filter:brightness(.16) saturate(.5);transform:scale(.955)}22%{opacity:1;filter:brightness(.24) saturate(.6)}100%{opacity:1;filter:none;transform:none}}
@@ -917,10 +920,27 @@ html:has(.wdock.mini,.tvdock.mini) .newv{bottom:calc(186px + var(--safeB))}html.
 .spl p b{display:inline-block;width:.5em;height:.5em;margin:0 .32em .08em .1em;border-radius:50%;background:#ff3b4d;animation:splL 1.5s 2s ease-in-out infinite}
 @keyframes splP{from{opacity:0;transform:translateY(9px)}}@keyframes splL{50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.spl *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+
+/* v48: an app, not a website: no pull to refresh, no press-and-hold menus, no marking of words (so no Google search panel) */
+body,body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body input,body textarea,body [contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+body a,body img,body video{-webkit-user-drag:none}
+body{cursor:default}a,button,[data-lk],select,label,summary,[role=button]{cursor:pointer}input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea{cursor:text}
+/* v49: the partnership form and the Instagram screen open inside the app */
+html.pfon,html.pfon body{overflow:hidden}
+.pform{position:fixed;inset:0;z-index:2500;display:flex;flex-direction:column;background:#1c1d21;visibility:hidden;opacity:0;transform:translateY(24px);transition:opacity .22s,transform .22s,visibility .22s}.pform.on{visibility:visible;opacity:1;transform:none}
+.pfb,.igx{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(10px + var(--safeT)) 14px 10px;background:#1c1d21;color:#fff}.pfb b,.igx b{font-size:16px}.pfb .shx,.igx .shx{justify-self:start}
+.pform iframe{flex:1;width:100%;border:0;background:#f3f7f4;opacity:0;transition:opacity .2s}.pform.rdy iframe{opacity:1}
+.pfl{position:absolute;inset:calc(60px + var(--safeT)) 0 0;display:grid;place-content:center;justify-items:center;gap:14px;color:#c9ccd2}.pfl img{width:84px}.pform.rdy .pfl{display:none}
+.igs{position:fixed;inset:0;z-index:2400;display:flex;flex-direction:column;background:radial-gradient(70% 40% at 50% 22%,#d6ad4a2e,#0000),#1c1d21;color:#fff;opacity:0;transition:opacity .25s}.igs.igon{opacity:1}
+.igm{flex:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:0 28px calc(60px + var(--safeB))}.igm h2{margin:22px 0 4px;font-size:25px}.igu{margin:0;color:#c9ccd2;font-size:16px}.igt{margin:16px 0 0;color:#f3d891;font-weight:600}
+.iga{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;background:#111217;box-shadow:0 0 0 3px #1c1d21,0 0 0 6px #d6ad4a}.iga img{width:82px}
+.igf{margin-top:28px;min-width:260px;padding:15px 22px;font-size:16.5px;border-radius:999px}.igl{margin-top:10px;padding:13px 18px;background:none;border:0;color:#d5d6da;font-size:15px;font-weight:600}
+.igd{display:flex;gap:7px;margin-bottom:30px}.igd i{width:34px;height:5px;border-radius:9px;background:#ffffff2b}.igd i.on{background:#f3d891}.igd i.ok{background:#3ccf8e}.igk{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:#3ccf8e;color:#08160f;font-size:44px;font-weight:800}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#e0a93b"/><stop offset="1" stop-color="#b07a22"/></linearGradient></defs></svg><div id="app"></div><div class="spl" id="spl"><div class="in"><div class="em"><div class="halo"></div><img src="emblem.webp" alt=""><i style="left:48.60%;top:44.40%;animation-delay:0.18s,1.50s"></i><i style="left:42.98%;top:49.60%;animation-delay:0.3s,1.67s"></i><i style="left:54.21%;top:50.00%;animation-delay:0.3s,1.84s"></i><i style="left:37.81%;top:49.60%;animation-delay:0.42s,2.01s"></i><i style="left:59.08%;top:50.00%;animation-delay:0.42s,2.18s"></i><i style="left:32.94%;top:49.60%;animation-delay:0.54s,2.35s"></i><i style="left:64.25%;top:50.00%;animation-delay:0.54s,2.52s"></i></div><h1>CCW Studios</h1><p><span>Every message.</span><span>Every service.</span><span><b></b>Live.</span></p></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#e0a93b"/><stop offset="1" stop-color="#b07a22"/></linearGradient></defs></svg><div id="app"></div><div class="spl" id="spl"><div class="sin"><div class="em"><div class="halo"></div><img src="emblem.webp" alt=""><i style="left:48.60%;top:44.40%;animation-delay:0.18s,1.50s"></i><i style="left:42.98%;top:49.60%;animation-delay:0.3s,1.67s"></i><i style="left:54.21%;top:50.00%;animation-delay:0.3s,1.84s"></i><i style="left:37.81%;top:49.60%;animation-delay:0.42s,2.01s"></i><i style="left:59.08%;top:50.00%;animation-delay:0.42s,2.18s"></i><i style="left:32.94%;top:49.60%;animation-delay:0.54s,2.35s"></i><i style="left:64.25%;top:50.00%;animation-delay:0.54s,2.52s"></i></div><h1>CCW Studios</h1><p><span>Every message.</span><span>Every service.</span><span><b></b>Live.</span></p></div></div>
 <script src="fb/firebase-app-compat.js"></script>
 <script src="fb/firebase-auth-compat.js"></script>
 <script src="fb/firebase-firestore-compat.js"></script>
@@ -932,12 +952,29 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // the opening screen stays until the first page is ready (and long enough to be seen), then fades away
 const SPL = { t: Date.now(), done: false, quiet: !!sessionStorage.getItem('cwQuiet') }; // after an update the opening screen is only a blink
-function splashOff() { if (SPL.done) return; SPL.done = true; const e = $('#spl'); if (!e) return; const min = e.querySelector('.in') && !SPL.quiet ? 2300 : 300; setTimeout(() => { e.classList.add('bye'); setTimeout(() => e.remove(), 700); }, Math.max(0, min - performance.now())); }
+function splashOff() { if (SPL.done) return; SPL.done = true; const e = $('#spl'); if (!e) return; const min = e.querySelector('.sin') && !SPL.quiet ? 2300 : 300; setTimeout(() => { e.classList.add('bye'); setTimeout(() => e.remove(), 700); }, Math.max(0, min - performance.now())); }
 setTimeout(splashOff, 12000);
 // no zooming with two fingers or by double tap (the app keeps its size, like any other app)
 ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault());
+// an app, not a website: no browser menus, no dragging of links and pictures, no browser shortcuts (typing boxes keep copy and paste)
+const inBox = e => e.target && e.target.closest && e.target.closest('input,textarea,[contenteditable]');
+['contextmenu', 'dragstart', 'selectstart'].forEach(k => document.addEventListener(k, e => { if (!inBox(e)) e.preventDefault(); }, { capture: true }));
+const asApp = () => ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(m => matchMedia('(display-mode: ' + m + ')').matches) || navigator.standalone === true || /electron/i.test(navigator.userAgent);
+addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
+  if ((c && ['+', '-', '=', '0', '_', 's', 'p', 'u', 'g', 'f'].includes(k)) || k === 'f3') return e.preventDefault();
+  if (c && k === 'a' && !inBox(e)) return e.preventDefault();
+  if (asApp() && (k === 'f5' || (c && k === 'r'))) e.preventDefault(); // the app updates itself
+}, { capture: true });
+// on a computer, pointing at something no longer shows its web address in the corner
+if (matchMedia('(hover:hover)').matches) {
+  const off = a => { a.dataset.lk = a.getAttribute('href'); a.removeAttribute('href'); if (!a.hasAttribute('tabindex')) { a.tabIndex = 0; a.dataset.ti = 1; } }, on = a => { if (a.dataset.lk) { a.setAttribute('href', a.dataset.lk); delete a.dataset.lk; if (a.dataset.ti) { a.removeAttribute('tabindex'); delete a.dataset.ti; } } };
+  document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) off(a); }, true);
+  document.addEventListener('pointerout', e => { const a = e.target.closest && e.target.closest('a[data-lk]'); if (a && !(e.relatedTarget && a.contains(e.relatedTarget))) on(a); }, true);
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-lk]'); if (a) on(a); }, true); // put back just before the click, so it opens as always
+}
 // the live-stream reader loads after the app is open (messages do not need it)
 const hlsReady = () => window.Hls ? Promise.resolve() : (hlsReady.p || (hlsReady.p = new Promise(ok => { const x = document.createElement('script'); x.src = 'hls.min.js'; x.onload = x.onerror = () => ok(); document.head.appendChild(x); })));
 addEventListener('load', () => setTimeout(hlsReady, 2500));
@@ -1064,33 +1101,47 @@ const navFixSoon = () => { clearTimeout(navFixT); navFixT = setTimeout(navFix, 1
 addEventListener('scroll', navFixSoon, { passive: true }); addEventListener('resize', navFixSoon); addEventListener('orientationchange', navFixSoon);
 if (window.visualViewport) { visualViewport.addEventListener('resize', navFixSoon); visualViewport.addEventListener('scroll', navFixSoon); }
 addEventListener('focusout', () => setTimeout(navFix, 350));
-/* now and then (every few days, after a few screens) people are invited to follow on Instagram */
+/* Instagram: a Follow screen inside CCW Studios. It opens the first account in Instagram; when the person comes back, the second follows at once.
+   Instagram does not tell anyone who followed, so an account counts as followed once the person has been to it from here, or says they already follow. That is kept on the phone and with their CCW Studios account, so it is never asked again */
+const igDone = h => !!ls.get('cwIg', {})[h] || (S.fav || []).includes('ig:' + h), igLeft = () => FOLLOW.filter(([h]) => !igDone(h));
+function igMark(h) { const o = ls.get('cwIg', {}); o[h] = Date.now(); ls.set('cwIg', o); igSave(); $$('[data-igc]').forEach(e => { if (!igLeft().length) e.remove(); else { const b = e.querySelector('[data-ig="' + h + '"]'); if (b) b.remove(); } }); }
+function igSave() { if (!S.uid || S.snap || !S.lists) return; const L = Object.keys(ls.get('cwIg', {})).map(h => 'ig:' + h).filter(x => !(S.fav || []).includes(x)); if (L.length) DB.collection('tv_lists').doc(S.uid).set({ fav: firebase.firestore.FieldValue.arrayUnion(...L) }, { merge: true }).catch(() => {}); }
 function followMaybe(r) {
-  if (HOST || !S.user || ['watch', 'tv', 'me'].includes(r) || RC || $('.sheet') || $('#guide')) return;
+  if (HOST || !S.user || S.snap || !S.lists || !igLeft().length || ['watch', 'tv', 'me'].includes(r) || RC || $('.sheet') || $('#guide')) return;
   let n = 0, last = 0; try { n = +localStorage.getItem('cwFn') || 0; last = +localStorage.getItem('cwFt') || 0; localStorage.setItem('cwFn', n + 1); } catch (e) { return; }
   if (n < 6 || Date.now() - last < 3 * 864e5) return;
   try { localStorage.setItem('cwFt', Date.now()); localStorage.setItem('cwFn', 0); } catch (e) {}
-  setTimeout(() => { if ($('.sheet') || RC || $('#fwc')) return; followCard(); }, 1500);
+  setTimeout(() => { if ($('.sheet') || RC || $('#fwc') || $('#igs') || !igLeft().length) return; followCard(); }, 1500);
 }
-// a small card at the bottom; the rest of the app stays bright and usable. One button follows both accounts, one after the other
-/* Follow buttons open the Instagram app straight on the account (one tap on Follow there); the website only if the app is not on the phone */
 function igOpen(h) {
   const web = 'https://www.instagram.com/' + h + '/', ua = navigator.userAgent;
-  if (self.CW_DESKTOP || !/Android|iPhone|iPad|iPod/.test(ua) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { window.open(web, '_blank', 'noopener'); return; }
+  if (self.CW_DESKTOP || !/Android|iPhone|iPad|iPod/.test(ua) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { window.open(web, 'ccwig', 'width=520,height=760'); return; }
   if (/Android/.test(ua)) { location.href = 'intent://instagram.com/_u/' + h + '/#Intent;package=com.instagram.android;scheme=https;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'; return; }
   let gone = false; const seen = () => { if (document.hidden) gone = true; }; document.addEventListener('visibilitychange', seen);
   location.href = 'instagram://user?username=' + h;
   setTimeout(() => { document.removeEventListener('visibilitychange', seen); if (!gone && !document.hidden) window.open(web, '_blank', 'noopener'); }, 1500);
 }
-document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-ig]'); if (!a) return; e.preventDefault(); igOpen(a.dataset.ig); }, true);
+function igSheet(first) {
+  const L = igLeft(); if (!L.length || $('#igs')) return; if (first) L.sort((a, b) => (b[0] === first) - (a[0] === first)); const c = $('#fwc'); if (c) c.remove();
+  const d = document.createElement('div'); d.id = 'igs'; d.className = 'igs'; document.body.appendChild(d); let i = 0, out = 0, last = '';
+  const end = () => { off(); d.classList.remove('igon'); setTimeout(() => d.remove(), 300); };
+  const go = () => { last = L[i][0]; out = Date.now(); igOpen(last); };
+  const draw = auto => { const [h, t] = L[i];
+    d.innerHTML = '<div class="igx"><button type="button" class="shx" id="igb">‹ Back</button><b>Follow us on Instagram</b><span></span></div><div class="igm">' + (L.length > 1 ? '<div class="igd">' + L.map((_, k) => '<i class="' + (k < i ? 'ok' : k === i ? 'on' : '') + '"></i>').join('') + '</div>' : '') +
+      '<div class="iga"><img src="logo.png" alt=""></div><h2>' + esc(t) + '</h2><p class="igu">@' + esc(h) + '</p>' + (i ? '<p class="igt">✓ Thank you. One more to go.</p>' : '') +
+      '<button type="button" class="btn gold igf" id="igf">' + (auto ? 'Opening Instagram…' : 'Follow @' + esc(h)) + '</button><button type="button" class="igl" id="iga2">I already follow this one</button></div>';
+    $('#igb', d).onclick = end; $('#igf', d).onclick = go; $('#iga2', d).onclick = () => { igMark(h); next(false); };
+    if (auto) { go(); setTimeout(() => { const b = $('#igf', d); if (b && !document.hidden) b.textContent = 'Follow @' + h; }, 1800); } };
+  const next = auto => { if (++i < L.length) return draw(auto); off(); d.innerHTML = '<div class="igm"><div class="igk">✓</div><h2>Thank you</h2><p class="igu">You are following both accounts.</p></div>'; setTimeout(end, 1500); };
+  const back = () => { if (document.hidden || !last || !out) return; const away = Date.now() - out; if (away < 2500) return; const h = last; last = ''; out = 0; igMark(h); next(true); };
+  const vis = () => { if (!document.hidden) back(); }, off = () => { document.removeEventListener('visibilitychange', vis); removeEventListener('focus', back); };
+  document.addEventListener('visibilitychange', vis); addEventListener('focus', back); draw(false); requestAnimationFrame(() => d.classList.add('igon'));
+}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-ig]'); if (!a) return; e.preventDefault(); igSheet(a.dataset.ig); }, true);
 function followCard() {
-  const d = document.createElement('div'); d.id = 'fwc'; d.className = 'fwc gl'; document.body.appendChild(d);
-  let i = 0; const draw = () => { const [h, t] = FOLLOW[i];
-    d.innerHTML = '<button class="fwx" aria-label="Close">✕</button><div class="fwt"><b>' + (i ? 'One more: ' : 'Follow us on Instagram') + '</b><small>' + (i ? 'Now follow ' + esc(t) + ' (@' + esc(h) + ')' : 'Sir Theophilus Newman & The PriestNation') + '</small></div>' +
-      '<a class="btn gold" id="fwgo" data-ig="' + h + '" target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + (i ? 'Follow @' + esc(h) : '+ Follow both') + '</a>';
-    $('.fwx', d).onclick = () => d.remove();
-    $('#fwgo', d).onclick = () => { if (i + 1 >= FOLLOW.length) { setTimeout(() => d.remove(), 400); return; } i++; const back = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', back); clearTimeout(tk); draw(); }; document.addEventListener('visibilitychange', back); const tk = setTimeout(() => { document.removeEventListener('visibilitychange', back); draw(); }, 2500); }; };
-  draw();
+  const L = igLeft(); if (!L.length) return; const d = document.createElement('div'); d.id = 'fwc'; d.className = 'fwc gl'; document.body.appendChild(d);
+  d.innerHTML = '<button class="fwx" aria-label="Close">✕</button><div class="fwt"><b>Follow us on Instagram</b><small>' + esc(L.map(x => x[1]).join(' & ')) + '</small></div><button type="button" class="btn gold" data-ig="' + esc(L[0][0]) + '">+ Follow' + (L.length > 1 ? ' both' : '') + '</button>';
+  $('.fwx', d).onclick = () => d.remove();
 }
 function toast(t, ms = 2600) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
 const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
@@ -1123,11 +1174,11 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v47';
+  const APPV = 'v49';
   // the app looks for a newer version every minute, when it comes back on screen and when the internet returns.
   // It changes over by itself at a quiet moment; it never cuts off a message, a meeting, an upload or something being typed.
   let next = '', lastTouch = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => addEventListener(k, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
-  const busy = () => { const f = document.activeElement; return !!((P.el && !P.el.paused && !P.el.ended) || BG.on || UP.busy || RC || (window.CWUP && CWUP.busy) || Object.keys(OFF.busy).length || $('.ov,.ce,.sheet') || (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.type !== 'range') || $$('textarea,#cin').some(x => x.value && x.value !== x.defaultValue)); };
+  const busy = () => { const f = document.activeElement; return !!((P.el && !P.el.paused && !P.el.ended) || BG.on || UP.busy || RC || (window.CWUP && CWUP.busy) || Object.keys(OFF.busy).length || $('.ov,.ce,.sheet,#igs,#pform.on') || (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.type !== 'range') || $$('textarea,#cin').some(x => x.value && x.value !== x.defaultValue)); };
   const change = async () => { const k = 'cwup:' + next, n = +(sessionStorage.getItem(k) || 0); if (n >= 2) return; sessionStorage.setItem(k, n + 1); sessionStorage.setItem('cwQuiet', JSON.stringify({ y: scrollY, h: location.hash })); saveProg(true);
     try { if (window.caches) for (const c of await caches.keys()) if (c !== 'cw-pics') await caches.delete(c); const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update().catch(() => {}), new Promise(ok => setTimeout(ok, 4000))]); } catch (e) {} location.reload(); };
   const bar = () => { if ($('.newv') || !next) return; const d = document.createElement('div'); d.className = 'newv'; d.innerHTML = '<span>A new version is ready</span><button type="button">Update now</button>'; d.querySelector('button').onclick = () => { if (UP.busy || RC) return toast(RC ? 'It will update when you leave the room.' : 'It will update when the upload finishes.'); change(); }; document.body.appendChild(d); };
@@ -1168,7 +1219,7 @@ async function onUser(u) {
     S.unsub.push(DB.collection('tv_users').doc(u.uid).onSnapshot(d => { const was = S.me && S.me.st; S.me = d.exists ? d.data() : null; if (S.ready && was !== (S.me && S.me.st)) render(); }, () => {}));
     S.unsub.push(DB.collection('tv_grants').where('u', '==', u.uid).onSnapshot(q => { S.grants = {}; q.docs.forEach(d => S.grants[d.data().c] = 1); if (S.ready) softRender(); }, () => {}));
   }
-  S.unsub.push(DB.collection('tv_lists').doc(u.uid).onSnapshot(d => { const x = d.exists ? d.data() : {}; S.later = x.later || []; S.fav = x.fav || []; lsBtns(); if (S.ready && route()[0] === 'me') softRender(); }, () => {}));
+  S.unsub.push(DB.collection('tv_lists').doc(u.uid).onSnapshot(d => { const x = d.exists ? d.data() : {}; S.later = x.later || []; S.fav = x.fav || []; S.lists = true; x.fav && x.fav.filter(k => /^ig:/.test(k)).forEach(k => { const o = ls.get('cwIg', {}); if (!o[k.slice(3)]) { o[k.slice(3)] = 1; ls.set('cwIg', o); } }); igSave(); if (!igLeft().length) $$('#fwc,[data-igc]').forEach(e => e.remove()); lsBtns(); if (S.ready && route()[0] === 'me') softRender(); }, () => {}));
   S.unsub.push(DB.collection('tv_settings').doc('main').onSnapshot(d => { S.set = d.exists ? d.data() : {}; if (S.set.name && !/^(CW|CC|TPN) Studios$/i.test(S.set.name)) S.name = S.set.name; /* the old name, saved before the change to CCW Studios, is not used */ document.title = S.name; if (S.ready) softRender(); }, () => {}));
   S.unsub.push(DB.collection('tv_settings').doc('live').onSnapshot(d => { S.cwl = d.exists ? d.data() : {}; cwLiveSync(); }, () => {}));
   S.unsub.push(DB.collection('tv_settings').doc('channel').onSnapshot(d => { S.ch = d.exists ? d.data() : null; snapSave(); S.chOk = true; if (S.ready) softRender(); openComments(); if (TV.on) tvPlay(false); }, () => {}));
@@ -1475,11 +1526,19 @@ function gpShow() {
   setTimeout(bye, GP.stay);
 }
 setTimeout(gpTick, 20000);
-// Partner with us: the partnership form, over CCW Studios
-document.addEventListener('click', async e => { const a = e.target.closest('[data-partner]'); if (!a) return; e.preventDefault();
-  let u = ''; try { const d = await DB.collection('settings').doc('app').get(); u = (d.exists && d.data().urlTreasury) || ''; } catch (x) {}
-  if (!/^https:\/\//.test(u)) return toast('The partnership form is not available right now.');
-  window.open(u.replace(/[?#].*$/, '') + '?partner', '_blank', 'noopener'); });
+// Partner with us: the partnership form opens inside CCW Studios. It is made ready as soon as a Partner button is on the screen, so it shows at once
+function pfMake() {
+  let d = $('#pform'); if (d) return d; d = document.createElement('div'); d.id = 'pform'; d.className = 'pform'; d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = '<div class="pfb"><button type="button" class="shx" id="pfx">‹ Back</button><b>Partner with us</b><span></span></div><div class="pfl"><img src="logo.png" alt=""><span>Opening the form…</span></div><iframe title="Partnership form" src="partner/?partner"></iframe>';
+  document.body.appendChild(d); $('#pfx', d).onclick = () => history.state && history.state.pf ? history.back() : pfClose();
+  const f = $('iframe', d); f.onload = () => { const t0 = Date.now(), w = setInterval(() => { let ok = false; try { ok = !!f.contentDocument.querySelector('#prf,.login'); } catch (e) {} if (ok || Date.now() - t0 > 12000) { clearInterval(w); d.classList.add('rdy'); } }, 80); };
+  return d;
+}
+function pfOpen() { const d = pfMake(); d.classList.add('on'); d.setAttribute('aria-hidden', 'false'); document.documentElement.classList.add('pfon'); if (!(history.state && history.state.pf)) history.pushState({ pf: 1 }, '', location.href); }
+function pfClose() { const d = $('#pform'); if (!d) return; const typed = (() => { try { return [...d.querySelector('iframe').contentDocument.querySelectorAll('#prf input,#prf textarea')].some(x => /text|tel|email|number|search/.test(x.type) && x.value); } catch (e) { return false; } })(); d.classList.remove('on'); d.setAttribute('aria-hidden', 'true'); document.documentElement.classList.remove('pfon'); if (!typed) setTimeout(() => { if (!d.classList.contains('on')) d.remove(); }, 350); } // what was typed is kept until the app is closed
+addEventListener('popstate', () => { if ($('#pform.on') && !(history.state && history.state.pf)) pfClose(); });
+document.addEventListener('click', e => { const a = e.target.closest('[data-partner]'); if (!a) return; e.preventDefault(); if (HOST) return window.open('https://tv.thepriestnation.org/partner/?partner', '_blank', 'noopener'); pfOpen(); });
+if (!HOST && window.IntersectionObserver) { const io = new IntersectionObserver(L => { if (L.some(x => x.isIntersecting)) setTimeout(pfMake, 600); }, { rootMargin: '300px' }); setInterval(() => $$('[data-partner]:not([data-pfo])').forEach(e => { e.dataset.pfo = 1; io.observe(e); }), 1200); }
 document.addEventListener('click', e => { const a = e.target.closest('[data-give]'); if (!a) return; e.preventDefault(); giveSheet(a.dataset.give === 'partner' ? 'Partner' : 'Offering'); });
 // giving: Telecel Cash / MTN MoMo to the church number (tap "I've sent it"), or PayPal in the giver's own currency
 const PPCUR = ['USD', 'CAD', 'GBP', 'EUR', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'JPY', 'HKD', 'SGD', 'PLN', 'CZK', 'HUF', 'ILS', 'MXN', 'BRL', 'MYR', 'PHP', 'THB', 'TWD'];
@@ -2080,7 +2139,7 @@ function meHTML() {
       '<div class="card" style="margin-top:14px"><label class="f" style="margin:0">Your name</label><input class="in" id="myname" value="' + esc(me.name || '') + '"><button class="btn sm" id="savename" style="margin-top:10px">Save name</button><p class="dim sm" style="margin:12px 0 0">Forgot your PIN? Ask the media team: they can set a new one for you.</p></div>') +
     (HOST ? '' : meList('later', 'Saved for later', 'Tap the bookmark on any message to keep it here.') + meList('fav', 'Favourites', 'Tap the heart on any message to keep it here.') +
       '<div class="card" style="margin-top:14px"><b>🔔 Reminders</b><p class="muted sm" style="margin:6px 0 10px">Get a notification before services and TV programmes.</p>' + (remOn() ? '<span class="tag g">Reminders are on</span>' : '<button class="btn gold sm" id="remon">Turn on reminders</button>') + '</div>' +
-      '<div class="card" style="margin-top:14px"><b>Follow us on Instagram</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + FOLLOW.map(([h, t]) => '<a class="btn gold sm" data-ig="' + h + '" target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/" style="text-decoration:none">+ Follow ' + esc(t) + '</a>').join('') + '</div></div>') +
+      (igLeft().length ? '<div class="card" data-igc="1" style="margin-top:14px"><b>Follow us on Instagram</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + igLeft().map(([h, t]) => '<button type="button" class="btn gold sm" data-ig="' + h + '">+ Follow ' + esc(t) + '</button>').join('') + '</div></div>' : '')) +
     (!self.CW_DESKTOP ? '<div class="card" style="margin-top:14px"><b>' + (HOST ? 'CCW Studios Host' : 'CCW Studios') + ' for Windows</b><p class="muted sm" style="margin:6px 0 10px">The app in its own window on your computer: opens fast, with its own icon on the desktop and taskbar.' + (HOST ? ' Closing the window keeps uploads going; open it again from the icon by the clock.' : '') + '</p><a class="btn gold sm" href="https://github.com/christworld-tpn/cw-studio/raw/' + (HOST ? 'cw-host-desktop-bin/CCW-Studios-Host-Setup.exe' : 'cw-desktop-bin/CCW-Studios-Setup.exe') + '" style="text-decoration:none">Download for Windows</a></div>' : '') +
     (isInstalled() ? '' : '<div class="card" style="margin-top:14px"><b>Put the app on your phone</b>' + (INST.ev ? '<p class="muted sm" style="margin:6px 0 10px">One tap adds it to your home screen like any other app.</p><button class="btn gold sm" id="instb">Install the app</button>' : isIOSdev() ? '<p class="muted sm" style="margin:6px 0 0">In Safari, tap the <b>Share</b> button <span style="font-size:16px">⎋</span> at the bottom, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>' : '<p class="muted sm" style="margin:6px 0 0"><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.<br><b>iPhone:</b> Safari → Share → <i>Add to Home Screen</i>.</p>') + '</div>') +
     (S.staff && !HOST ? '<a class="btn gold full" href="https://host.thepriestnation.org/" style="margin-top:14px;text-decoration:none">🎬 Open CCW Studios Host (media team)</a>' : '') +
