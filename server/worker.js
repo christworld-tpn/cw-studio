@@ -5,7 +5,7 @@
 // - POST /ice: connection details for in-app calls.
 // - POST /formsent: alerts the team when someone sends or updates an online form.
 // - POST /formlink: emails a person the private link to update the form they sent.
-// Secrets (Settings > Variables and Secrets): SERVICE_ACCOUNT (Firebase JSON key), MAILER_URL, MAILER_SECRET, FIREBASE_API_KEY.
+// Secrets (Settings > Variables and Secrets): SERVICE_ACCOUNT (Firebase JSON key), MAILER_URL, MAILER_SECRET, RESEND_KEY, FIREBASE_API_KEY.
 // Optional, for calls on strict networks: TURN_KEY_ID, TURN_KEY_TOKEN (Cloudflare Realtime TURN key).
 // CW Studios (the church TV): PT_URL (the PeerTube address, e.g. https://studio.example.org), PT_USER and PT_PASS (its admin account).
 // - POST /tv/play: checks the viewer may watch, then gives a short-lived private link to the video.
@@ -141,7 +141,7 @@ async function runOutbox(env) {
     if (j.status !== 'pending') { await patch(env, j.name, { sendAt: PARKED }); continue; }
     if (quotaHit && j.channel === 'email') { await patch(env, j.name, { sendAt: new Date(now + 6 * 3600e3) }); continue; }
     try {
-      if (j.channel === 'email') { if (!/^\S+@\S+\.\S+$/.test(j.to || '')) throw new Error('bad address'); await mail(env, j.to, j.subject || 'Reminder', j.body || ''); }
+      if (j.channel === 'email') { if (!/^\S+@\S+\.\S+$/.test(j.to || '')) throw new Error('bad address'); await mail(env, j.to, j.subject || 'Reminder', j.body || '', j.name.split('/').pop()); }
       else await pushTo(env, j.app || 'admin', j.to || 'all', j.kind || 'reminder', j.toName || '');
       // keep a stripped record so the same reminder is never sent twice
       await patch(env, j.name, { status: 'sent', to: '', body: '', subject: '', toName: '', sentAt: new Date().toISOString(), sendAt: PARKED }); done++;
