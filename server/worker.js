@@ -1,5 +1,6 @@
 // The PriestNation reminder server (Cloudflare Worker).
 // - Every 5 minutes: sends queued phone alerts and partner reminder emails from the "outbox".
+// - POST /scan: reads a photographed paper form with Cloudflare's AI (admins and the Treasury team only; the photo is not kept).
 // - POST /push: instant alerts (expense requests, decisions, messages, calls; calls keep ringing until answered).
 // - POST /ice: connection details for in-app calls.
 // - POST /formsent: alerts the team when someone sends or updates an online form.
@@ -29,9 +30,10 @@ const KINDS = {
   birthday: { title: '🎂 Birthday today', body: n => `Today is ${n || 'a member'}'s birthday. Remember to wish them well.`, url: '#dashboard' },
   birthdaysoon: { title: '🎂 Birthday tomorrow', body: n => `${n || 'A member'}'s birthday is tomorrow.`, url: '#dashboard' },
   money:    { title: '💰 Money received', body: n => `${n || 'A team member'} has recorded money received.`, url: '#money' },
+  cwgift:   { title: '💰 Money from CW Studios', body: n => n || 'A gift was sent from CW Studios.', url: '#cwgifts' },
 };
 // which on/off switch in "Alerts & sounds" each alert belongs to
-const GROUP = { chat: 'msg', call: 'call', missed: 'call', form: 'form', formupd: 'form', pform: 'form', pformupd: 'form', money: 'money', birthday: 'remind', birthdaysoon: 'remind', reminder: 'remind', event: 'remind', expreq: 'exp', expwait: 'exp', expdec: 'exp' };
+const GROUP = { chat: 'msg', call: 'call', missed: 'call', form: 'form', formupd: 'form', pform: 'form', pformupd: 'form', money: 'money', cwgift: 'money', birthday: 'remind', birthdaysoon: 'remind', reminder: 'remind', event: 'remind', expreq: 'exp', expwait: 'exp', expdec: 'exp' };
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type, range' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
 
@@ -102,7 +104,26 @@ async function keepRinging(env, toks, name, skip, callId) {
     await sendTo(env, toks, 'call', name, skip);
   }
 }
-async function mail(env, to, subject, body) {
+// Email goes out as info@thepriestnation.org through Resend (secret: RESEND_KEY).
+// If the key is not set, Resend's free daily limit is used up, or Resend is not ready, the church Gmail sends it instead.
+const MAIL_FROM = 'The PriestNation <info@thepriestnation.org>';
+let resendOffUntil = 0;
+async function mail(env, to, subject, body, id) {
+  if (env.RESEND_KEY && Date.now() >= resendOffUntil) {
+    const headers = { authorization: 'Bearer ' + env.RESEND_KEY.trim(), 'content-type': 'application/json', 'user-agent': 'tpn-reminders/1.0' };
+    if (id) headers['idempotency-key'] = id; // the same job is never sent twice
+    const send = () => fetch('https://api.resend.com/emails', { method: 'POST', headers, body: JSON.stringify({ from: MAIL_FROM, to: [to], reply_to: 'info@thepriestnation.org', subject, text: body }) });
+    let r = await send(), t = await r.text();
+    if (r.status === 429 && !/quota/i.test(t)) { await sleep(1200); r = await send(); t = await r.text(); }
+    if (r.ok) return true;
+    // a problem with this one email (bad address) is reported; anything else is handed to Gmail
+    if (r.status === 400 || r.status === 422) throw new Error('resend: ' + t.slice(0, 200));
+    console.log('resend not used', r.status, t.slice(0, 200));
+    resendOffUntil = Date.now() + (/quota/i.test(t) ? 3600e3 : 5 * 60e3);
+  }
+  return gmail(env, to, subject, body);
+}
+async function gmail(env, to, subject, body) {
   const r = await fetch(env.MAILER_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ secret: env.MAILER_SECRET, to, subject, body, fromName: 'The PriestNation' }), redirect: 'follow' });
   const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {} if (!j.ok) throw new Error('mailer: ' + t.slice(0, 200)); return true;
 }
@@ -257,13 +278,15 @@ async function tvPlay(env, who, id, origin) {
   }
   if (v.src === 'store') { // a file uploaded from CW Host
     const u = await fileUrl(env, origin, v.store, v.key);
-    const downloads = [];
-    if (v.dl) {
-      downloads.push({ label: 'Original quality', size: v.size || 0, url: u + '?dl=' + encodeURIComponent(String(v.t || 'video')) });
-      const full = await getDocDeep(env, 'tv_videos/' + id); // extra copies the media team added (smaller qualities, audio only)
-      for (const a of (full && Array.isArray(full.alt) ? full.alt : [])) { if (!a || !a.key || !a.store) continue; const au = await fileUrl(env, origin, a.store, a.key); downloads.push({ label: String(a.l || 'Copy'), audio: /audio/i.test(String(a.l || '')), size: Number(a.size) || 0, url: au + '?dl=' + encodeURIComponent(String(v.t || 'video') + ' ' + String(a.l || '')) }); }
+    const downloads = [], mp4 = [{ label: 'Original', url: u }];
+    const full = await getDocDeep(env, 'tv_videos/' + id); // extra copies the media team added (smaller qualities, audio only)
+    if (v.dl) downloads.push({ label: 'Original quality', size: v.size || 0, url: u + '?dl=' + encodeURIComponent(String(v.t || 'video')) });
+    for (const a of (full && Array.isArray(full.alt) ? full.alt : [])) {
+      if (!a || !a.key || !a.store) continue; const au = await fileUrl(env, origin, a.store, a.key), audio = /audio/i.test(String(a.l || ''));
+      if (!audio) mp4.push({ label: String(a.l || 'Copy'), url: au }); // viewers may pick a smaller copy in the player
+      if (v.dl) downloads.push({ label: String(a.l || 'Copy'), audio, size: Number(a.size) || 0, url: au + '?dl=' + encodeURIComponent(String(v.t || 'video') + ' ' + String(a.l || '')) });
     }
-    return { ok: true, live: false, state: 1, dur: v.dur || 0, loop: v.lk ? await fileUrl(env, origin, v.lst || v.store, v.lk) : '', mp4: [{ label: 'Original', url: u }], downloads };
+    return { ok: true, live: false, state: 1, dur: v.dur || 0, loop: v.lk ? await fileUrl(env, origin, v.lst || v.store, v.lk) : '', mp4, downloads };
   }
   if (!env.PT_URL) return { ok: false, error: 'no video server' };
   const base = env.PT_URL.replace(/\/+$/, '');
@@ -302,6 +325,19 @@ async function tvList(env, start) {
   const j = await pt(env, '/api/v1/videos?' + q);
   return { total: j.total || 0, base, data: (j.data || []).map(x => ({ uuid: x.uuid, name: x.name, dur: x.duration || 0, live: !!x.isLive, state: (x.state || {}).id || 0,
     th: x.thumbnailPath ? base + x.thumbnailPath : '', at: x.originallyPublishedAt || x.publishedAt || x.createdAt || '', desc: x.truncatedDescription || '', privacy: (x.privacy || {}).id || 0 })) };
+}
+// view counts: one view per person, per message, per day. Totals live in one small record the apps read.
+async function tvView(env, who, id) {
+  const v = await getDoc(env, 'tv_videos/' + id); if (!v || v.st !== 'pub') return null;
+  const day = new Date().toISOString().slice(0, 10), key = '`' + id + '`', root = `projects/${project(env)}/databases/(default)/documents/`;
+  const mine = await getDocDeep(env, 'tv_viewed/' + encodeURIComponent(who.uid));
+  if (mine && mine.d && mine.d[id] === day) return { ok: true };
+  const r = await fs(env, ':commit', { method: 'POST', body: JSON.stringify({ writes: [
+    { update: { name: root + 'tv_viewed/' + who.uid, fields: { d: { mapValue: { fields: { [id]: { stringValue: day } } } } } }, updateMask: { fieldPaths: ['d.' + key] } },
+    { transform: { document: root + 'tv_settings/views', fieldTransforms: [{ fieldPath: 'n.' + key, increment: { integerValue: '1' } }] } }] }) });
+  if (!r.ok) throw new Error('view: ' + r.status + ' ' + (await r.text()).slice(0, 150));
+  const j = await r.json(), t = (((j.writeResults || [])[1] || {}).transformResults || [])[0] || {};
+  return { ok: true, n: Number(t.integerValue) || 0 };
 }
 async function tvSetPin(env, uid, pin) {
   const tok = await accessToken(env);
@@ -387,9 +423,100 @@ async function upDone(env, b) {
 async function storeDel(env, store, key, size) {
   const st = storeOf(env, store); if (!st || !/^v\/[a-z0-9]+\.[a-z0-9]+$/.test(key)) return;
   if (st.id === 'r2') await env.VIDS.delete(key); else await s3(env, st, 'DELETE', key);
+  try { await env.VIDS.delete(['fs/' + st.id + '/' + key + '.json', 'fs/' + st.id + '/' + key + '.moov']); } catch (e) {}
   if (size) await addUsage(env, st.id, -size);
 }
 async function fileUrl(env, origin, store, key) { const exp = Math.floor(Date.now() / 1000) + 8 * 3600; return origin + '/tv/f/' + exp + '.' + await hmacHex(env, 'f:' + exp + ':' + store + ':' + key) + '/' + store + '/' + key; }
+// ---------- quick start for phone recordings ----------
+// iPhone (and many camera) recordings keep their index (the "moov" box) at the very end of the file.
+// A phone then has to fetch the end before it can show a picture, and every jump waits again.
+// The server shows such files with the index moved to the front. Nothing is re-encoded: every byte of the
+// picture and sound stays exactly as uploaded. The moved index is worked out once and kept in R2 beside the file.
+const FS_VER = 1;
+async function fsRead(env, st, key, off, len) { // bytes [off, off+len) of a stored file
+  if (st.id === 'r2') { const o = await env.VIDS.get(key, { range: { offset: off, length: len } }); return o ? new Uint8Array(await o.arrayBuffer()) : null; }
+  const r = await s3(env, st, 'GET', key, { headers: { range: 'bytes=' + off + '-' + (off + len - 1) } }); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+}
+async function fsStream(env, st, key, off, len) {
+  if (st.id === 'r2') { const o = await env.VIDS.get(key, { range: { offset: off, length: len } }); return o ? o.body : null; }
+  const r = await s3(env, st, 'GET', key, { headers: { range: 'bytes=' + off + '-' + (off + len - 1) } }); return r.ok ? r.body : null;
+}
+async function fsSize(env, st, key) {
+  if (st.id === 'r2') { const o = await env.VIDS.head(key); return o ? o.size : 0; }
+  const r = await s3(env, st, 'HEAD', key); return r.ok ? Number(r.headers.get('content-length')) || 0 : 0;
+}
+const u32 = (b, i) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+const tag = (b, i) => String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]);
+// rebuild the index with every chunk position moved by map(p); 32-bit tables that would overflow become 64-bit
+function fsPatchMoov(m, map) {
+  const CONT = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl', 'edts', 'dinf', 'mvex', 'moof', 'traf']);
+  function walk(b, s, e) { // returns array of Uint8Array pieces for boxes in b[s,e)
+    const out = [];
+    while (s + 8 <= e) {
+      let size = u32(b, s), hdr = 8; const t = tag(b, s + 4);
+      if (size === 1) { size = u32(b, s + 8) * 4294967296 + u32(b, s + 12); hdr = 16; } else if (size === 0) size = e - s;
+      if (size < hdr || s + size > e) throw new Error('bad box ' + t);
+      if (CONT.has(t)) { const kids = walk(b, s + hdr, s + size), len = 8 + kids.reduce((a, k) => a + k.length, 0), h = new Uint8Array(8); new DataView(h.buffer).setUint32(0, len); h.set(b.subarray(s + 4, s + 8), 4); out.push(h, ...kids); }
+      else if (t === 'stco' || t === 'co64') {
+        const n = u32(b, s + hdr + 4), w = t === 'stco' ? 4 : 8, vals = new Array(n); let big = t === 'co64';
+        for (let i = 0; i < n; i++) { const p = s + hdr + 8 + i * w, v = w === 4 ? u32(b, p) : u32(b, p) * 4294967296 + u32(b, p + 4), nv = map(v); vals[i] = nv; if (nv > 0xFFFFFFFF) big = true; }
+        const W = big ? 8 : 4, box = new Uint8Array(16 + n * W), dv = new DataView(box.buffer);
+        dv.setUint32(0, box.length); box.set([...(big ? 'co64' : 'stco')].map(c => c.charCodeAt(0)), 4); dv.setUint32(8, 0); dv.setUint32(12, n);
+        for (let i = 0; i < n; i++) { if (W === 4) dv.setUint32(16 + i * 4, vals[i]); else { dv.setUint32(16 + i * 8, Math.floor(vals[i] / 4294967296)); dv.setUint32(20 + i * 8, vals[i] >>> 0); } }
+        out.push(box);
+      } else out.push(b.subarray(s, s + size));
+      s += size;
+    }
+    return out;
+  }
+  const parts = walk(m, 0, m.length), r = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { r.set(p, o); o += p.length; } return r;
+}
+// the new order of the file, or null when it already starts quickly (or is not an mp4/mov)
+async function fsLayout(env, st, key) {
+  if (!/\.(mov|mp4|m4v|3gp)$/i.test(key)) return null;
+  const mk = 'fs/' + st.id + '/' + key;
+  try { const c = await env.VIDS.get(mk + '.json'); if (c) { const j = await c.json(); if (j.v === FS_VER) return j.plain ? null : j; } } catch (e) {}
+  const plain = async () => { try { await env.VIDS.put(mk + '.json', JSON.stringify({ v: FS_VER, plain: true })); } catch (e) {} return null; };
+  const total = await fsSize(env, st, key); if (!total) return null;
+  const boxes = []; let pos = 0;
+  while (pos < total && boxes.length < 64) {
+    const h = await fsRead(env, st, key, pos, Math.min(16, total - pos)); if (!h || h.length < 8) break;
+    let size = u32(h, 0), hdr = 8; if (size === 1) { size = u32(h, 8) * 4294967296 + u32(h, 12); hdr = 16; } else if (size === 0) size = total - pos;
+    if (size < hdr) break; boxes.push({ t: tag(h, 4), o: pos, n: Math.min(size, total - pos) }); pos += size;
+  }
+  const mi = boxes.findIndex(b => b.t === 'moov'), di = boxes.findIndex(b => b.t === 'mdat');
+  if (mi < 0 || di < 0 || mi < di || boxes[mi].n > 64 * 1024 * 1024) return plain();
+  const moov = await fsRead(env, st, key, boxes[mi].o, boxes[mi].n); if (!moov || moov.length !== boxes[mi].n) return null;
+  const head = boxes.filter((b, i) => i < di && b.t === 'ftyp'), rest = boxes.filter(b => b.t !== 'moov' && !head.includes(b));
+  let m2 = moov;
+  for (let k = 0; k < 4; k++) { // the new index can grow (64-bit tables), which moves everything again
+    let p = head.reduce((a, b) => a + b.n, 0) + m2.length; const at = new Map(); for (const b of rest) { at.set(b, p); p += b.n; }
+    const map = v => { const b = rest.find(x => v >= x.o && v < x.o + x.n); return b ? v - b.o + at.get(b) : v; };
+    const nx = fsPatchMoov(moov, map); if (nx.length === m2.length && k > 0) { m2 = nx; break; } m2 = nx;
+  }
+  const parts = []; for (const b of head) parts.push({ o: b.o, n: b.n }); parts.push({ m: 1, n: m2.length }); for (const b of rest) parts.push({ o: b.o, n: b.n });
+  const L = { v: FS_VER, size: parts.reduce((a, x) => a + x.n, 0), parts };
+  await env.VIDS.put(mk + '.moov', m2); await env.VIDS.put(mk + '.json', JSON.stringify(L));
+  return L;
+}
+// serve bytes [a, b] of the reordered file
+async function fsServe(req, env, st, key, L, out) {
+  const mk = 'fs/' + st.id + '/' + key, total = L.size, range = req.headers.get('range');
+  let a = 0, b = total - 1, partial = false;
+  const m = range && range.match(/bytes=(\d*)-(\d*)/);
+  if (m && (m[1] || m[2])) { partial = true; if (m[1]) { a = +m[1]; if (m[2]) b = Math.min(+m[2], total - 1); } else { a = Math.max(0, total - +m[2]); } }
+  if (a > b || a >= total) { out.set('content-range', 'bytes */' + total); return new Response(null, { status: 416, headers: out }); }
+  out.set('content-type', 'video/mp4'); out.set('content-length', String(b - a + 1)); out.set('etag', '"fs' + FS_VER + '-' + total + '"');
+  if (partial) out.set('content-range', 'bytes ' + a + '-' + b + '/' + total);
+  const status = partial ? 206 : 200; if (req.method === 'HEAD') return new Response(null, { status, headers: out });
+  const pieces = []; let p = 0;
+  for (const x of L.parts) { const s = Math.max(a, p), e = Math.min(b, p + x.n - 1); if (s <= e) pieces.push({ x, off: s - p, len: e - s + 1 }); p += x.n; }
+  const open = async q => q.x.m ? (await env.VIDS.get(mk + '.moov', { range: { offset: q.off, length: q.len } })).body : await fsStream(env, st, key, q.x.o + q.off, q.len);
+  if (pieces.length === 1) return new Response(await open(pieces[0]), { status, headers: out });
+  const { readable, writable } = new TransformStream();
+  (async () => { try { for (let i = 0; i < pieces.length; i++) { const s = await open(pieces[i]); await s.pipeTo(writable, { preventClose: i < pieces.length - 1 }); } } catch (e) { try { await writable.abort(e); } catch (x) {} } })();
+  return new Response(readable, { status, headers: out });
+}
 // plays (and downloads) a stored file; thumbnails (.jpg) need no pass
 async function serveFile(req, env, url) {
   const H = { 'access-control-allow-origin': '*' };
@@ -400,6 +527,7 @@ async function serveFile(req, env, url) {
   const st = storeOf(env, store); if (!st) return new Response('not found', { status: 404, headers: H });
   const out = new Headers(H); out.set('accept-ranges', 'bytes'); out.set('cache-control', key.endsWith('.jpg') ? 'public, max-age=86400' : 'private, max-age=3600');
   if (url.searchParams.get('dl')) out.set('content-disposition', 'attachment; filename="' + (url.searchParams.get('dl').replace(/[^\w .-]/g, '').slice(0, 80) || 'video') + '.' + key.split('.').pop() + '"');
+  if (!key.endsWith('.jpg')) { let L = null; try { L = await fsLayout(env, st, key); } catch (e) { L = null; } if (L) return fsServe(req, env, st, key, L, out); }
   const range = req.headers.get('range');
   if (st.id === 'r2') {
     const o = await env.VIDS.get(key, range ? { range: req.headers } : {}); if (!o) return new Response('not found', { status: 404, headers: H });
@@ -441,6 +569,108 @@ async function cwUpDone(req, env) {
   if (!w.ok) return { ok: false, error: 'could not add it to CW Host (' + w.status + ')' };
   return { ok: true, id: (await w.json()).name.split('/').pop() };
 }
+
+// ---------- AI helpers for TPN Media Studio: free accounts of the church, tried in turn. Keys stay here, never in the app. ----------
+const AIC = { at: 0, gem: [], orr: [] };
+async function aiLists(env) {
+  if (Date.now() - AIC.at < 6 * 3600e3 && (AIC.gem.length || AIC.orr.length)) return AIC;
+  AIC.at = Date.now();
+  const ver = id => { const m = id.match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
+  if (env.GEMINI_KEY) try {
+    const j = await (await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + env.GEMINI_KEY)).json();
+    const ids = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', '')).filter(id => /^gemini-\d/.test(id) && !/image|tts|embed|live|audio|robotics|lite|exp|customtools|computer/.test(id));
+    const pro = ids.filter(i => /pro/.test(i)).sort((a, b) => ver(b) - ver(a)), flash = ids.filter(i => /flash/.test(i)).sort((a, b) => ver(b) - ver(a));
+    // the free plan covers Flash; Pro is tried after it in case the plan allows it
+    AIC.gem = [flash[0], pro[0], flash[1]].filter(Boolean);
+  } catch (e) {}
+  if (env.OPENROUTER_KEY) try {
+    const j = await (await fetch('https://openrouter.ai/api/v1/models')).json();
+    const free = (j.data || []).filter(m => /:free$/.test(m.id) && (m.context_length || 0) >= 32000);
+    const score = m => (/qwen|deepseek|gemini|llama-4|kimi|glm|mistral|gpt-oss/.test(m.id) ? 2 : 0) + ver(m.id) / 100 + ((m.architecture || {}).input_modalities || []).includes('image') * 0.5;
+    AIC.orr = free.sort((a, b) => score(b) - score(a)).slice(0, 6).map(m => ({ id: m.id, eyes: ((m.architecture || {}).input_modalities || []).includes('image') }));
+  } catch (e) {}
+  return AIC;
+}
+async function picB64(url, env) {
+  // the church's own pictures are read straight from storage (a server cannot fetch its own address)
+  const u = new URL(url);
+  const r = /\.workers\.dev$/.test(u.hostname) && u.pathname.startsWith('/tv/t/') ? await serveFile(new Request(url), env, u) : await fetch(url);
+  if (!r.ok) throw new Error('picture ' + r.status);
+  const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
+  return { mime: r.headers.get('content-type') || 'image/jpeg', data: btoa(s) };
+}
+async function aiChat(env, b) {
+  const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-12).map(m => ({ role: m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user', content: String(m.content || '').slice(0, 120000) }));
+  if (!msgs.length) return { ok: false, error: 'empty' };
+  const imgs = (Array.isArray(b.images) ? b.images : []).map(String).filter(u => /^https:\/\//.test(u)).slice(0, 4);
+  const max = Math.max(8000, Math.min(Number(b.max) || 16000, 32000)), L = await aiLists(env), tried = [], T0 = Date.now(); const ms = () => Math.round((Date.now() - T0) / 1000) + 's';
+  let pics = null; const getPics = async () => pics || (pics = await Promise.all(imgs.map(u => picB64(u, env))));
+  // 1. Google Gemini (free plan, sees pictures)
+  for (const model of L.gem) {
+    try {
+      const sys = msgs.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
+      const contents = msgs.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+      if (imgs.length) { const last = contents[contents.length - 1]; (await getPics()).forEach(p => last.parts.push({ inline_data: { mime_type: p.mime, data: p.data } })); }
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + env.GEMINI_KEY, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contents, systemInstruction: sys ? { parts: [{ text: sys }] } : undefined, generationConfig: { maxOutputTokens: max, temperature: 0.8 } }), signal: AbortSignal.timeout(150000) });
+      const j = await r.json(); const t = (((j.candidates || [])[0] || {}).content || {}).parts;
+      const text = (t || []).filter(x => x.text && !x.thought).map(x => x.text).join('');
+      if (r.ok && text) { console.log('ai ok gemini', model, ms()); return { ok: true, text, by: 'Gemini', model, tried }; }
+      tried.push(model + ' ' + r.status + ' ' + String((j.error && j.error.message) || ((j.candidates || [])[0] || {}).finishReason || '').slice(0, 120) + ' ' + ms());
+    } catch (e) { tried.push(model + ' ' + e.message); }
+  }
+  // 2. OpenRouter free models
+  for (const m of L.orr) {
+    if (imgs.length && !m.eyes) continue;
+    try {
+      const content = imgs.length ? (msgs.map(x => x)) : msgs;
+      if (imgs.length) { const last = content[content.length - 1]; content[content.length - 1] = { role: last.role, content: [{ type: 'text', text: last.content }].concat((await getPics()).map(p => ({ type: 'image_url', image_url: { url: 'data:' + p.mime + ';base64,' + p.data } }))) }; }
+      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.OPENROUTER_KEY, 'http-referer': 'https://tpn-media.pages.dev', 'x-title': 'TPN Media Studio' }, body: JSON.stringify({ model: m.id, messages: content, max_tokens: max }), signal: AbortSignal.timeout(120000) });
+      const j = await r.json(); const text = ((((j.choices || [])[0] || {}).message) || {}).content;
+      if (r.ok && text) { console.log('ai ok openrouter', m.id, ms()); return { ok: true, text: String(text), by: 'OpenRouter', model: m.id, tried }; }
+      tried.push(m.id + ' ' + r.status + ' ' + String((j.error && j.error.message) || '').slice(0, 120) + ' ' + ms());
+    } catch (e) { tried.push(m.id + ' ' + e.message); }
+  }
+  // 3. Cloudflare Workers AI (free daily amount on the church's Cloudflare account)
+  if (env.AI) for (const model of (imgs.length ? ['@cf/meta/llama-4-scout-17b-16e-instruct'] : ['@cf/openai/gpt-oss-120b', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/qwen/qwen2.5-coder-32b-instruct'])) {
+    try {
+      let messages = msgs;
+      if (imgs.length) { const last = msgs[msgs.length - 1]; messages = msgs.slice(0, -1).concat([{ role: 'user', content: [{ type: 'text', text: last.content }].concat((await getPics()).map(p => ({ type: 'image_url', image_url: { url: 'data:' + p.mime + ';base64,' + p.data } }))) }]); }
+      const r = await env.AI.run(model, { messages, max_tokens: Math.min(max, 8000) });
+      const text = r && (r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content));
+      if (text) { console.log('ai ok cloudflare', model, ms(), JSON.stringify(tried)); return { ok: true, text: String(text), by: 'Cloudflare', model, tried }; }
+      tried.push(model + ' empty ' + ms());
+    } catch (e) { tried.push(model + ' ' + e.message); }
+  }
+  console.log('ai all failed', JSON.stringify(tried)); return { ok: false, error: 'all busy', tried: tried.slice(0, 12) };
+}
+// ---- paper form reading: the photo is read by Cloudflare's AI and then dropped ----
+async function scanForm(env, b) {
+  if (!env.AI) return { ok: false, error: 'no ai' };
+  const imgs = (Array.isArray(b.images) ? b.images : []).map(String).filter(u => /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 4e6).slice(0, 2);
+  const flds = (Array.isArray(b.fields) ? b.fields : []).slice(0, 80).map(f => ({ key: String(f.key || '').slice(0, 40), label: String(f.label || '').slice(0, 160), type: String(f.type || 'text').slice(0, 12), options: Array.isArray(f.options) ? f.options.map(String).slice(0, 20) : undefined })).filter(f => f.key);
+  if (!imgs.length || !flds.length) return { ok: false, error: 'empty' };
+  const what = b.kind === 'partner' ? 'partnership form' : 'membership form';
+  const prompt = `These are photos of a filled-in paper ${what} of The PriestNation church. Read what the person wrote or ticked, including handwriting.
+Return ONLY one JSON object, no other words. Use exactly these keys; leave a key out when that part of the form is blank or you cannot read it. Never guess or invent.
+Rules: dates as YYYY-MM-DD (the form writes DD / MM / YYYY); months as YYYY-MM; phone numbers as digits (keep a leading + or 0); names in capital letters as written;
+"choice" keys must be one of the listed options exactly; "multi" keys are an array of the ticked options (exact text); "yesno" keys are true when the box is ticked.
+Fields:
+` + flds.map(f => `- ${f.key} (${f.type}${f.options ? ': ' + f.options.join(' | ') : ''}): ${f.label}`).join('\n');
+  const content = [{ type: 'text', text: prompt }].concat(imgs.map(u => ({ type: 'image_url', image_url: { url: u } })));
+  const tried = [];
+  for (const model of ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct']) {
+    try {
+      const r = await env.AI.run(model, { messages: [{ role: 'user', content }], max_tokens: 2500, temperature: 0.1 });
+      let text = r && (r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content));
+      if (text && typeof text === 'object') return { ok: true, values: text, model };
+      text = String(text || ''); const m = text.match(/\{[\s\S]*\}/);
+      if (m) { try { return { ok: true, values: JSON.parse(m[0]), model }; } catch (e) { tried.push(model + ' bad json'); continue; } }
+      tried.push(model + ' empty');
+    } catch (e) { tried.push(model + ' ' + String(e.message || e).slice(0, 100)); }
+  }
+  return { ok: false, error: 'not read', tried };
+}
+async function aiStatus(env) { const L = await aiLists(env); return { ok: true, gemini: !!env.GEMINI_KEY, geminiModels: L.gem, openrouter: !!env.OPENROUTER_KEY, openrouterModels: L.orr.map(m => m.id), cloudflare: !!env.AI }; }
 async function cwRoute(req, env, path) {
   try {
     if (path === '/cw/listen') return await cwListen(req, env);
@@ -450,11 +680,83 @@ async function cwRoute(req, env, path) {
     return json({ ok: false }, 404);
   } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
 }
+
+// ---------- giving from CW Studios: kept in tv_gifts, and the treasury team is told at once ----------
+const CUR = { GHS: 'GH₵ ', USD: 'US$ ', CAD: 'C$ ', GBP: '£', EUR: '€', AUD: 'A$ ', NZD: 'NZ$ ', CHF: 'CHF ', SEK: 'SEK ', NOK: 'NOK ', DKK: 'DKK ', JPY: '¥', ZAR: 'R ' };
+const CHAN = { telecel: 'Telecel Cash', mtn: 'MTN MoMo', paypal: 'PayPal' };
+const money = (minor, cur) => (CUR[cur] || cur + ' ') + (minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function giftAlert(env, g) {
+  const text = money(g.minor, g.cur) + ' · ' + (g.purpose || 'Gift') + ' · ' + (g.giver || 'A member') + ' · ' + (CHAN[g.channel] || g.channel) + (g.status === 'paid' ? ' · confirmed by PayPal' : '');
+  try { await sendTo(env, await tokensFor(env, 'treasury', 'all'), 'cwgift', text, ''); } catch (e) {}
+}
+const PURPOSES = ['Offering', 'Tithe', 'Seed', 'Partner', 'Thanksgiving', 'Building', 'Other'];
+async function giftFrom(env, who, b, channel, status) {
+  const minor = Math.round(Number(b.amount) * 100), cur = String(b.cur || 'GHS').toUpperCase();
+  if (!(minor >= 100 && minor <= 100000000) || !/^[A-Z]{3}$/.test(cur)) return null;
+  const u = await getDoc(env, 'tv_users/' + who.uid) || {};
+  return { minor, cur, purpose: PURPOSES.includes(b.purpose) ? b.purpose : 'Offering', uid: who.uid, giver: String(u.name || '').slice(0, 80), phone: String(u.phone || '').slice(0, 20), channel, status, src: 'CW Studios', at: new Date() };
+}
+async function paypalIpn(req, env) {
+  const raw = await req.text();
+  const v = await fetch('https://ipnpb.paypal.com/cgi-bin/webscr', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'TPN-IPN' }, body: 'cmd=_notify-validate&' + raw });
+  if ((await v.text()).trim() !== 'VERIFIED') return new Response('', { status: 200 });
+  const q = new URLSearchParams(raw), id = String(q.get('custom') || '');
+  const to = String(q.get('receiver_email') || q.get('business') || '').toLowerCase();
+  if (q.get('payment_status') !== 'Completed' || !/^pp[a-z0-9]{6,30}$/.test(id) || (to && to !== OWNER)) return new Response('', { status: 200 });
+  const path = 'tv_gifts/' + id, name = `projects/${project(env)}/databases/(default)/documents/${path}`, old = await getDoc(env, path) || {}; delete old.name;
+  if (old.status === 'paid') return new Response('', { status: 200 });
+  const g = { minor: Math.round(Number(q.get('mc_gross') || 0) * 100), cur: String(q.get('mc_currency') || old.cur || 'USD'), purpose: old.purpose || String(q.get('item_name') || 'Gift').replace(/^.*: /, '').slice(0, 40), giver: old.giver || [q.get('first_name'), q.get('last_name')].filter(Boolean).join(' ').slice(0, 80), channel: 'paypal', status: 'paid', src: 'CW Studios', txn: String(q.get('txn_id') || ''), paidAt: new Date() };
+  if (!old.at) g.at = new Date();
+  await patch(env, name, g); await giftAlert(env, g);
+  return new Response('', { status: 200 });
+}
+// ---------- Rooms: video and voice meetings through Cloudflare Realtime (the church server keeps the key) ----------
+async function rtc(env, method, path, body) {
+  const r = await fetch('https://rtc.live.cloudflare.com/v1/apps/' + env.RTC_APP + path, { method, headers: { authorization: 'Bearer ' + env.RTC_TOKEN, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  return { status: r.status, j: await r.json().catch(() => ({})) };
+}
+const sdpOf = d => d && typeof d.sdp === 'string' && (d.type === 'offer' || d.type === 'answer') ? { sdp: d.sdp, type: d.type } : undefined;
+// a room can open by itself on its days and times (Ghana time = UTC); "End meeting" skips today's time
+function roomAuto(r) { const a = r.auto || {}, ms = Date.now(), day = Math.floor(ms / 864e5), min = Math.floor(ms / 6e4) % 1440, dow = (day + 4) % 7;
+  return a.on === true && r.skip !== day && (!Array.isArray(a.days) || !a.days.length || a.days.includes(dow)) && min >= (a.f || 0) && min < (a.t || 0); }
+// ---------- CW Studios reminders: everyone who turned reminders on is in one FCM topic, so one send reaches them all ----------
+async function cwTopicAdd(env, token) {
+  const tok = await accessToken(env);
+  const r = await fetch('https://iid.googleapis.com/iid/v1:batchAdd', { method: 'POST', headers: { authorization: 'Bearer ' + tok, access_token_auth: 'true', 'content-type': 'application/json' }, body: JSON.stringify({ to: '/topics/cw', registration_tokens: [token] }) });
+  return r.ok;
+}
+async function cwSend(env, n) {
+  const tok = await accessToken(env);
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${project(env)}/messages:send`, { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' },
+    body: JSON.stringify({ message: { topic: 'cw', data: { title: String(n.title || 'CW Studios').slice(0, 80), body: String(n.body || '').slice(0, 240), url: String(n.url || '#home').slice(0, 120), tag: 'cw' + Date.now(), kind: 'cw' }, webpush: { headers: { Urgency: 'high', TTL: '21600' } } } }) });
+  return r.ok;
+}
+// reminders the media team set for later go out on the 5-minute check (a few per run, as the free plan allows)
+async function runCwNotes(env) {
+  const r = await fs(env, ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'tv_notes' }],
+    where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'LESS_THAN_OR_EQUAL', value: { timestampValue: new Date().toISOString() } } }, limit: 3 } }) });
+  const rows = await r.json().catch(() => []);
+  for (const x of (Array.isArray(rows) ? rows : []).filter(x => x.document)) { const n = fields(x.document); await cwSend(env, n).catch(() => {}); await del(env, x.document.name); }
+}
+async function rtcRoute(req, env) {
+  const b = await req.json().catch(() => ({})), t = await readTok(env, b.tok);
+  if (!t || t.t !== 'rtc') return json({ ok: false, error: 'expired' }, 401);
+  const body = b.body || {}, P = '/sessions/' + t.s, list = a => (Array.isArray(a) ? a : []).slice(0, 60);
+  let r;
+  if (b.op === 'tracks') r = await rtc(env, 'POST', P + '/tracks/new', { sessionDescription: sdpOf(body.sessionDescription), tracks: list(body.tracks).map(x => x.location === 'remote'
+    ? { location: 'remote', sessionId: String(x.sessionId || '').slice(0, 100), trackName: String(x.trackName || '').slice(0, 80) }
+    : { location: 'local', mid: String(x.mid || ''), trackName: String(x.trackName || '').slice(0, 80) }) });
+  else if (b.op === 'reneg') r = await rtc(env, 'PUT', P + '/renegotiate', { sessionDescription: sdpOf(body.sessionDescription) });
+  else if (b.op === 'close') r = await rtc(env, 'PUT', P + '/tracks/close', { sessionDescription: sdpOf(body.sessionDescription), tracks: list(body.tracks).map(x => ({ mid: String(x.mid || '') })), force: !!body.force });
+  else return json({ ok: false }, 400);
+  return json(r.j, r.status < 500 ? 200 : 502);
+}
 async function tvRoute(req, env, path) {
   try {
     const b = await req.json(), who = await tvWho(env, String(b.idToken || ''));
     if (!who) return json({ ok: false, error: 'not signed in' }, 401);
     if (path === '/tv/play') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); const r = await tvPlay(env, who, id, new URL(req.url).origin); return json(r, r.ok ? 200 : (r.error === 'locked' ? 403 : 404)); }
+    if (path === '/tv/view') { const id = String(b.id || ''); const r = /^[A-Za-z0-9_-]{1,80}$/.test(id) ? await tvView(env, who, id) : null; return r ? json(r) : json({ ok: false }, 400); }
     if (path === '/tv/live') { const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter(x => /^[A-Za-z0-9_-]{1,80}$/.test(x)); return json({ ok: true, states: await tvLive(env, ids) }); }
     if (path === '/tv/give/ok') { // a gift made in the app: checked with Paystack, then kept for the treasury
       const ref = String(b.ref || ''); if (!/^cw[a-z0-9]{6,30}$/.test(ref) || !env.PAYSTACK_SECRET) return json({ ok: false });
@@ -464,7 +766,48 @@ async function tvRoute(req, env, path) {
       await patch(env, name, { pesewas: Math.round(Number(d.amount || 0)), cur: String(d.currency || 'GHS'), purpose: String(md.purpose || ''), uid: who.uid, giver: String(md.name || ''), email: String((d.customer || {}).email || ''), channel: String(d.channel || ''), at: new Date(d.paid_at || Date.now()) });
       return json({ ok: true });
     }
+    if (path === '/tv/give/sent') { // "I've sent it": the money went to the church number; the treasury checks it arrived
+      const ch = ['telecel', 'mtn'].includes(b.channel) ? b.channel : 'telecel', g = await giftFrom(env, who, { ...b, cur: 'GHS' }, ch, 'sent'); if (!g) return json({ ok: false, error: 'amount' }, 400);
+      const id = 'cw' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      await patch(env, `projects/${project(env)}/databases/(default)/documents/tv_gifts/${id}`, g); await giftAlert(env, g);
+      return json({ ok: true, id });
+    }
+    if (path === '/tv/give/start') { // PayPal: kept now, confirmed when PayPal tells the server
+      const id = String(b.id || ''); if (!/^pp[a-z0-9]{6,30}$/.test(id)) return json({ ok: false }, 400);
+      const g = await giftFrom(env, who, b, 'paypal', 'started'); if (!g) return json({ ok: false, error: 'amount' }, 400);
+      const old = await getDoc(env, 'tv_gifts/' + id); if (old && old.status === 'paid') return json({ ok: true });
+      await patch(env, `projects/${project(env)}/databases/(default)/documents/tv_gifts/${id}`, g); return json({ ok: true });
+    }
+    if (path === '/tv/up/mine') { // a member's photo or short video for a testimony
+      if (!(await exists(env, 'tv_users/' + who.uid))) return json({ ok: false, error: 'not allowed' }, 403);
+      if (!(Number(b.size) > 0 && Number(b.size) <= 200 * 1024 * 1024)) return json({ ok: false, error: 'too big' }, 400);
+      return json(await upStart(env, b));
+    }
+    if (path === '/tv/up/done') return json(await upDone(env, b));
+    if (path === '/tv/tlink') { // a testimony video link for whoever may see it
+      const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400);
+      const t = await getDoc(env, 'tv_testimonies/' + id); if (!t || !t.vkey) return json({ ok: false }, 404);
+      if (!(t.status === 'approved' || t.uid === who.uid || await tvStaff(env, who))) return json({ ok: false }, 403);
+      return json({ ok: true, url: await fileUrl(env, new URL(req.url).origin, t.vstore, t.vkey) });
+    }
+    if (path === '/tv/push/reg') { // a viewer turned reminders on
+      const t = String(b.token || ''); if (t.length < 20 || t.length > 400) return json({ ok: false }, 400);
+      return json({ ok: await cwTopicAdd(env, t) });
+    }
+    if (path === '/tv/room/join') { // may this person come into the room? then a meeting line is opened for them
+      const id = String(b.room || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400);
+      if (!env.RTC_APP || !env.RTC_TOKEN) return json({ ok: false, error: 'off' }, 503);
+      const room = await getDocDeep(env, 'tv_rooms/' + id); if (!room || room.on === false) return json({ ok: false, error: 'gone' }, 404);
+      if (room.live !== true && !roomAuto(room)) return json({ ok: false, error: 'notlive' }, 409);
+      const staff = await tvStaff(env, who);
+      if (!(await tvMay(env, who, { lvl: room.lvl || 'member', id: room.cat || '' }, staff))) return json({ ok: false, error: 'locked' }, 403);
+      const s = await rtc(env, 'POST', '/sessions/new'); if (!s.j.sessionId) return json({ ok: false, error: 'busy' }, 502);
+      return json({ ok: true, sid: s.j.sessionId, staff, tok: await signTok(env, { t: 'rtc', s: s.j.sessionId, r: id, u: who.uid, exp: Math.floor(Date.now() / 1000) + 10 * 3600 }) });
+    }
     if (!(await tvStaff(env, who))) return json({ ok: false, error: 'not allowed' }, 403);
+    if (path === '/tv/notify') { if (!String(b.title || '').trim()) return json({ ok: false }, 400); return json({ ok: await cwSend(env, b) }); }
+    if (path === '/tv/ai') return json(await aiChat(env, b));
+    if (path === '/tv/ai/status') return json(await aiStatus(env));
     if (path === '/tv/pt') return json({ ok: true, ...(await tvList(env, b.start)) });
     if (path === '/tv/up/start') return json(await upStart(env, b));
     if (path === '/tv/up/done') return json(await upDone(env, b));
@@ -495,6 +838,8 @@ export default {
     if (url.pathname.startsWith('/cw/') && req.method === 'POST') return cwRoute(req, env, url.pathname);
     if (url.pathname === '/tv/up/part' && req.method === 'POST') { try { return await upPart(req, env, url); } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); } }
     if ((url.pathname.startsWith('/tv/f/') || url.pathname.startsWith('/tv/t/')) && (req.method === 'GET' || req.method === 'HEAD')) return serveFile(req, env, url);
+    if (url.pathname === '/pp/ipn' && req.method === 'POST') { try { return await paypalIpn(req, env); } catch (e) { return new Response('', { status: 500 }); } }
+    if (url.pathname === '/rtc' && req.method === 'POST') { try { return await rtcRoute(req, env); } catch (e) { return json({ ok: false }, 500); } }
     if (url.pathname.startsWith('/tv/') && req.method === 'POST') return tvRoute(req, env, url.pathname);
     if (url.pathname === '/ice' && req.method === 'POST') {
       try {
@@ -542,6 +887,13 @@ export default {
         return json({ ok: true });
       } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
     }
+    if (url.pathname === '/scan' && req.method === 'POST') { // read a photographed paper form with Cloudflare's AI (the photo is not kept)
+      try {
+        const b = await req.json(), email = await whoIs(env, String(b.idToken || ''));
+        if (!email || !(await member(env, 'admin', email) || await member(env, 'treasury', email))) return json({ ok: false, error: 'not allowed' }, 403);
+        return json(await scanForm(env, b));
+      } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
+    }
     if (url.pathname !== '/push' || req.method !== 'POST') return json({ ok: false }, 404);
     try {
       const b = await req.json(), app = b.app === 'treasury' ? 'treasury' : 'admin', kind = KINDS[b.kind] ? b.kind : 'test';
@@ -557,5 +909,5 @@ export default {
       return json({ ok: true, sent });
     } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(runOutbox(env)); },
+  async scheduled(event, env, ctx) { ctx.waitUntil((async () => { await runCwNotes(env).catch(() => {}); await runOutbox(env); })()); },
 };
