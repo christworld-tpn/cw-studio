@@ -108,11 +108,11 @@ async function keepRinging(env, toks, name, skip, callId) {
 // If the key is not set, Resend's free daily limit is used up, or Resend is not ready, the church Gmail sends it instead.
 const MAIL_FROM = 'The PriestNation <info@thepriestnation.org>';
 let resendOffUntil = 0;
-async function mail(env, to, subject, body, id) {
+async function mail(env, to, subject, body, id, html) {
   if (env.RESEND_KEY && Date.now() >= resendOffUntil) {
     const headers = { authorization: 'Bearer ' + env.RESEND_KEY.trim(), 'content-type': 'application/json', 'user-agent': 'tpn-reminders/1.0' };
     if (id) headers['idempotency-key'] = id; // the same job is never sent twice
-    const send = () => fetch('https://api.resend.com/emails', { method: 'POST', headers, body: JSON.stringify({ from: MAIL_FROM, to: [to], reply_to: 'info@thepriestnation.org', subject, text: body }) });
+    const send = () => fetch('https://api.resend.com/emails', { method: 'POST', headers, body: JSON.stringify({ from: MAIL_FROM, to: [to], reply_to: 'info@thepriestnation.org', subject, text: body, ...(html ? { html } : {}) }) });
     let r = await send(), t = await r.text();
     if (r.status === 429 && !/quota/i.test(t)) { await sleep(1200); r = await send(); t = await r.text(); }
     if (r.ok) return true;
@@ -751,6 +751,122 @@ async function rtcRoute(req, env) {
   else return json({ ok: false }, 400);
   return json(r.j, r.status < 500 ? 200 : 502);
 }
+// ---------- Guest links: outsiders register with an email and watch the live service from their own private link ----------
+// Nobody joins or downloads anything. The link is sent to the email only, works on one phone or computer at a time,
+// and a new device must type a 6-digit code sent to the same email. Media team: /tv/ev/list, save, guests, invite, remove.
+const EV_SITE = 'https://tv.thepriestnation.org';
+const EV0 = { doors2027: { title: 'DOORS OF 2027', sub: 'The Breakthrough Service', at: '2026-12-29T21:00:00Z', by: 'Sir Theophilus Newman', path: '/doors', img: '/doors/flyer.jpg', on: 1 } };
+const evId = s => { s = String(s || ''); return /^[a-z0-9-]{3,40}$/.test(s) ? s : ''; };
+const evMail = s => { s = String(s || '').trim().toLowerCase(); return s.length <= 120 && /^[^\s@<>"',;:()\\]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(s) ? s : ''; };
+const evName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/https?:\S*|www\.\S*/gi, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+const evEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const evDoc = (env, p) => `projects/${project(env)}/databases/(default)/documents/${p}`;
+const evCache = new Map();
+async function evGet(env, id) {
+  const c = evCache.get(id); if (c && c.t > Date.now() - 20000) return c.v;
+  const d = await getDoc(env, 'tv_events/' + id); let v = d || EV0[id] ? { ...(EV0[id] || {}), ...(d || {}), id } : null; if (v) { delete v.name; if (!Date.parse(v.at)) v = null; }
+  evCache.set(id, { t: Date.now(), v }); return v;
+}
+const evPath = e => e.path || '/e/' + e.id;
+const evWhen = at => { const D = new Date(at), H = D.getUTCHours(), m = D.getUTCMinutes(); return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][D.getUTCDay()] + ' ' + D.getUTCDate() + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][D.getUTCMonth()] + ', ' + (H % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (H < 12 ? 'am' : 'pm') + ' GMT'; };
+const EV_EARLY = 45 * 60e3, EV_LATE = 8 * 3600e3; // the stream opens 45 minutes before and closes 8 hours after the start
+const evOver = e => Number(e.on) === 0 || Date.now() > Date.parse(e.at) + EV_LATE;
+const evPub = e => ({ id: e.id, title: e.title || '', sub: e.sub || '', by: e.by || '', at: Date.parse(e.at), when: evWhen(e.at), img: e.img || '', over: evOver(e) });
+const evGid = async (id, email) => id + '_' + (await hex(email)).slice(0, 24).toLowerCase();
+const evKey = async (env, gid) => gid.split('_')[1] + '.' + await hmacHex(env, 'guest:' + gid);
+const evLink = async (env, e, gid) => EV_SITE + evPath(e) + '#k=' + await evKey(env, gid);
+async function evFromKey(env, id, k) { const [h, sig] = String(k || '').split('.'); if (!/^[0-9a-f]{24}$/.test(h || '')) return ''; const gid = id + '_' + h; return sameKey(sig, await hmacHex(env, 'guest:' + gid)) ? gid : ''; }
+const evHits = new Map(); // slows down anyone sending the form again and again from one connection
+function evBusy(req, max) { const ip = (req.headers.get('cf-connecting-ip') || '?') + max, now = Date.now(), a = (evHits.get(ip) || []).filter(t => t > now - 600e3); a.push(now); evHits.set(ip, a); if (evHits.size > 5000) evHits.clear(); return a.length > max; }
+async function evAdd(env, path, field) { await fs(env, ':commit', { method: 'POST', body: JSON.stringify({ writes: [{ transform: { document: evDoc(env, path), fieldTransforms: [{ fieldPath: field, increment: { integerValue: '1' } }] } }] }) }); }
+async function evSendLink(env, e, gid, name, email) {
+  const link = await evLink(env, e, gid), first = name.split(' ')[0] || 'Friend', img = /^https:/.test(e.img || '') ? e.img : e.img ? EV_SITE + e.img : '';
+  const text = `Hello ${first},\n\nYou are registered for ${e.title}${e.sub ? ' (' + e.sub + ')' : ''}.\n\nWhen: ${evWhen(e.at)}\nWhere: live on CCW Studios\n\nThis is your private link to watch:\n${link}\n\nOpen it at the time of the service. There is nothing to download and no account to make.\nThe link is only for you and works on one phone or computer at a time, so please don't share it. A friend can register here: ${EV_SITE + evPath(e)}\n\nWe look forward to being with you.\n\nThe PriestNation`;
+  const html = `<div style="background:#f3f4f6;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#1b2430"><div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden">${img ? `<img src="${evEsc(img)}" alt="${evEsc(e.title)}" width="520" style="display:block;width:100%;height:auto">` : ''}<div style="padding:26px 26px 30px;font-size:16px;line-height:1.55"><p style="margin:0 0 14px">Hello ${evEsc(first)},</p><p style="margin:0 0 14px">You are registered for <b>${evEsc(e.title)}</b>${e.sub ? ', ' + evEsc(e.sub) : ''}.</p><p style="margin:0 0 20px"><b>${evEsc(evWhen(e.at))}</b><br>Live on CCW Studios</p><p style="margin:0 0 22px"><a href="${evEsc(link)}" style="display:inline-block;background:#f9a55a;color:#1b2430;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:10px">Watch the service</a></p><p style="margin:0 0 14px">Open it at the time of the service. There is nothing to download and no account to make.</p><p style="margin:0 0 20px;color:#5a6472;font-size:14px">This link is only for you and works on one phone or computer at a time, so please don't share it. A friend can <a href="${EV_SITE + evPath(e)}" style="color:#1b2430">register here</a>.</p><p style="margin:0">The PriestNation</p></div></div></div>`;
+  const subject = 'Your link: ' + e.title + ', ' + evWhen(e.at);
+  try { await mail(env, email, subject, text, '', html); return true; }
+  catch (err) { // could not go now: the 5-minute check tries again
+    console.log('guest mail', String(err.message || err).slice(0, 200)); if (/resend: /.test(String(err.message))) return false;
+    await patch(env, evDoc(env, 'outbox/ev_' + gid), { channel: 'email', to: email, subject, body: text, status: 'pending', sendAt: new Date(Date.now() + 60e3) }); return true;
+  }
+}
+async function evPut(env, e, name, email, extra) { // adds a guest (or finds them) and sends their link, at most 4 times
+  const gid = await evGid(e.id, email), old = await getDoc(env, 'tv_guests/' + gid), now = Date.now();
+  if (old && Number(old.off) === 1 && !extra) return { ok: true }; // removed by the media team: nothing is sent, nothing is said
+  if (old && !extra && (Number(old.sent) >= 4 || Date.parse(old.sentAt) > now - 90e3)) return { ok: true };
+  const g = { ev: e.id, name, email, sentAt: new Date(), sent: (old ? Number(old.sent) || 0 : 0) + 1, ...(old ? {} : { at: new Date() }), ...(extra || {}) };
+  await patch(env, evDoc(env, 'tv_guests/' + gid), g); if (!old) await evAdd(env, 'tv_events/' + e.id + '_n', 'n').catch(() => {});
+  if (!(await evSendLink(env, e, gid, name, email))) return { ok: false, error: 'mail' };
+  return { ok: true };
+}
+async function evRoute(req, env, path) {
+  try {
+    const raw = await req.text(); if (raw.length > 4000) return json({ ok: false }, 413);
+    const b = JSON.parse(raw), id = evId(b.id), e = id && await evGet(env, id); if (!e) return json({ ok: false, error: 'none' }, 404);
+    if (path === '/tv/ev/info') return json({ ok: true, ev: evPub(e) });
+    if (path === '/tv/ev/join') {
+      if (evOver(e)) return json({ ok: false, error: 'over' }); if (b.web) return json({ ok: true }); // the hidden box only robots fill
+      const name = evName(b.name), email = evMail(b.email); if (name.length < 2) return json({ ok: false, error: 'name' }, 400); if (!email) return json({ ok: false, error: 'email' }, 400);
+      if (evBusy(req, 25)) return json({ ok: false, error: 'slow' }, 429);
+      const c = await getDoc(env, 'tv_events/' + id + '_n'); if (c && Number(c.n) >= (Number(e.max) || 500)) return json({ ok: false, error: 'full' });
+      return json(await evPut(env, e, name, email));
+    }
+    // everything below needs the private link
+    const dev = String(b.dev || ''); if (!/^[a-z0-9]{16,40}$/.test(dev)) return json({ ok: false }, 400);
+    const live = async () => { // is it on, and where
+      const t = Date.parse(e.at), now = Date.now(); if (evOver(e)) return { state: 'over' }; if (now < t - EV_EARLY) return { state: 'wait' };
+      const st = await cwLive(env); return st.on ? { state: 'live', hls: new URL(req.url).origin + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' } : { state: 'wait', soon: true };
+    };
+    const pass = b.pass ? await readTok(env, b.pass).catch(() => null) : null;
+    if (path === '/tv/ev/in' && pass && pass.t === 'ev' && pass.e === id && pass.d === dev) return json({ ok: true, ...(await live()) }); // checked in the last 10 minutes
+    const gid = await evFromKey(env, id, b.k); if (!gid) return json({ ok: false, error: 'link' }, 403);
+    const g = await getDoc(env, 'tv_guests/' + gid); if (!g || Number(g.off) === 1) return json({ ok: false, error: 'link' }, 403);
+    const doc = evDoc(env, 'tv_guests/' + gid), hide = String(g.email).replace(/^(.{1,2})[^@]*/, '$1***');
+    const enter = async () => json({ ok: true, name: String(g.name || '').split(' ')[0], ev: evPub(e), pass: await signTok(env, { t: 'ev', e: id, d: dev, exp: Math.floor(Date.now() / 1000) + 600 }), ...(await live()) });
+    if (path === '/tv/ev/in') {
+      if (g.dev && g.dev !== dev) return json({ ok: false, error: 'device', mail: hide, moved: !!b.pass });
+      if (!g.dev) await patch(env, doc, { dev, seen: new Date() }); else if (!(Date.parse(g.seen) > Date.now() - 1800e3)) await patch(env, doc, { seen: new Date() });
+      return enter();
+    }
+    if (path === '/tv/ev/code') { // a new phone or computer: a code goes to the same email
+      if (Number(g.codes) >= 6) return json({ ok: false, error: 'many' }); if (Date.parse(g.codeAt) > Date.now() - 60e3) return json({ ok: true, mail: hide });
+      const n = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+      await patch(env, doc, { code: await hex(gid + ':' + n), codeAt: new Date(), codes: (Number(g.codes) || 0) + 1, tries: 0 });
+      await mail(env, g.email, n + ' is your code for ' + e.title, `Your code is ${n}\n\nType it on the page to watch ${e.title} on this device. It works for 15 minutes. The other device will stop.\n\nIf you did not ask for this, you can ignore this email.\n\nThe PriestNation`);
+      return json({ ok: true, mail: hide });
+    }
+    if (path === '/tv/ev/move') {
+      if (!g.code || Number(g.tries) >= 6 || !(Date.parse(g.codeAt) > Date.now() - 15 * 60e3)) return json({ ok: false, error: 'old' });
+      if (!sameKey(await hex(gid + ':' + String(b.code || '').replace(/\D/g, '')), g.code)) { await patch(env, doc, { tries: (Number(g.tries) || 0) + 1 }); return json({ ok: false, error: 'code' }); }
+      await patch(env, doc, { dev, code: '', tries: 0, seen: new Date() }); return enter();
+    }
+    return json({ ok: false }, 404);
+  } catch (err) { console.log('ev', String(err.message || err)); return json({ ok: false, error: 'server' }, 500); }
+}
+async function evStaff(env, b, path) { // the media team, from CCW Host
+  if (path === '/tv/ev/list') {
+    const rows = await query(env, 'tv_events', [], 100), n = {}, all = { ...EV0 }; rows.forEach(r => { if (/_n$/.test(r.id)) n[r.id.slice(0, -2)] = Number(r.n) || 0; else all[r.id] = { ...(all[r.id] || {}), ...r }; });
+    return json({ ok: true, evs: Object.keys(all).map(id => ({ ...evPub({ ...all[id], id }), on: Number(all[id].on) !== 0, n: n[id] || 0, link: EV_SITE + evPath({ ...all[id], id }) })).sort((a, z) => z.at - a.at) });
+  }
+  if (path === '/tv/ev/save') {
+    const title = evName(b.title), at = Date.parse(b.at); if (!title || !at) return json({ ok: false, error: 'input' }, 400);
+    const id = evId(b.id) || (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) || 'service') + '-' + Math.random().toString(36).slice(2, 6);
+    await patch(env, evDoc(env, 'tv_events/' + id), { title, sub: evName(b.sub), by: evName(b.by), at: new Date(at), on: b.on === false ? 0 : 1, ...(b.img === undefined ? {} : { img: /^(https:\/\/|\/)[^\s"'<>]+$/.test(b.img || '') ? b.img : '' }) }); evCache.delete(id);
+    const e = await evGet(env, id); return json({ ok: true, id, link: EV_SITE + evPath(e) });
+  }
+  const id = evId(b.id), e = id && await evGet(env, id); if (!e) return json({ ok: false, error: 'none' }, 404);
+  if (path === '/tv/ev/guests') {
+    const L = (await query(env, 'tv_guests', [eq('ev', id)], 1000)).sort((a, z) => String(z.at).localeCompare(String(a.at)));
+    return json({ ok: true, guests: await Promise.all(L.map(async g => ({ g: g.id, name: String(g.name || ''), email: g.email, at: g.at, seen: g.seen || '', off: Number(g.off) === 1, link: await evLink(env, e, g.id) }))) });
+  }
+  if (path === '/tv/ev/invite') { // the media team types the emails; each person gets their own link
+    const P = (Array.isArray(b.people) ? b.people : []).slice(0, 10), out = []; // the free plan allows few outside calls per request, so the app sends them ten at a time
+    for (const p of P) { const email = evMail(p && p.email); out.push({ email: String(p && p.email || ''), ok: email ? (await evPut(env, e, evName(p.name) || 'Friend', email, { off: 0 }).catch(() => ({ ok: false }))).ok : false }); }
+    return json({ ok: true, out });
+  }
+  if (path === '/tv/ev/remove') { const g = String(b.g || ''); if (!g.startsWith(id + '_') || !/^[a-z0-9-]+_[0-9a-f]{24}$/.test(g)) return json({ ok: false }, 400); await patch(env, evDoc(env, 'tv_guests/' + g), { off: b.back ? 0 : 1 }); return json({ ok: true }); }
+  return json({ ok: false }, 404);
+}
 async function tvRoute(req, env, path) {
   try {
     const b = await req.json(), who = await tvWho(env, String(b.idToken || ''));
@@ -819,6 +935,7 @@ async function tvRoute(req, env, path) {
       const v = await getDocDeep(env, 'tv_videos/' + id), a = v && Array.isArray(v.alt) ? v.alt.find(x => x && x.key === key) : null;
       if (a) await storeDel(env, a.store, a.key, Number(a.size) || 0); return json({ ok: true, found: !!a });
     }
+    if (path.startsWith('/tv/ev/')) return evStaff(env, b, path);
     if (path === '/tv/pin') {
       const uid = String(b.uid || ''), pin = String(b.pin || '');
       if (!/^[A-Za-z0-9]{10,40}$/.test(uid) || !/^[0-9]{6,12}$/.test(pin)) return json({ ok: false, error: 'bad input' }, 400);
@@ -840,6 +957,7 @@ export default {
     if ((url.pathname.startsWith('/tv/f/') || url.pathname.startsWith('/tv/t/')) && (req.method === 'GET' || req.method === 'HEAD')) return serveFile(req, env, url);
     if (url.pathname === '/pp/ipn' && req.method === 'POST') { try { return await paypalIpn(req, env); } catch (e) { return new Response('', { status: 500 }); } }
     if (url.pathname === '/rtc' && req.method === 'POST') { try { return await rtcRoute(req, env); } catch (e) { return json({ ok: false }, 500); } }
+    if (/^\/tv\/ev\/(info|join|in|code|move)$/.test(url.pathname) && req.method === 'POST') return evRoute(req, env, url.pathname);
     if (url.pathname.startsWith('/tv/') && req.method === 'POST') return tvRoute(req, env, url.pathname);
     if (url.pathname === '/ice' && req.method === 'POST') {
       try {
