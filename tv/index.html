@@ -1174,7 +1174,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v49';
+  const APPV = 'v50';
   // the app looks for a newer version every minute, when it comes back on screen and when the internet returns.
   // It changes over by itself at a quiet moment; it never cuts off a message, a meeting, an upload or something being typed.
   let next = '', lastTouch = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => addEventListener(k, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
@@ -1578,11 +1578,11 @@ function giveSheet(purpose) {
   };
   const payPal = () => {
     const id = 'pp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    const q = new URLSearchParams({ cmd: '_donations', business: C.paypal, item_name: 'The PriestNation: ' + what, amount: cur === 'JPY' ? String(Math.round(amt)) : amt.toFixed(2), currency_code: cur, custom: id, no_shipping: '1', no_note: '1', return: location.origin + location.pathname + '#home', cancel_return: location.origin + location.pathname + '#home' });
+    const q = new URLSearchParams({ cmd: '_xclick', business: C.paypal, item_name: 'The PriestNation: ' + what, amount: cur === 'JPY' ? String(Math.round(amt)) : amt.toFixed(2), currency_code: cur, custom: id, no_shipping: '1', no_note: '1', return: location.origin + location.pathname + '#home', cancel_return: location.origin + location.pathname + '#home' });
     if (S.worker) q.set('notify_url', S.worker + '/pp/ipn');
     api('/tv/give/start', { id, purpose: what, amount: amt, cur }).catch(() => {});
     window.open('https://www.paypal.com/cgi-bin/webscr?' + q.toString(), '_blank');
-    $('#gbody', s).innerHTML = '<div class="gc" style="text-align:center;padding:18px 6px"><div style="font-size:40px;color:var(--ok)">✓</div><b style="font-size:18px">Finish in PayPal</b><p class="muted">PayPal opened in a new window for ' + esc(fmtMoney(amt, cur)) + ' (' + esc(what) + '). Thank you for giving.</p><button class="btn full" id="gdone">Done</button></div>';
+    $('#gbody', s).innerHTML = '<div class="gc" style="text-align:center;padding:18px 6px"><b style="font-size:18px">Finish in PayPal</b><p class="muted">PayPal opened in a new window for ' + esc(fmtMoney(amt, cur)) + ' (' + esc(what) + '). Your gift is complete only when PayPal says the payment went through.</p><button class="btn full" id="gdone">Done</button></div>';
     $('#gdone', s).onclick = closeSheet;
   };
   const sendStep = () => {
