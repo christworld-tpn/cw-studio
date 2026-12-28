@@ -1174,7 +1174,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v50';
+  const APPV = 'v51';
   // the app looks for a newer version every minute, when it comes back on screen and when the internet returns.
   // It changes over by itself at a quiet moment; it never cuts off a message, a meeting, an upload or something being typed.
   let next = '', lastTouch = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => addEventListener(k, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
