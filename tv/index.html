@@ -937,6 +937,25 @@ html.pfon,html.pfon body{overflow:hidden}
 .iga{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;background:#111217;box-shadow:0 0 0 3px #1c1d21,0 0 0 6px #d6ad4a}.iga img{width:82px}
 .igf{margin-top:28px;min-width:260px;padding:15px 22px;font-size:16.5px;border-radius:999px}.igl{margin-top:10px;padding:13px 18px;background:none;border:0;color:#d5d6da;font-size:15px;font-weight:600}
 .igd{display:flex;gap:7px;margin-bottom:30px}.igd i{width:34px;height:5px;border-radius:9px;background:#ffffff2b}.igd i.on{background:#f3d891}.igd i.ok{background:#3ccf8e}.igk{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:#3ccf8e;color:#08160f;font-size:44px;font-weight:800}
+/* service banners: the finished banner picture, then the time and countdown under it */
+.hh{--bh:min(125vw,700px,max(300px,calc(100vh - 350px)))}
+@supports(height:1svh){.hh{--bh:min(125vw,700px,max(300px,calc(100svh - 350px)))}}
+.bnr{position:absolute;left:0;right:0;top:calc(88px + var(--safeT));height:var(--bh);width:calc(var(--bh)*.8);margin:0 auto;background-size:100% 100%;-webkit-mask-image:linear-gradient(#0000,#000 5%,#000 96%,#0000);mask-image:linear-gradient(#0000,#000 5%,#000 96%,#0000)}
+.bnbg{position:absolute;inset:-30px;background-position:50% 0;background-size:100% auto;background-repeat:no-repeat;filter:blur(24px) brightness(.6)}
+.hh .hi.bn{padding-top:calc(88px + var(--safeT) + var(--bh) + 6px)!important}
+.hh .hi.bn .tg,.hh .hi.bn .ht{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.hh.cd:has(.hi.bn):after{background:linear-gradient(180deg,#0000 0,#0000 62%,#1c1d21 82%)}
+.hh.talh>.pv{bottom:auto;height:var(--pvh)}.hh.talh:after{background:linear-gradient(180deg,rgba(20,21,24,.55) 0,rgba(20,21,24,0) calc(var(--pvh)*.26),rgba(20,21,24,0) calc(var(--pvh)*.5),#1c1d21 var(--pvh),#1c1d21 100%)}
+.hsv:has(.hi.bn) .pv:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 0,#0000 62%,#1c1d21 82%)}
+@media(max-height:780px),(min-width:600px){.bnr{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 5%,#000 96%,#0000);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 5%,#000 96%,#0000);mask-composite:intersect}}
+@media(min-width:1000px){
+body.pc .bnr{left:auto;right:4%;top:0;bottom:0;width:auto;aspect-ratio:4/5;height:100%;margin:0;-webkit-mask-image:linear-gradient(90deg,#0000,#000 12%,#000 90%,#0000);mask-image:linear-gradient(90deg,#0000,#000 12%,#000 90%,#0000)}
+body.pc .bnbg{background-size:cover;filter:blur(50px) brightness(.55)}
+body.pc .hh .hi.bn{padding:0 2.6vw 2.4vw!important}
+body.pc .hh .hi.bn .ht{position:static;width:auto;height:auto;clip-path:none;margin:0 0 12px}
+body.pc .hsv:has(.hi.bn) .pv:after{background:linear-gradient(90deg,rgba(8,9,16,.7) 0,rgba(8,9,16,.3) 42%,rgba(8,9,16,0) 60%)}
+body.pc .hh .hi.bn .bdg{display:none}
+}
 </style>
 </head>
 <body>
@@ -1174,7 +1193,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v51';
+  const APPV = 'v52';
   // the app looks for a newer version every minute, when it comes back on screen and when the internet returns.
   // It changes over by itself at a quiet moment; it never cuts off a message, a meeting, an upload or something being typed.
   let next = '', lastTouch = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => addEventListener(k, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
@@ -1445,12 +1464,17 @@ function nextSvc() { return upSvcs()[0] || svcAt(SACRED); }
 // each service can have its own background: a colour, or a picture the media team chose
 const SVBG = { navy: '', wine: 'radial-gradient(90% 70% at 50% 25%,#6e1a2c 0%,#3a0d18 55%,#1a080c 100%)', green: 'radial-gradient(90% 70% at 50% 25%,#14634c 0%,#0b3428 55%,#06150f 100%)', purple: 'radial-gradient(90% 70% at 50% 25%,#4d2a7a 0%,#26143f 55%,#110a1c 100%)', gold: 'radial-gradient(90% 70% at 50% 25%,#7a5c18 0%,#3d2e0c 55%,#181206 100%)' };
 const svcBg = n => n.img ? ' style="background:linear-gradient(0deg,#0b0b0dee 8%,#0b0b0d88 45%,#0b0b0d55),url(&quot;' + esc(n.img) + '&quot;) center/cover"' : SVBG[n.bg] ? ' style="background:' + SVBG[n.bg] + '"' : '';
+// a service banner: the one made in Host (Edit banner), or the church's own for Midweek and Sacred Service until one is made
+const BNS = [[/mid[\s-]*week/i, 'bn/midweek.jpg'], [/sacred\s+service/i, 'bn/sacred.jpg'], [/doors\s+of\s+2027/i, 'bn/doors.jpg']];
+function banImg(n) { if (n.ban) return n.ban.off ? '' : String(n.ban.img || ''); if (n.img) return ''; const b = BNS.find(x => x[0].test(n.name || '')); return b ? b[1] : ''; }
 function svcInner(n, k, all, dot) {
-  const pub = S.vids.some(v => v.st === 'pub');
-  return '<div class="pv"><div class="ph"' + svcBg(n) + '></div>' + (n.img || !isWide() ? '' : '<i class="hrays"></i>') + (n.img || !isWide() ? '' : '<img class="cdart" src="emblem.webp" alt="">') + '</div><div class="hi">' + (n.img ? '' : '<img class="cdl" src="logo.png" alt="">') + '<div class="tg">' + (k ? 'Upcoming service' : 'Next live service') + '</div><div class="ht">' + heroT(n.name) + '</div><div class="hm">' + esc(n.when) + '</div>' + cdnHTML(n) +
+  const pub = S.vids.some(v => v.st === 'pub'), bn = banImg(n), bu = bn ? 'background-image:url(&quot;' + esc(bn) + '&quot;)' : '';
+  return '<div class="pv">' + (bn ? '<div class="bnbg" style="' + bu + '"></div><div class="bnr" style="' + bu + '"></div>' : '<div class="ph"' + svcBg(n) + '></div>') + (bn || n.img || !isWide() ? '' : '<i class="hrays"></i>') + (bn || n.img || !isWide() ? '' : '<img class="cdart" src="emblem.webp" alt="">') + '</div><div class="hi' + (bn ? ' bn' : '') + '">' + (bn || n.img ? '' : '<img class="cdl" src="logo.png" alt="">') + '<div class="tg">' + (k ? 'Upcoming service' : 'Next live service') + '</div><div class="ht">' + heroT(n.name) + '</div><div class="hm">' + esc(n.when) + '</div>' + cdnHTML(n) +
     '<div class="hb"><button class="w" data-rem="' + k + '">' + BELLI + 'Remind me</button>' + (pub ? '<a class="gl" href="#cats">Watch past services</a>' : '') + '</div><div class="bdg htp"><span>' + (k ? 'Upcoming service' : 'Next live service') + '</span></div>' +
     (all > 1 ? '<div class="dts">' + Array.from({ length: all }, (_, x) => '<i class="' + (x === (dot === undefined ? k : dot) ? 'on' : '') + '"></i>').join('') + '</div>' : '') + '</div>';
 }
+// how tall the Home preview is without a banner: 122 + logo + words + countdown + buttons, as before banners came
+function plainH() { const t = document.createElement('div'); t.className = 'hh cd'; t.style.cssText = 'position:absolute;visibility:hidden;left:0;right:0;margin:0'; const sv = upSvcs()[0] || nextSvc(); t.innerHTML = svcInner({ ...sv, ban: { off: true }, img: '' }, 0, 2, 0); document.body.appendChild(t); const h = t.offsetHeight; t.remove(); return h; }
 function leftParts(at) { const s = Math.max(0, at - Date.now()) / 1000; return [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60)]; }
 function shortLeft(at) { if (at <= Date.now()) return 'Starting now'; const [d, h, m] = leftParts(at); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + ' min'; }
 function cdnHTML(nx) { const [d, h, m] = leftParts(nx.at); return '<div class="cdn" data-cdn="' + nx.at + '"><div class="gl"><b>' + d + '</b><span>days</span></div><div class="gl"><b>' + String(h).padStart(2, '0') + '</b><span>hours</span></div><div class="gl"><b>' + String(m).padStart(2, '0') + '</b><span>mins</span></div></div>'; }
@@ -1478,10 +1502,10 @@ function bindHome() {
       shows++; if (k === 0 && shows > 1 && hsv) { showSvc(); return; }
       $('#htt').innerHTML = heroT(v.t); $('#htg').innerHTML = dual(esc(catOf(v.c).name), 'Featured message'); $('#htm').textContent = heroSub(v); $('#hgo').href = '#watch/' + v.id; $('#hds').textContent = heroDesc(v); $('#hbg').innerHTML = heroBdg(v); hh.classList.remove('calm'); hh.classList.toggle('dark', heroLook(v) === 'dark'); dots().forEach((d, n) => d.classList.toggle('on', n === SV.length + k)); } });
     function showSvc() {
-      svcOn = true; c.pause(); hsv.innerHTML = svcInner(SV[j], j, SV.length + list.length, j); hsv.classList.add('on'); bindRem(); clearTimeout(calmT);
+      svcOn = true; c.pause(); hsv.innerHTML = svcInner(SV[j], j, SV.length + list.length, j); hsv.classList.add('on'); if (hsv._fit) hsv._fit(); bindRem(); clearTimeout(calmT);
       homeRot = setTimeout(() => { if (!$('#hsv')) return; hsv.classList.remove('on'); j = (j + 1) % SV.length; shows = 0; svcOn = false; if (seen) c.start(); }, SLIDE);
     }
-    if (hsv) { showSvc(); setTimeout(() => hsv.classList.remove('now0'), 60); if (!isWide()) { const fit = () => { const hi = $('.hi', hsv); if (hi && hi.offsetHeight > hh.offsetHeight) hh.style.height = hi.offsetHeight + 'px'; }; fit(); const lg = $('.cdl', hsv); if (lg && !lg.complete) lg.addEventListener('load', fit, { once: true }); } }
+    if (hsv) { showSvc(); setTimeout(() => hsv.classList.remove('now0'), 60); if (!isWide()) { const fit = () => { const hi = $('.hi', hsv); if (!hi) return; if (hi.classList.contains('bn') && !hh.classList.contains('talh')) { hh.style.setProperty('--pvh', Math.max(hh.offsetHeight, plainH()) + 'px'); hh.classList.add('talh'); } if (hi.offsetHeight > hh.offsetHeight) hh.style.height = hi.offsetHeight + 'px'; }; hsv._fit = fit; fit(); const lg = $('.cdl', hsv); if (lg && !lg.complete) lg.addEventListener('load', fit, { once: true }); } }
     pvStop(); PV.io = new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting && e.intersectionRatio >= 0.4; if (seen && !svcOn) c.start(); else if (!seen) c.pause(); }), { threshold: [0, 0.4, 1] });
     PV.cards.set(hh, c); PV.io.observe(hh);
   }
@@ -3240,7 +3264,7 @@ function bindLook() { $$('[data-look]').forEach(b => b.onclick = () => { $$('[da
 function nextFormHTML() {
   const L = svcList();
   return '<div class="card" style="margin:0 0 12px"><b>⏰ Upcoming services (shown on Home)</b><p class="muted sm" style="margin:6px 0 4px">Each one shows as a big slide on Home with a countdown, between the videos. Ghana time.</p><div id="svl">' +
-    L.map((n, k) => { const a = svcAt(n); return '<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:0"><b style="display:block">' + esc(n.name) + (n.on === false ? ' <span class="tag">Hidden</span>' : '') + '</b><small class="muted">' + esc(svcRule(n)) + '</small>' + (n.place ? '<small class="dim" style="display:block">' + esc(n.place) + '</small>' : '') + (!a && n.on !== false ? '<small class="dim" style="display:block">Already past</small>' : '') + '</div><button class="btn sm" data-svr="' + k + '" aria-label="Remind people">🔔</button><button class="btn sm" data-sve="' + k + '">Edit</button></div>'; }).join('') +
+    L.map((n, k) => { const a = svcAt(n); const bi = HOST ? banImg(n) : ''; return '<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)">' + (HOST ? '<div style="flex:none;width:62px;height:78px;border-radius:10px;background:#2b2d35 ' + (bi ? 'url(&quot;' + esc(bi) + '&quot;) center/cover' : '') + '"></div>' : '') + '<div style="flex:1;min-width:0"><b style="display:block">' + esc(n.name) + (n.on === false ? ' <span class="tag">Hidden</span>' : '') + '</b><small class="muted">' + esc(svcRule(n)) + '</small>' + (n.place ? '<small class="dim" style="display:block">' + esc(n.place) + '</small>' : '') + (!a && n.on !== false ? '<small class="dim" style="display:block">Already past</small>' : '') + (HOST ? '<div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap"><button class="btn sm gold" data-svb="' + k + '">Edit banner</button><button class="btn sm" data-sve="' + k + '">Edit</button><button class="btn sm" data-svr="' + k + '" aria-label="Remind people">🔔</button></div></div>' : '</div><button class="btn sm" data-svr="' + k + '" aria-label="Remind people">🔔</button><button class="btn sm" data-sve="' + k + '">Edit</button>') + '</div>'; }).join('') +
     '</div><button class="btn gold sm" id="svadd" style="margin-top:10px">+ Add a service</button></div>';
 }
 function svcRule(n) {
@@ -3258,7 +3282,7 @@ function editSvc(k) {
     '<div id="svdt"><label class="f">Date</label><input class="in" type="date" id="svdate" value="' + esc(n.date || '') + '"></div>' +
     '<div id="svfr"><label class="f">Starts again on <span class="dim">(optional, after a break)</span></label><input class="in" type="date" id="svfrom" value="' + esc(n.from || '') + '"></div>' +
     '<label class="f">Time <span class="dim">(Ghana time)</span></label><input class="in" type="time" id="svt" value="' + esc(n.time || '09:00') + '">' +
-    '<label class="f">Background</label><div id="svbg" style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;align-items:center">' + Object.keys(SVBG).map(k => '<button type="button" data-bg="' + k + '" aria-label="' + k + '" style="width:44px;height:44px;border-radius:12px;padding:0;cursor:pointer;background:' + (SVBG[k] || 'radial-gradient(90% 70% at 50% 25%,#2c4a8a,#0c1630)') + '"></button>').join('') + '<button type="button" class="btn sm" id="svpic" style="height:44px">🖼 Picture</button></div><div id="svpicw" class="dim sm" style="margin-top:6px"></div>' +
+    '<label class="f">Background <span class="dim">(when there is no banner)</span></label><div id="svbg" style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;align-items:center">' + Object.keys(SVBG).map(k => '<button type="button" data-bg="' + k + '" aria-label="' + k + '" style="width:44px;height:44px;border-radius:12px;padding:0;cursor:pointer;background:' + (SVBG[k] || 'radial-gradient(90% 70% at 50% 25%,#2c4a8a,#0c1630)') + '"></button>').join('') + '<button type="button" class="btn sm" id="svpic" style="height:44px">🖼 Picture</button></div><div id="svpicw" class="dim sm" style="margin-top:6px"></div>' +
     '<label class="f">Place</label><input class="in" id="svp" maxlength="80" value="' + esc(n.place || '') + '">' +
     '<label class="tvtog"><input type="checkbox" id="svo"' + (n.on !== false ? ' checked' : '') + '><span><b>Show on Home</b><small>Turn off to hide it without deleting it.</small></span></label>' +
     '<div class="err" id="sverr"></div><button class="btn gold full" id="svs" style="margin-top:12px">Save</button>' + (isNew ? '' : '<button class="btn full" id="svx" style="margin-top:8px;color:#ffadb6">Delete this service</button>'));
@@ -3271,13 +3295,20 @@ function editSvc(k) {
   $('#svs', s).onclick = async () => {
     const name = $('#svn', s).value.trim(), rep = $('#svr', s).value, date = $('#svdate', s).value;
     if (!name) { $('#sverr', s).textContent = 'Type the service name.'; return; } if (rep === 'date' && !date) { $('#sverr', s).textContent = 'Choose the date.'; return; }
-    const it = { id: n.id || ('s' + Date.now().toString(36)), name: name.slice(0, 60), rep, days: [+$('#svd', s).value], date: rep === 'date' ? date : '', from: rep === 'date' ? '' : $('#svfrom', s).value || '', bg: img ? '' : bg, img, time: $('#svt', s).value || '09:00', place: $('#svp', s).value.trim().slice(0, 80), on: $('#svo', s).checked };
+    const it = { id: n.id || ('s' + Date.now().toString(36)), name: name.slice(0, 60), rep, days: [+$('#svd', s).value], date: rep === 'date' ? date : '', from: rep === 'date' ? '' : $('#svfrom', s).value || '', bg: img ? '' : bg, img, time: $('#svt', s).value || '09:00', place: $('#svp', s).value.trim().slice(0, 80), on: $('#svo', s).checked, ...(n.ban ? { ban: n.ban } : {}) };
     if (isNew) L.push(it); else L[k] = it;
     $('#svs', s).disabled = true; try { await save(L); closeSheet(); toast('Saved ✓'); } catch (e) { $('#svs', s).disabled = false; $('#sverr', s).textContent = 'Could not save. Check your internet.'; }
   };
   const x = $('#svx', s); if (x) x.onclick = async () => { if (!confirm('Delete “' + n.name + '”?')) return; L.splice(k, 1); try { await save(L); closeSheet(); toast('Deleted'); } catch (e) { toast('Could not delete.'); } };
 }
-function bindNextForm() { bindLook(); $$('[data-svr]').forEach(b => b.onclick = () => { const n = svcList()[+b.dataset.svr], a = svcAt(n); remSheet({ title: n.name, body: n.name + (a ? ' · ' + a.when : '') + '. Tap for details.', url: '#home', at: a ? a.at : 0 }); }); const a = $('#svadd'); if (a) a.onclick = () => editSvc(); $$('[data-sve]').forEach(b => b.onclick = () => editSvc(+b.dataset.sve)); }
+// Edit banner (Host): the banner maker is only loaded when it is opened
+async function editBan(k) {
+  if (!window.CWBAN) { toast('Opening…'); try { await new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'bn/banner.js?52'; x.onload = ok; x.onerror = () => { x.remove(); no(); }; document.head.appendChild(x); }); } catch (e) { return toast('Could not open it. Check your internet.'); } }
+  const it = svcList()[k]; if (!it) return;
+  CWBAN.edit(it, { sheet, esc, toast, close: closeSheet, upload: async b => { const t = await upFile(b, 'jpg', 'jpg'); return S.worker + '/tv/t/' + t.store + '/' + t.key; },
+    save: ban => { const L = svcList().map(x => ({ ...x })), i = L.findIndex((x, q) => it.id ? x.id === it.id : q === k); if (i < 0) throw new Error('gone'); L[i].ban = ban; return DB.collection('tv_settings').doc('channel').set({ ups: L }, { merge: true }); } });
+}
+function bindNextForm() { bindLook(); $$('[data-svb]').forEach(b => b.onclick = () => editBan(+b.dataset.svb)); $$('[data-svr]').forEach(b => b.onclick = () => { const n = svcList()[+b.dataset.svr], a = svcAt(n); remSheet({ title: n.name, body: n.name + (a ? ' · ' + a.when : '') + '. Tap for details.', url: '#home', at: a ? a.at : 0 }); }); const a = $('#svadd'); if (a) a.onclick = () => editSvc(); $$('[data-sve]').forEach(b => b.onclick = () => editSvc(+b.dataset.sve)); }
 // the chat room (a free Jitsi video call): the media team opens or closes it; viewers see a Join banner
 const roomOn = () => S.set && S.set.room && S.set.room.on && S.set.room.name;
 const roomUrl = () => 'https://meet.jit.si/' + encodeURIComponent(S.set.room.name);

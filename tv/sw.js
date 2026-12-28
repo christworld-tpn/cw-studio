@@ -1,6 +1,6 @@
 // CCW Studios offline shell. Videos are never stored here (they stream from the studio server).
-const CACHE = 'cw-studios-v51';
-const SHELL = ['./', 'index.html', 'config.js', 'hls.min.js', 'logo.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'emblem.webp', 'logo-t.webp', 'cinzel600.woff2', 'fb/firebase-app-compat.js', 'fb/firebase-auth-compat.js', 'fb/firebase-firestore-compat.js', 'fb/firebase-messaging-compat.js', 'partner/', 'partner/config.js'];
+const CACHE = 'cw-studios-v52';
+const SHELL = ['./', 'index.html', 'config.js', 'hls.min.js', 'logo.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'emblem.webp', 'logo-t.webp', 'cinzel600.woff2', 'fb/firebase-app-compat.js', 'fb/firebase-auth-compat.js', 'fb/firebase-firestore-compat.js', 'fb/firebase-messaging-compat.js', 'partner/', 'partner/config.js', 'bn/midweek.jpg', 'bn/sacred.jpg'];
 // message pictures are kept on the phone too, so Home shows at once and the video server is asked for each picture only once
 const PICS = 'cw-pics';
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
