@@ -36,9 +36,15 @@ input:focus,button:focus-visible,a:focus-visible{outline:3px solid #fbaa5c;outli
 .big svg{width:76px;height:76px;color:#fbaa5c}
 .lv{position:absolute;left:12px;top:12px;background:#c62828;border-radius:6px;padding:2px 10px;font:700 17px BC,sans-serif}
 .fs{position:absolute;right:8px;bottom:8px;width:48px;height:48px;border:0;border-radius:10px;background:#0b1018a0;color:#fff;cursor:pointer;display:grid;place-items:center}.fs svg{width:24px;height:24px}
+.ch{margin:20px 0 0;border:1px solid #3b485a;border-radius:14px;background:#212c39;display:flex;flex-direction:column;overflow:hidden;height:min(56vh,440px)}
+.ch h2{font:700 21px BC,sans-serif;margin:0;padding:10px 16px;border-bottom:1px solid #3b485a}
+.cl{flex:1;overflow-y:auto;padding:12px 16px;overscroll-behavior:contain;display:flex;flex-direction:column;gap:11px}
+.cl div{font-size:16px;line-height:1.4;overflow-wrap:anywhere}.cl b{display:block;font-weight:600;font-size:14px;color:#fbaa5c}.cl .me b{color:#9fd0ff}.cl>p{margin:auto;color:#9aa6b5;text-align:center}
+.cf{display:flex;gap:8px;padding:10px;border-top:1px solid #3b485a}.cf input{flex:1;min-width:0;height:48px;font-size:16px}.cf button{border:0;border-radius:12px;background:#fbaa5c;color:#1b2430;font:700 19px BC,sans-serif;padding:0 18px;min-width:72px;cursor:pointer}.cf button[disabled]{opacity:.55}
+.ce{color:#ffc0b3;font-size:14px;font-weight:600;padding:0 14px 10px;margin:0}.ce:empty{display:none}
 .ft{padding:26px 22px 0;color:#9aa6b5;font-size:15px}
 .code{letter-spacing:10px;font:700 28px BC,sans-serif;text-align:center}
-@media(min-width:900px){main{max-width:1060px;min-height:100vh;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:64px;align-items:center;padding:32px}main .fly{border-radius:14px}.in{padding:0}.ft{padding:26px 0 0}h1{font-size:56px}main.live{display:block;max-width:1120px}main.live .fly{display:none}.pl{border-radius:14px}main.live .in{padding-top:24px}}
+@media(min-width:900px){main{max-width:1060px;min-height:100vh;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:64px;align-items:center;padding:32px}main .fly{border-radius:14px}.in{padding:0}.ft{padding:26px 0 0}h1{font-size:56px}main.live{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start;max-width:1380px;min-height:0}main.live .ch{height:min(calc(100vh - 210px),560px);margin-top:18px}main.live .fly{display:none}.pl{border-radius:14px}main.live .in{padding:0}main.live h1{font-size:38px}}
 </style>
 </head>
 <body>
@@ -83,11 +89,11 @@ function waiting(soon) {
 }
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zm-2.500 6 7 4.500-7 4.500z"/></svg>';
 const FS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-function stop() { on = false; if (hls) { try { hls.destroy(); } catch (e) {} hls = null; } const p = $('#pl'); if (p) p.remove(); $('#fly').hidden = !$('#fly').getAttribute('src'); }
+function stop() { on = false; clearTimeout(ct); if (hls) { try { hls.destroy(); } catch (e) {} hls = null; } const p = $('#pl'); if (p) p.remove(); $('#fly').hidden = !$('#fly').getAttribute('src'); }
 const lib = () => window.Hls ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/hls.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
 async function play(src) {
   if (on) return; on = true; $('#m').classList.add('live'); $('#fly').hidden = true;
-  show('<h1>' + esc(EV.title) + '</h1><p class="q">' + (name ? 'Welcome, ' + esc(name) + '. ' : '') + 'You are watching live on CCW Studios.</p>');
+  show('<h1>' + esc(EV.title) + '</h1><p class="q">' + (name ? 'Welcome, ' + esc(name) + '. ' : '') + 'You are watching live on CCW Studios.</p><section class="ch" id="ch" hidden><h2>Live chat</h2><div class="cl" id="cl" aria-live="polite"></div><form class="cf" id="cg"><input id="ci" maxlength="300" placeholder="Say something…" aria-label="Your message" autocomplete="off" enterkeyhint="send"><button>Send</button></form><p class="ce" id="ce" role="alert"></p></section>'); chat();
   $('#top').insertAdjacentHTML('beforeend', '<div class="pl" id="pl"><video playsinline webkit-playsinline></video><span class="lv">LIVE</span><button class="fs" aria-label="Full screen">' + FS + '</button><button class="big">' + PLAY + 'Tap to watch</button></div>');
   const box = $('#pl'), v = box.querySelector('video'), big = box.querySelector('.big');
   big.onclick = () => { v.muted = false; v.play().catch(() => {}); if (hls && hls.liveSyncPosition) v.currentTime = hls.liveSyncPosition; };
@@ -99,6 +105,22 @@ async function play(src) {
     hls = new Hls({ capLevelToPlayerSize: true, liveSyncDurationCount: 3, manifestLoadingMaxRetry: 6, levelLoadingMaxRetry: 8, fragLoadingMaxRetry: 8 }); hls.loadSource(src); hls.attachMedia(v); let r = 0;
     hls.on(Hls.Events.ERROR, (_, d) => { if (!d.fatal) return; if (d.type === 'mediaError' && r++ < 5) return hls.recoverMediaError(); stop(); waiting(); clearTimeout(timer); timer = setTimeout(check, 6000); });
   } else { v.src = src; v.onerror = () => { if (!on) return; stop(); waiting(); clearTimeout(timer); timer = setTimeout(check, 6000); }; }
+}
+// live chat: the same one the members have. New messages are looked for every 10 seconds while the page is open
+let ct = 0, seen = '';
+function drawChat(L) {
+  const c = $('#ch'), b = $('#cl'); if (!c) return; c.hidden = false; const k = L.map(m => m.i).join(); if (k === seen && b.children.length) return; const first = !b.children.length, near = first || b.scrollHeight - b.scrollTop - b.clientHeight < 90; seen = k;
+  b.innerHTML = L.length ? L.map(m => '<div' + (m.me ? ' class="me"' : '') + '><b>' + esc(m.n) + '</b>' + esc(m.m) + '</div>').join('') : '<p>No messages yet. Say hello.</p>'; if (near) b.scrollTop = b.scrollHeight;
+}
+async function pull(say) { const j = await api('chat', { pass, dev, ...(say === undefined ? {} : { say }) }); if (j.error === 'pass') { pass = ''; check(); return j; } if (j.off) { const c = $('#ch'); if (c) c.hidden = true; } else if (j.list) drawChat(j.list); return j; }
+function chat() {
+  clearTimeout(ct); seen = ''; let busy = false;
+  const loop = async () => { if (!on) return; if (!document.hidden && !busy) { try { await pull(); } catch (e) {} } if (on) ct = setTimeout(loop, 10000 + Math.random() * 1500); }; loop();
+  $('#cg').onsubmit = async ev => {
+    ev.preventDefault(); const i = $('#ci'), t = i.value.trim(), b = $('#cg button'), er = $('#ce'); if (!t || busy) return; busy = true; b.disabled = true; er.textContent = '';
+    try { const j = await pull(t); if (j.ok && !j.off) { i.value = ''; $('#cl').scrollTop = 1e6; } else er.textContent = { links: 'Links can\u2019t be sent here.', slow: 'Wait a few seconds, then send again.' }[j.error] || 'Could not send it. Please try again.'; } catch (e) { er.textContent = OFF; }
+    busy = false; b.disabled = false;
+  };
 }
 function device(j) {
   stop(); $('#m').classList.remove('live');
