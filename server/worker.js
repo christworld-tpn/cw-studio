@@ -965,6 +965,46 @@ async function evHtml(req, env, url) {
   } catch (err) { console.log('evHtml', String(err.message || err)); }
   return new Response(h, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN', 'referrer-policy': 'same-origin' } });
 }
+// ---------- A member forgot their PIN: a link goes to the email they saved, and only there ----------
+// Emails are kept in tv_mail, which only this server can open. Nobody is told whether a number has an account.
+const RS_MAIL = '@members.cwstudios.tv', RS_LIVE = 30 * 60e3;
+const rsHide = m => String(m || '').replace(/^(.{1,2})[^@]*/, '$1***');
+function rsNums(d) { // the same number written with or without its country code
+  d = String(d || '').replace(/\D/g, '').slice(0, 16); const a = [d]; if (/^1[2-9]\d{9}$/.test(d)) a.push(d.slice(1)); else if (/^[2-9]\d{9}$/.test(d)) a.push('1' + d); if (/^\d{9}$/.test(d)) a.push('233' + d); if (/^2330\d{9}$/.test(d)) a.push('233' + d.slice(4)); return a.filter(x => x.length >= 9 && x.length <= 15);
+}
+async function rsUsers(env, body) { const tok = await accessToken(env), r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${project(env)}/accounts:lookup`, { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('lookup ' + r.status); return (await r.json()).users || []; }
+async function rsRoute(req, env, path) {
+  try {
+    const raw = await req.text(); if (raw.length > 6000) return json({ ok: false }, 413); const b = JSON.parse(raw);
+    if (path === '/tv/pin/mail') { // the signed-in member sees or saves their own email
+      const who = await tvWho(env, String(b.idToken || '')); if (!who || !who.email.endsWith(RS_MAIL)) return json({ ok: false, error: 'not signed in' }, 401);
+      if (b.email === undefined) { const d = await getDoc(env, 'tv_mail/' + who.uid); return json({ ok: true, mail: d && d.email ? rsHide(d.email) : '' }); }
+      const email = evMail(b.email); if (!email) return json({ ok: false, error: 'email' }, 400); const r = await patch(env, evDoc(env, 'tv_mail/' + who.uid), { email, at: new Date(), rh: '' }); return json({ ok: r.ok, mail: rsHide(email) });
+    }
+    if (evBusy(req, 20)) return json({ ok: false, error: 'slow' }, 429);
+    if (path === '/tv/pin/ask') {
+      const N = rsNums(b.phone); if (!N.length) return json({ ok: false, error: 'phone' }, 400);
+      for (const u of await rsUsers(env, { email: N.map(x => x + RS_MAIL) })) {
+        const P = 'tv_mail/' + u.localId, d = await getDoc(env, P); if (!d || !d.email) continue; const now = Date.now(), day = Date.parse(d.day) > now - 864e5, n = day ? Number(d.n) || 0 : 0;
+        if (Date.parse(d.askAt) > now - 60e3 || n >= 5) break; // at most one a minute and five a day
+        const k = [...crypto.getRandomValues(new Uint8Array(20))].map(x => x.toString(16).padStart(2, '0')).join(''), me = await getDoc(env, 'tv_users/' + u.localId), first = evName(me && me.name).split(' ')[0] || 'Friend', link = EV_SITE + '/#reset/' + u.localId + '.' + k;
+        await patch(env, evDoc(env, P), { rh: await hex(k), ex: new Date(now + RS_LIVE), askAt: new Date(now), n: n + 1, ...(day ? {} : { day: new Date(now) }) });
+        const text = `Hello ${first},\n\nYou asked to reset your PIN for CCW Studios. Open this link to choose a new one:\n${link}\n\nThe link works once, for 30 minutes.\n\nIf you did not ask for this, you can ignore this email. Your PIN stays the same.\n\nThe PriestNation`;
+        const html = `<div style="background:#f3f4f6;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#17181c"><div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;padding:28px 26px 30px;font-size:16px;line-height:1.55"><p style="margin:0 0 14px">Hello ${evEsc(first)},</p><p style="margin:0 0 22px">You asked to reset your PIN for CCW Studios. Tap the button to choose a new one.</p><p style="margin:0 0 22px"><a href="${evEsc(link)}" style="display:inline-block;background:#d0ae5c;color:#17130a;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:10px">Choose a new PIN</a></p><p style="margin:0 0 14px">The link works once, for 30 minutes.</p><p style="margin:0 0 20px;color:#5a6472;font-size:14px">If you did not ask for this, you can ignore this email. Your PIN stays the same.</p><p style="margin:0">The PriestNation</p></div></div>`;
+        await mail(env, d.email, 'Reset your CCW Studios PIN', text, '', html).catch(e => console.log('reset mail', String(e.message || e).slice(0, 200))); break;
+      }
+      return json({ ok: true }); // the same answer every time
+    }
+    const m = String(b.t || '').match(/^([A-Za-z0-9]{10,40})\.([0-9a-f]{40})$/); if (!m) return json({ ok: false, error: 'link' }, 400);
+    const P = 'tv_mail/' + m[1], d = await getDoc(env, P); if (!d || !d.rh || !(Date.parse(d.ex) > Date.now()) || !sameKey(await hex(m[2]), d.rh)) return json({ ok: false, error: 'link' });
+    if (path === '/tv/pin/look') { const me = await getDoc(env, 'tv_users/' + m[1]); return json({ ok: true, name: evName(me && me.name).split(' ')[0] || '' }); }
+    if (path === '/tv/pin/new') {
+      const pin = String(b.pin || ''); if (!/^[0-9]{6,12}$/.test(pin)) return json({ ok: false, error: 'pin' }, 400); const u = (await rsUsers(env, { localId: [m[1]] }))[0]; if (!u || !String(u.email || '').endsWith(RS_MAIL)) return json({ ok: false, error: 'link' });
+      await tvSetPin(env, m[1], pin); await patch(env, evDoc(env, P), { rh: '' }); return json({ ok: true, login: u.email });
+    }
+    return json({ ok: false }, 404);
+  } catch (e) { console.log('pin', String(e.message || e)); return json({ ok: false, error: 'server' }, 500); }
+}
 async function tvRoute(req, env, path) {
   try {
     const b = await req.json(), who = await tvWho(env, String(b.idToken || ''));
@@ -1057,6 +1097,7 @@ export default {
     if (url.pathname === '/pp/ipn' && req.method === 'POST') { try { return await paypalIpn(req, env); } catch (e) { return new Response('', { status: 500 }); } }
     if (url.pathname === '/rtc' && req.method === 'POST') { try { return await rtcRoute(req, env); } catch (e) { return json({ ok: false }, 500); } }
     if (/^\/tv\/ev\/(info|join|in|code|move|chat|room)$/.test(url.pathname) && req.method === 'POST') return evRoute(req, env, url.pathname);
+    if (/^\/tv\/pin\/(mail|ask|look|new)$/.test(url.pathname) && req.method === 'POST') return rsRoute(req, env, url.pathname);
     if (url.pathname.startsWith('/tv/') && req.method === 'POST') return tvRoute(req, env, url.pathname);
     if (url.pathname === '/ice' && req.method === 'POST') {
       try {
