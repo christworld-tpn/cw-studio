@@ -799,6 +799,33 @@ async function evPut(env, e, name, email, extra) { // adds a guest (or finds the
   if (!(await evSendLink(env, e, gid, name, email))) return { ok: false, error: 'mail' };
   return { ok: true };
 }
+// ---- live chat for guests: the same chat the members have under the live service ----
+// Few reads: this server keeps the last messages for a moment, asks only for newer ones, and reads the whole list again every minute (so deleted messages go away).
+const evChat = { id: '', idAt: 0, list: [], at: 0, full: 0, busy: null };
+async function evChatId(env) {
+  if (evChat.idAt > Date.now() - 60e3) return evChat.id; const L = (await query(env, 'tv_videos', [eq('src', 'cw')], 20)).filter(v => v.st === 'pub' && String(v.live) === 'true' && String(v.chat) === 'true').sort((a, z) => String(z.at || '').localeCompare(String(a.at || '')));
+  const id = L[0] ? L[0].id : ''; if (id !== evChat.id) { evChat.list = []; evChat.full = 0; evChat.at = 0; } evChat.id = id; evChat.idAt = Date.now(); return id;
+}
+const evGuestTag = ' (Guest)';
+async function evChatLoad(env, force) {
+  const id = await evChatId(env); if (!id) return null; if (!force && evChat.at > Date.now() - 6000) return evChat.list; if (evChat.busy) return evChat.busy;
+  evChat.busy = (async () => {
+    const all = evChat.full < Date.now() - 60e3, last = evChat.list.length ? evChat.list[evChat.list.length - 1].ts : '';
+    const r = await fs(env, '/tv_chat/' + id + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'm' }], ...(all || !last ? {} : { where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'GREATER_THAN', value: { timestampValue: last } } } }), orderBy: [{ field: { fieldPath: 'at' }, direction: 'DESCENDING' }], limit: 40 } }) });
+    if (!r.ok) throw new Error('chat ' + r.status); const rows = (await r.json()).filter(x => x.document).map(x => { const f = fields(x.document); return { i: x.document.name.split('/').pop(), n: String(f.n || 'Someone').slice(0, 80), m: String(f.m || '').slice(0, 300), u: String(f.u || ''), ts: String(f.at || '') }; }).reverse();
+    const have = new Set(rows.map(m => m.i)); evChat.list = (all || !last ? rows : evChat.list.filter(m => !have.has(m.i)).concat(rows)).slice(-40); evChat.at = Date.now(); if (all || !last) evChat.full = Date.now(); return evChat.list;
+  })().finally(() => { evChat.busy = null; });
+  return evChat.busy;
+}
+const evSaid = new Map();
+async function evSay(env, gid, name, text) {
+  const m = String(text || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300); if (!m) return 'empty';
+  if (/https?:|www\.|\b[a-z0-9-]+\.(com|org|net|io|me|co|ly|gh|ng|app|info|xyz|link|site|online|shop|tv)\b/i.test(m)) return 'links';
+  if (evSaid.get(gid) > Date.now() - 4000) return 'slow'; evSaid.set(gid, Date.now()); if (evSaid.size > 3000) evSaid.clear();
+  const id = await evChatId(env); if (!id) return 'off';
+  const r = await fs(env, ':commit', { method: 'POST', body: JSON.stringify({ writes: [{ update: { name: evDoc(env, 'tv_chat/' + id + '/m/' + crypto.randomUUID().replace(/-/g, '').slice(0, 20)), fields: { u: { stringValue: 'guest:' + gid.split('_')[1] }, n: { stringValue: (name || 'Friend').slice(0, 60) + evGuestTag }, m: { stringValue: m } } }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) });
+  if (!r.ok) throw new Error('say ' + r.status); return '';
+}
 async function evRoute(req, env, path) {
   try {
     const raw = await req.text(); if (raw.length > 4000) return json({ ok: false }, 413);
@@ -818,11 +845,18 @@ async function evRoute(req, env, path) {
       const st = await cwLive(env); return st.on ? { state: 'live', hls: new URL(req.url).origin + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' } : { state: 'wait', soon: true };
     };
     const pass = b.pass ? await readTok(env, b.pass).catch(() => null) : null;
+    if (path === '/tv/ev/chat') { // only with a pass that was checked in the last 10 minutes, and only while the service is open
+      if (!pass || pass.t !== 'ev' || pass.e !== id || pass.d !== dev || !pass.g) return json({ ok: false, error: 'pass' }, 403);
+      if (evOver(e) || Date.now() < Date.parse(e.at) - EV_EARLY) return json({ ok: true, off: true });
+      let error = ''; if (b.say !== undefined) { const g = await getDoc(env, 'tv_guests/' + pass.g); if (!g || Number(g.off) === 1 || (g.dev && g.dev !== dev)) return json({ ok: false, error: 'pass' }, 403); error = await evSay(env, pass.g, g.name, b.say); }
+      const L = await evChatLoad(env, b.say !== undefined && !error); if (!L) return json({ ok: true, off: true }); const me = 'guest:' + pass.g.split('_')[1];
+      return json({ ok: !error, error, list: L.map(m => ({ i: m.i, n: m.n, m: m.m, me: m.u === me })) });
+    }
     if (path === '/tv/ev/in' && pass && pass.t === 'ev' && pass.e === id && pass.d === dev) return json({ ok: true, ...(await live()) }); // checked in the last 10 minutes
     const gid = await evFromKey(env, id, b.k); if (!gid) return json({ ok: false, error: 'link' }, 403);
     const g = await getDoc(env, 'tv_guests/' + gid); if (!g || Number(g.off) === 1) return json({ ok: false, error: 'link' }, 403);
     const doc = evDoc(env, 'tv_guests/' + gid), hide = String(g.email).replace(/^(.{1,2})[^@]*/, '$1***');
-    const enter = async () => json({ ok: true, name: String(g.name || '').split(' ')[0], ev: evPub(e), pass: await signTok(env, { t: 'ev', e: id, d: dev, exp: Math.floor(Date.now() / 1000) + 600 }), ...(await live()) });
+    const enter = async () => json({ ok: true, name: String(g.name || '').split(' ')[0], ev: evPub(e), pass: await signTok(env, { t: 'ev', e: id, d: dev, g: gid, exp: Math.floor(Date.now() / 1000) + 600 }), ...(await live()) });
     if (path === '/tv/ev/in') {
       if (g.dev && g.dev !== dev) return json({ ok: false, error: 'device', mail: hide, moved: !!b.pass });
       if (!g.dev) await patch(env, doc, { dev, seen: new Date() }); else if (!(Date.parse(g.seen) > Date.now() - 1800e3)) await patch(env, doc, { seen: new Date() });
@@ -957,7 +991,7 @@ export default {
     if ((url.pathname.startsWith('/tv/f/') || url.pathname.startsWith('/tv/t/')) && (req.method === 'GET' || req.method === 'HEAD')) return serveFile(req, env, url);
     if (url.pathname === '/pp/ipn' && req.method === 'POST') { try { return await paypalIpn(req, env); } catch (e) { return new Response('', { status: 500 }); } }
     if (url.pathname === '/rtc' && req.method === 'POST') { try { return await rtcRoute(req, env); } catch (e) { return json({ ok: false }, 500); } }
-    if (/^\/tv\/ev\/(info|join|in|code|move)$/.test(url.pathname) && req.method === 'POST') return evRoute(req, env, url.pathname);
+    if (/^\/tv\/ev\/(info|join|in|code|move|chat)$/.test(url.pathname) && req.method === 'POST') return evRoute(req, env, url.pathname);
     if (url.pathname.startsWith('/tv/') && req.method === 'POST') return tvRoute(req, env, url.pathname);
     if (url.pathname === '/ice' && req.method === 'POST') {
       try {
