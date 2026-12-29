@@ -771,7 +771,8 @@ const evPath = e => e.path || '/e/' + e.id;
 const evWhen = at => { const D = new Date(at), H = D.getUTCHours(), m = D.getUTCMinutes(); return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][D.getUTCDay()] + ' ' + D.getUTCDate() + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][D.getUTCMonth()] + ', ' + (H % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (H < 12 ? 'am' : 'pm') + ' GMT'; };
 const EV_EARLY = 45 * 60e3, EV_LATE = 8 * 3600e3; // the stream opens 45 minutes before and closes 8 hours after the start
 const evOver = e => Number(e.on) === 0 || Date.now() > Date.parse(e.at) + EV_LATE;
-const evPub = e => ({ id: e.id, title: e.title || '', sub: e.sub || '', by: e.by || '', at: Date.parse(e.at), when: evWhen(e.at), img: e.img || '', over: evOver(e) });
+const evShut = e => e.reg !== undefined && Number(e.reg) === 0; // registration closed: links already sent keep working
+const evPub = e => ({ id: e.id, title: e.title || '', sub: e.sub || '', by: e.by || '', at: Date.parse(e.at), when: evWhen(e.at), img: e.img || '', over: evOver(e), closed: evShut(e) });
 const evGid = async (id, email) => id + '_' + (await hex(email)).slice(0, 24).toLowerCase();
 const evKey = async (env, gid) => gid.split('_')[1] + '.' + await hmacHex(env, 'guest:' + gid);
 const evLink = async (env, e, gid) => EV_SITE + evPath(e) + '#k=' + await evKey(env, gid);
@@ -832,7 +833,7 @@ async function evRoute(req, env, path) {
     const b = JSON.parse(raw), id = evId(b.id), e = id && await evGet(env, id); if (!e) return json({ ok: false, error: 'none' }, 404);
     if (path === '/tv/ev/info') return json({ ok: true, ev: evPub(e) });
     if (path === '/tv/ev/join') {
-      if (evOver(e)) return json({ ok: false, error: 'over' }); if (b.web) return json({ ok: true }); // the hidden box only robots fill
+      if (evOver(e)) return json({ ok: false, error: 'over' }); if (evShut(e)) return json({ ok: false, error: 'closed' }); if (b.web) return json({ ok: true }); // the hidden box only robots fill
       const name = evName(b.name), email = evMail(b.email); if (name.length < 2) return json({ ok: false, error: 'name' }, 400); if (!email) return json({ ok: false, error: 'email' }, 400);
       if (evBusy(req, 25)) return json({ ok: false, error: 'slow' }, 429);
       const c = await getDoc(env, 'tv_events/' + id + '_n'); if (c && Number(c.n) >= (Number(e.max) || 500)) return json({ ok: false, error: 'full' });
@@ -880,21 +881,22 @@ async function evRoute(req, env, path) {
 async function evStaff(env, b, path) { // the media team, from CCW Host
   if (path === '/tv/ev/list') {
     const rows = await query(env, 'tv_events', [], 100), n = {}, all = { ...EV0 }; rows.forEach(r => { if (/_n$/.test(r.id)) n[r.id.slice(0, -2)] = Number(r.n) || 0; else all[r.id] = { ...(all[r.id] || {}), ...r }; });
-    return json({ ok: true, evs: Object.keys(all).map(id => ({ ...evPub({ ...all[id], id }), on: Number(all[id].on) !== 0, n: n[id] || 0, link: EV_SITE + evPath({ ...all[id], id }) })).sort((a, z) => z.at - a.at) });
+    return json({ ok: true, evs: Object.keys(all).map(id => ({ ...evPub({ ...all[id], id }), on: Number(all[id].on) !== 0, max: Number(all[id].max) || 500, n: n[id] || 0, link: EV_SITE + evPath({ ...all[id], id }) })).sort((a, z) => z.at - a.at) });
   }
   if (path === '/tv/ev/save') {
     const title = evName(b.title), at = Date.parse(b.at); if (!title || !at) return json({ ok: false, error: 'input' }, 400);
     const id = evId(b.id) || (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) || 'service') + '-' + Math.random().toString(36).slice(2, 6);
-    await patch(env, evDoc(env, 'tv_events/' + id), { title, sub: evName(b.sub), by: evName(b.by), at: new Date(at), on: b.on === false ? 0 : 1, ...(b.img === undefined ? {} : { img: /^(https:\/\/|\/)[^\s"'<>]+$/.test(b.img || '') ? b.img : '' }) }); evCache.delete(id);
+    await patch(env, evDoc(env, 'tv_events/' + id), { title, sub: evName(b.sub), by: evName(b.by), at: new Date(at), on: b.on === false ? 0 : 1, reg: b.closed ? 0 : 1, max: Math.min(2000, Math.max(1, Math.round(Number(b.max)) || 500)), ...(b.img === undefined ? {} : { img: /^(https:\/\/|\/)[^\s"'<>]+$/.test(b.img || '') ? b.img : '' }) }); evCache.delete(id);
     const e = await evGet(env, id); return json({ ok: true, id, link: EV_SITE + evPath(e) });
   }
   const id = evId(b.id), e = id && await evGet(env, id); if (!e) return json({ ok: false, error: 'none' }, 404);
+  if (path === '/tv/ev/reg') { await patch(env, evDoc(env, 'tv_events/' + id), { title: e.title || '', at: new Date(e.at), on: 1, reg: b.closed ? 0 : 1 }); evCache.delete(id); return json({ ok: true }); }
   if (path === '/tv/ev/guests') {
     const L = (await query(env, 'tv_guests', [eq('ev', id)], 1000)).sort((a, z) => String(z.at).localeCompare(String(a.at)));
     return json({ ok: true, guests: await Promise.all(L.map(async g => ({ g: g.id, name: String(g.name || ''), email: g.email, at: g.at, seen: g.seen || '', off: Number(g.off) === 1, link: await evLink(env, e, g.id) }))) });
   }
-  if (path === '/tv/ev/invite') { // the media team types the emails; each person gets their own link
-    const P = (Array.isArray(b.people) ? b.people : []).slice(0, 10), out = []; // the free plan allows few outside calls per request, so the app sends them ten at a time
+  if (path === '/tv/ev/invite') { if (evOver(e)) return json({ ok: false, error: 'over' }); // the media team types the emails; each person gets their own link
+    const P = (Array.isArray(b.people) ? b.people : []).slice(0, 5), out = []; // the free plan allows few outside calls per request, so the app sends them five at a time
     for (const p of P) { const email = evMail(p && p.email); out.push({ email: String(p && p.email || ''), ok: email ? (await evPut(env, e, evName(p.name) || 'Friend', email, { off: 0 }).catch(() => ({ ok: false }))).ok : false }); }
     return json({ ok: true, out });
   }
