@@ -1089,6 +1089,7 @@ export default {
   async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const url = new URL(req.url);
+    if (url.hostname === 'tv.thepriestnation.org' && url.pathname.startsWith('/tv/hls/') && (req.method === 'GET' || req.method === 'HEAD')) return liveHls(req, env, ctx, url);
     if (url.hostname === 'tv.thepriestnation.org') return url.pathname.startsWith('/e/') && (req.method === 'GET' || req.method === 'HEAD') ? evHtml(req, env, url) : fetch(req);
     if (url.pathname === '/' ) return json({ ok: true, service: 'TPN reminders' });
     if (url.pathname === '/tv/live-in' && req.method === 'POST') return liveIn(req, env);
