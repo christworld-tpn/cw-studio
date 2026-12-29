@@ -1,4 +1,5 @@
 #include "CWListen.hpp"
+#include "CWPhone.hpp"
 
 #include <obs.hpp>
 #include <obs-frontend-api.h>
@@ -620,6 +621,7 @@ void CWListenInit()
 	obs_websocket_vendor_register_request(L.vendor, "listen_stop", ReqStop, nullptr);
 	obs_websocket_vendor_register_request(L.vendor, "open_look_editor", ReqOpenLook, nullptr);
 	obs_websocket_vendor_register_request(L.vendor, "close_look_editor", ReqCloseLook, nullptr);
+	CWPhoneInit(L.vendor);
 	obs_frontend_add_event_callback(FrontendEvent, nullptr);
 	L.quit = false;
 	L.worker = std::thread(Work);
@@ -628,6 +630,7 @@ void CWListenInit()
 
 void CWListenShutdown()
 {
+	CWPhoneShutdown();
 	L.quit = true;
 	if (L.worker.joinable())
 		L.worker.join();

@@ -41,6 +41,10 @@ Name: "{group}\Uninstall CW Studio"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\CW Studio"; Filename: "{app}\bin\64bit\obs64.exe"; WorkingDir: "{app}\bin\64bit"; IconFilename: "{app}\cw-studio.ico"; Tasks: desktopicon
 
 [Run]
+; phone control of CW Scripture: let phones on the same Wi-Fi reach CW Studio (this network only)
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""CW Studio phone control"""; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""CW Studio phone control"" dir=in action=allow protocol=TCP localport=4480-4485 remoteip=localsubnet profile=any"; Flags: runhidden
+
 Filename: "{app}\bin\64bit\obs64.exe"; WorkingDir: "{app}\bin\64bit"; Description: "Open CW Studio now"; Flags: nowait postinstall skipifsilent
 ; after an update from inside CW Studio (silent), open it again by itself
 Filename: "{app}\bin\64bit\obs64.exe"; WorkingDir: "{app}\bin\64bit"; Flags: nowait runasoriginaluser; Check: WizardSilent

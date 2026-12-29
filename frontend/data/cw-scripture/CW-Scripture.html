@@ -149,12 +149,21 @@
     <span class="pill"><span class="dot" id="linkDot"></span><span id="linkTxt">Starting…</span></span>
     <span class="grow"></span>
     <button id="lookDone" class="acc" style="display:none;padding:7px 26px">Done</button>
+    <button id="phoneBtn" title="Control CW Scripture from your phone" style="display:none">Phone</button>
     <button id="addOverlay" class="acc" title="Adds the lower-thirds layer to the scene in Preview (ready)" disabled>+ Add to this scene</button>
   </div>
   <div class="tabs" id="tabs">
     <button data-t="scripture" class="on">Scripture</button><button data-t="lyrics">Lyrics</button><button data-t="sermon">Sermon</button><button data-t="names">Names</button><button data-t="social">Social media</button><button data-t="screen">Live screen</button><button data-t="look">Look</button><button data-t="settings">Settings</button>
   </div>
 </header>
+<div id="phoneBox" class="card" style="display:none;margin:12px 12px 0;text-align:center">
+  <div style="font-weight:700;font-size:16px">Control from your phone</div>
+  <div id="phoneQR" style="margin:12px auto;width:220px;height:220px;background:#fff;border-radius:12px;padding:10px"></div>
+  <div class="hint" style="font-size:13.5px">1. Put the phone on the same Wi-Fi as this computer.<br>2. Point the phone's camera at the code and tap the link.</div>
+  <div id="phoneUrl" style="margin-top:8px;font-size:13px;word-break:break-all;user-select:text"></div>
+  <div id="phoneSt" style="margin-top:8px;font-weight:600"></div>
+  <div class="row" style="margin-top:10px"><button id="phoneNew">New code</button><button id="phoneOff" class="red">Turn off</button><button id="phoneClose">Close</button></div>
+</div>
 
 <main>
 <!-- ======================= SCRIPTURE ======================= -->
@@ -1228,6 +1237,7 @@ async function loadMics() {
 link.onObsEvent = (type, d) => {
   if (type !== 'VendorEvent' || !d || d.vendorName !== VENDOR) return;
   const ev = d.eventType, x = d.eventData || {};
+  if (ev === 'phone') { try { phoneDo(JSON.parse(x.json)); } catch (e) {} return; }
   if (ev === 'transcript') { if (x.ref) heardRefWords(x.text, x.final); else if (x.final) heardFinal(x.text); else heardInterim(x.text); }
   else if (ev === 'level') $('#lvlBar').style.width = Math.round((x.level || 0) * 100) + '%';
   else if (ev === 'listen_state') {
@@ -1903,6 +1913,58 @@ getBible(cfg.version).then(async () => { if (cur) return; const r = cfg.lastRef;
     $('#search').value = 'John 3:16'; doSearch(); })
   .catch(e => { $('#searchMsg').className = 'msg show bad'; $('#searchMsg').textContent = e.message; });
 window.addEventListener('resize', drawPreview);
+
+/* ---------------- control from a phone on the same Wi-Fi ---------------- */
+let phoneMsg = '', phoneLast = '', phoneBeat = 0, phoneUrl = '', phoneBusy = false;
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join('');
+async function phoneDo(m) {
+  if (LOOKMODE || !cfg.phone) return; phoneMsg = '';
+  if (m.a === 'find') {
+    const r = CW.parseTyped(String(m.q || '').slice(0, 80));
+    if (!r) phoneMsg = 'Type a book, chapter and verse, for example John 3 16.';
+    else { if (!r.verse) r.verse = 1; const res = await loadRef(r); drawCount(); if (!res.ok) phoneMsg = res.why; }
+  } else if (m.a === 'show') showNow();
+  else if (m.a === 'hide') hideNow();
+  else if (m.a === 'next' || m.a === 'prev') await step(m.a === 'next' ? 1 : -1);
+  else if (m.a === 'saved' && savedRefs[m.i] && savedRefs[m.i].label === m.label) { savedAt = m.i; drawSaved(); await goRef(savedRefs[m.i], true); }
+  else if (m.a === 'recent') await goRef(recent.find(x => x.label === m.label), true);
+  else if (m.a === 'heard') { const f = found.find(x => x.label === m.label); if (f) { await loadRef(f.r, 'show'); drawCount(); } }
+  else if (m.a === 'ver') await useVersion(m.v);
+  else if (m.a === 'count') { const b = document.querySelector('#count button[data-v="' + (+m.n) + '"]'); if (b) b.click(); }
+  else if (m.a === 'mic') $('#mic').click();
+  setTimeout(phonePush, 60);
+}
+async function phonePush() {
+  if (LOOKMODE || !cfg.phone || !link.ok || phoneBusy) return;
+  const d = editorData(), on = !!(onAir.verse && onAir.verse.ref === d.ref && onAir.verse.text === d.text);
+  const o = { ok: true, at: 1, cur: { ref: d.ref, version: d.version, text: d.text }, on, air: onAir.verse ? onAir.verse.ref : '', msg: phoneMsg, ver: cfg.version, vers: Object.keys(VERSIONS), count: cur ? cur.count : cfg.count, mic: !!listening,
+    heard: found.slice(-6).reverse().map(x => x.label).filter((x, i, a) => a.indexOf(x) === i), saved: savedRefs.map(x => x.label), recent: recent.slice(0, 8).map(x => x.label) };
+  const j = JSON.stringify(o); phoneBusy = true;
+  try {
+    let r = await vreq('phone_state', j === phoneLast ? {} : { json: j }); phoneLast = j;
+    if (!r.ok) { await vreq('phone_on', { key: cfg.phoneKey }); phoneLast = ''; }
+    else {
+      const u = 'http://' + r.ip + ':' + r.port + '/#' + cfg.phoneKey;
+      if (u !== phoneUrl) { phoneUrl = u; await drawPhone(); }
+      $('#phoneSt').textContent = r.phone ? 'Phone connected' : 'Waiting for the phone'; $('#phoneSt').style.color = r.phone ? '#7ee787' : 'var(--muted)';
+      $('#phoneBtn').textContent = r.phone ? 'Phone connected' : 'Phone';
+    }
+  } catch (e) { phoneLast = ''; }
+  phoneBusy = false;
+}
+async function drawPhone() {
+  await getScript('qr.js', () => window.qrcode); const q = qrcode(0, 'M'); q.addData(phoneUrl); q.make();
+  $('#phoneQR').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); const v = $('#phoneQR svg'); v.style.width = v.style.height = '100%';
+  $('#phoneUrl').textContent = phoneUrl;
+}
+if (NATIVE && !LOOKMODE) {
+  $('#phoneBtn').style.display = '';
+  $('#phoneBtn').onclick = () => { const b = $('#phoneBox'); if (b.style.display === 'none') { if (!cfg.phoneKey) cfg.phoneKey = newKey(); cfg.phone = true; saveCfg(); b.style.display = ''; phonePush(); setTimeout(phonePush, 400); } else b.style.display = 'none'; };
+  $('#phoneClose').onclick = () => { $('#phoneBox').style.display = 'none'; };
+  $('#phoneOff').onclick = () => { cfg.phone = false; saveCfg(); phoneUrl = ''; phoneLast = ''; vreq('phone_off').catch(() => {}); $('#phoneBox').style.display = 'none'; $('#phoneBtn').textContent = 'Phone'; };
+  $('#phoneNew').onclick = async () => { cfg.phoneKey = newKey(); saveCfg(); phoneUrl = ''; phoneLast = ''; await vreq('phone_on', { key: cfg.phoneKey }).catch(() => {}); phonePush(); };
+  setInterval(phonePush, 500);
+}
 </script>
 </body>
 </html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14151a"><title>CW Scripture</title>
+<style>
+:root{--bg:#14151a;--card:#1f2128;--line:#383b45;--text:#f1f2f5;--muted:#a9adb8;--acc:#c87a4a;--accl:#f0c2a0;--red:#e5484d;--green:#3fb950}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:0 16px calc(190px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 0 12px;font-weight:700;font-size:18px}
+header span{flex:1}#st{flex:none;display:flex;align-items:center;gap:7px;font-weight:500;font-size:14px;color:var(--muted)}#st:before{content:"";width:9px;height:9px;border-radius:50%;background:#d4a72c}#st.ok:before{background:var(--green)}#st.bad:before{background:var(--red)}
+form{display:flex;gap:8px}
+input,select{width:100%;height:52px;border-radius:12px;border:1px solid var(--line);background:#0f1014;color:var(--text);font:inherit;padding:0 14px}
+button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:52px;padding:0 16px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:active{background:#30333d}button:disabled{opacity:.4}
+input:focus,button:focus-visible,select:focus{outline:2px solid var(--accl);outline-offset:1px}
+#msg{color:#ffb3b8;font-size:15px;min-height:0;margin:8px 2px 0}#msg:empty{display:none}
+#cur{margin:14px 0;padding:16px;border-radius:16px;background:var(--card);border:2px solid var(--line)}
+#cur.on{border-color:var(--green)}
+#air{font-size:14px;font-weight:600;color:var(--muted)}#cur.on #air{color:#7ee787}
+#ref{font-size:24px;font-weight:700;line-height:1.2;margin:4px 0 8px}#txt{font-size:18px;max-height:34vh;overflow:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+h2{font-size:16px;margin:22px 0 8px}
+.list{display:grid;gap:8px}.list button{display:flex;justify-content:space-between;align-items:center;text-align:left;font-weight:500}.list button i{font-style:normal;color:var(--accl);font-weight:600;font-size:15px}.none{color:var(--muted);font-size:15px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#0f1014;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#bar button{min-height:64px;font-size:18px}#show{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}#show:active{background:#a9632f}#hide{color:#ffb3b8;border-color:#6e2129;background:#3b1219}
+#lock{padding:18vh 8px;text-align:center}
+@media(min-width:700px){body{max-width:620px;margin:0 auto}#bar{max-width:620px;margin:0 auto}}
+</style></head><body>
+<div id="lock" hidden><h1>Scan the code again</h1><p>Open CW Scripture on the computer, tap Phone, and scan the square code with your phone.</p></div>
+<main id="app">
+<header><span>CW Scripture</span><div id="st">Connecting</div></header>
+<form id="f"><input id="q" placeholder="John 3 16" aria-label="Find a scripture" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="search"><button>Find</button></form>
+<div id="msg" role="status"></div>
+<section id="cur"><div id="air">Not on screen</div><div id="ref">Find a scripture</div><div id="txt"></div></section>
+<div class="two"><select id="ver" aria-label="Bible version"></select><select id="cnt" aria-label="Verses at once"><option value="1">1 verse</option><option value="2">2 verses</option><option value="3">3 verses</option><option value="4">4 verses</option></select></div>
+<button id="mic" style="width:100%">Start listening</button>
+<div id="hw" hidden><h2>Heard by the microphone</h2><div class="list" id="heard"></div></div>
+<h2>Saved for the service</h2><div class="list" id="saved"></div>
+<h2>Shown recently</h2><div class="list" id="recent"></div>
+</main>
+<div id="bar"><button id="prev">◀ Previous</button><button id="next">Next ▶</button><button id="hide">Hide</button><button id="show">Show</button></div>
+<script>
+const $=s=>document.querySelector(s);let key='';
+try{key=location.hash.slice(1)||localStorage.getItem('cwKey')||'';if(key)localStorage.setItem('cwKey',key)}catch(e){key=location.hash.slice(1)}
+const lock=()=>{$('#lock').hidden=false;$('#app').hidden=true;$('#bar').style.display='none'};if(!key)lock();
+let last='',bad=0,S={};
+async function call(path,o){const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);try{return await fetch(path,Object.assign({headers:{'X-CW-Key':key},signal:c.signal,cache:'no-store'},o))}finally{clearTimeout(t)}}
+async function act(a,x){if(navigator.vibrate)navigator.vibrate(12);try{const r=await call('/do',{method:'POST',body:JSON.stringify(Object.assign({a},x))});if(r.status===403)return lock();if(!r.ok)throw 0;setTimeout(poll,120);setTimeout(poll,350)}catch(e){$('#msg').textContent='The computer did not answer. Check that the phone is on the same Wi-Fi.'}}
+async function poll(){if(!key)return;try{const r=await call('/state');if(r.status===403)return lock();const t=await r.text();bad=0;if(t!==last){last=t;S=JSON.parse(t);draw()}const live=S.at&&S.ok;$('#st').className=live?'ok':'';$('#st').textContent=live?'Connected':'Waiting for CW Scripture'}catch(e){if(++bad>2){$('#st').className='bad';$('#st').textContent='Not connected'}}}
+function fill(el,list,what){el.replaceChildren(...list.map((r,i)=>{const b=document.createElement('button'),s=document.createElement('span'),k=document.createElement('i');s.textContent=r;k.textContent='Show';b.append(s,k);b.onclick=()=>act(what,{i,label:r});return b}));if(!list.length){const p=document.createElement('div');p.className='none';p.textContent=what==='saved'?'Save scriptures in the panel on the computer and they appear here.':'Nothing yet.';el.append(p)}}
+function draw(){const c=S.cur||{};$('#ref').textContent=c.ref?c.ref+' ('+c.version+')':'Find a scripture';$('#txt').textContent=c.text||'';
+$('#cur').className=S.on?'on':'';$('#air').textContent=S.on?'On screen now':S.air?'On screen now: '+S.air:'Not on screen';$('#msg').textContent=S.msg||'';
+if(document.activeElement!==$('#ver')){$('#ver').replaceChildren(...(S.vers||[]).map(v=>new Option(v,v,false,v===S.ver)))}
+$('#cnt').value=S.count||1;$('#mic').textContent=S.mic?'Stop listening':'Start listening';$('#hw').hidden=!(S.heard||[]).length;
+fill($('#heard'),S.heard||[],'heard');fill($('#saved'),S.saved||[],'saved');fill($('#recent'),S.recent||[],'recent');for(const b of['#prev','#next','#show'])$(b).disabled=!c.ref;$('#hide').disabled=!S.air}
+$('#f').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;$('#q').blur();act('find',{q});$('#q').value=''};
+$('#show').onclick=()=>act('show');$('#hide').onclick=()=>act('hide');$('#prev').onclick=()=>act('prev');$('#next').onclick=()=>act('next');
+$('#ver').onchange=()=>{act('ver',{v:$('#ver').value});$('#ver').blur()};$('#cnt').onchange=()=>act('count',{n:+$('#cnt').value});$('#mic').onclick=()=>act('mic');
+(async function loop(){if(!document.hidden)await poll();setTimeout(loop,600)})();
+let wl;const wake=async()=>{try{wl=await navigator.wakeLock.request('screen')}catch(e){}};document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();wake()}});
+</script></body></html>
