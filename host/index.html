@@ -939,18 +939,15 @@ html.pfon,html.pfon body{overflow:hidden}
 .igf{margin-top:28px;min-width:260px;padding:15px 22px;font-size:16.5px;border-radius:999px}.igl{margin-top:10px;padding:13px 18px;background:none;border:0;color:#d5d6da;font-size:15px;font-weight:600}
 .igd{display:flex;gap:7px;margin-bottom:30px}.igd i{width:34px;height:5px;border-radius:9px;background:#ffffff2b}.igd i.on{background:#f3d891}.igd i.ok{background:#3ccf8e}.igk{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:#3ccf8e;color:#08160f;font-size:44px;font-weight:800}
 /* service banners: the finished banner picture, then the time and countdown under it */
-.hh{--bh:min(125vw,700px,max(300px,calc(100vh - 350px)))}
-@supports(height:1svh){.hh{--bh:min(125vw,700px,max(300px,calc(100svh - 350px)))}}
-.bnr{position:absolute;left:0;right:0;top:calc(88px + var(--safeT));height:var(--bh);width:calc(var(--bh)*.8);margin:0 auto;background-size:100% 100%;-webkit-mask-image:linear-gradient(#0000,#000 5%,#000 96%,#0000);mask-image:linear-gradient(#0000,#000 5%,#000 96%,#0000)}
+.bnr{position:absolute;left:0;right:0;top:calc(46px + var(--safeT));margin:0 auto;width:100%;max-width:430px;aspect-ratio:4/5;background-size:100% 100%;-webkit-mask-image:linear-gradient(#0000,#000 8%,#000 40%,#0000 54%);mask-image:linear-gradient(#0000,#000 8%,#000 40%,#0000 54%)}
+@media(max-width:999px){.bnr.fly{width:86%;-webkit-mask-image:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000),linear-gradient(#0000,#000 8%,#000 51%,#0000 62%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000),linear-gradient(#0000,#000 8%,#000 51%,#0000 62%);mask-composite:intersect}}
 .bnbg{position:absolute;inset:-30px;background-position:50% 0;background-size:100% auto;background-repeat:no-repeat;filter:blur(24px) brightness(.6)}
-.hh .hi.bn{padding-top:calc(88px + var(--safeT) + var(--bh) + 6px)!important}
-.hh .hi.bn .tg,.hh .hi.bn .ht{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
-.hh.cd:has(.hi.bn):after{background:linear-gradient(180deg,#0000 0,#0000 62%,#1c1d21 82%)}
-.hh.talh>.pv{bottom:auto;height:var(--pvh)}.hh.talh:after{background:linear-gradient(180deg,rgba(20,21,24,.55) 0,rgba(20,21,24,0) calc(var(--pvh)*.26),rgba(20,21,24,0) calc(var(--pvh)*.5),#1c1d21 var(--pvh),#1c1d21 100%)}
-.hsv:has(.hi.bn) .pv:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 0,#0000 62%,#1c1d21 82%)}
-@media(max-height:780px),(min-width:600px){.bnr{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 5%,#000 96%,#0000);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 5%,#000 96%,#0000);mask-composite:intersect}}
+.hh .hi.bn .cdl{visibility:hidden}
+.hh.cd:has(.hi.bn):after{background:linear-gradient(180deg,rgba(20,21,24,.35) 0,#0000 24%,#0000 46%,#1c1d21e6 74%,#1c1d21 100%)}
+.hsv:has(.hi.bn) .pv:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,21,24,.35) 0,#0000 24%,#0000 46%,#1c1d21e6 74%,#1c1d21 100%)}
+@media(min-width:600px){.bnr{-webkit-mask-image:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000),linear-gradient(#0000,#000 8%,#000 40%,#0000 54%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000),linear-gradient(#0000,#000 8%,#000 40%,#0000 54%);mask-composite:intersect}}
 @media(min-width:1000px){
-body.pc .bnr{left:auto;right:4%;top:0;bottom:0;width:auto;aspect-ratio:4/5;height:100%;margin:0;-webkit-mask-image:linear-gradient(90deg,#0000,#000 12%,#000 90%,#0000);mask-image:linear-gradient(90deg,#0000,#000 12%,#000 90%,#0000)}
+body.pc .bnr{left:auto;right:4%;top:0;bottom:0;width:auto;max-width:none;aspect-ratio:4/5;height:100%;margin:0;-webkit-mask-image:linear-gradient(90deg,#0000,#000 12%,#000 90%,#0000);mask-image:linear-gradient(90deg,#0000,#000 12%,#000 90%,#0000)}
 body.pc .bnbg{background-size:320% auto;background-position:0 0;filter:blur(60px) brightness(.62)}
 body.pc .hh .hi.bn{padding:0 2.6vw 2.4vw!important}
 body.pc .hh .hi.bn .ht{position:static;width:auto;height:auto;clip-path:none;margin:0 0 12px}
@@ -1194,7 +1191,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v52';
+  const APPV = 'v53';
   // the app looks for a newer version every minute, when it comes back on screen and when the internet returns.
   // It changes over by itself at a quiet moment; it never cuts off a message, a meeting, an upload or something being typed.
   let next = '', lastTouch = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => addEventListener(k, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
@@ -1470,12 +1467,10 @@ const BNS = [[/mid[\s-]*week/i, 'bn/midweek.jpg'], [/sacred\s+service/i, 'bn/sac
 function banImg(n) { if (n.ban) return n.ban.off ? '' : String(n.ban.img || ''); if (n.img) return ''; const b = BNS.find(x => x[0].test(n.name || '')); return b ? b[1] : ''; }
 function svcInner(n, k, all, dot) {
   const pub = S.vids.some(v => v.st === 'pub'), bn = banImg(n), bu = bn ? 'background-image:url(&quot;' + esc(bn) + '&quot;)' : '';
-  return '<div class="pv">' + (bn ? '<div class="bnbg" style="' + bu + '"></div><div class="bnr" style="' + bu + '"></div>' : '<div class="ph"' + svcBg(n) + '></div>') + (bn || n.img || !isWide() ? '' : '<i class="hrays"></i>') + (bn || n.img || !isWide() ? '' : '<img class="cdart" src="emblem.webp" alt="">') + '</div><div class="hi' + (bn ? ' bn' : '') + '">' + (bn || n.img ? '' : '<img class="cdl" src="logo.png" alt="">') + '<div class="tg">' + (k ? 'Upcoming service' : 'Next live service') + '</div><div class="ht">' + heroT(n.name) + '</div><div class="hm">' + esc(n.when) + '</div>' + cdnHTML(n) +
+  return '<div class="pv">' + (bn ? '<div class="bnbg" style="' + bu + '"></div><div class="bnr' + (bn === 'bn/doors.jpg' || (n.ban && n.ban.d === 0) ? ' fly' : '') + '" style="' + bu + '"></div>' : '<div class="ph"' + svcBg(n) + '></div>') + (bn || n.img || !isWide() ? '' : '<i class="hrays"></i>') + (bn || n.img || !isWide() ? '' : '<img class="cdart" src="emblem.webp" alt="">') + '</div><div class="hi' + (bn ? ' bn' : '') + '">' + (n.img ? '' : '<img class="cdl" src="logo.png" alt="">') + '<div class="tg">' + (k ? 'Upcoming service' : 'Next live service') + '</div><div class="ht">' + heroT(n.name) + '</div><div class="hm">' + esc(n.when) + '</div>' + cdnHTML(n) +
     '<div class="hb"><button class="w" data-rem="' + k + '">' + BELLI + 'Remind me</button>' + (pub ? '<a class="gl" href="#cats">Watch past services</a>' : '') + '</div><div class="bdg htp"><span>' + (k ? 'Upcoming service' : 'Next live service') + '</span></div>' +
     (all > 1 ? '<div class="dts">' + Array.from({ length: all }, (_, x) => '<i class="' + (x === (dot === undefined ? k : dot) ? 'on' : '') + '"></i>').join('') + '</div>' : '') + '</div>';
 }
-// how tall the Home preview is without a banner: 122 + logo + words + countdown + buttons, as before banners came
-function plainH() { const t = document.createElement('div'); t.className = 'hh cd'; t.style.cssText = 'position:absolute;visibility:hidden;left:0;right:0;margin:0'; const sv = upSvcs()[0] || nextSvc(); t.innerHTML = svcInner({ ...sv, ban: { off: true }, img: '' }, 0, 2, 0); document.body.appendChild(t); const h = t.offsetHeight; t.remove(); return h; }
 function leftParts(at) { const s = Math.max(0, at - Date.now()) / 1000; return [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60)]; }
 function shortLeft(at) { if (at <= Date.now()) return 'Starting now'; const [d, h, m] = leftParts(at); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + ' min'; }
 function cdnHTML(nx) { const [d, h, m] = leftParts(nx.at); return '<div class="cdn" data-cdn="' + nx.at + '"><div class="gl"><b>' + d + '</b><span>days</span></div><div class="gl"><b>' + String(h).padStart(2, '0') + '</b><span>hours</span></div><div class="gl"><b>' + String(m).padStart(2, '0') + '</b><span>mins</span></div></div>'; }
@@ -1503,10 +1498,10 @@ function bindHome() {
       shows++; if (k === 0 && shows > 1 && hsv) { showSvc(); return; }
       $('#htt').innerHTML = heroT(v.t); $('#htg').innerHTML = dual(esc(catOf(v.c).name), 'Featured message'); $('#htm').textContent = heroSub(v); $('#hgo').href = '#watch/' + v.id; $('#hds').textContent = heroDesc(v); $('#hbg').innerHTML = heroBdg(v); hh.classList.remove('calm'); hh.classList.toggle('dark', heroLook(v) === 'dark'); dots().forEach((d, n) => d.classList.toggle('on', n === SV.length + k)); } });
     function showSvc() {
-      svcOn = true; c.pause(); hsv.innerHTML = svcInner(SV[j], j, SV.length + list.length, j); hsv.classList.add('on'); if (hsv._fit) hsv._fit(); bindRem(); clearTimeout(calmT);
+      svcOn = true; c.pause(); hsv.innerHTML = svcInner(SV[j], j, SV.length + list.length, j); hsv.classList.add('on'); bindRem(); clearTimeout(calmT);
       homeRot = setTimeout(() => { if (!$('#hsv')) return; hsv.classList.remove('on'); j = (j + 1) % SV.length; shows = 0; svcOn = false; if (seen) c.start(); }, SLIDE);
     }
-    if (hsv) { showSvc(); setTimeout(() => hsv.classList.remove('now0'), 60); if (!isWide()) { const fit = () => { const hi = $('.hi', hsv); if (!hi) return; if (hi.classList.contains('bn') && !hh.classList.contains('talh')) { hh.style.setProperty('--pvh', Math.max(hh.offsetHeight, plainH()) + 'px'); hh.classList.add('talh'); } if (hi.offsetHeight > hh.offsetHeight) hh.style.height = hi.offsetHeight + 'px'; }; hsv._fit = fit; fit(); const lg = $('.cdl', hsv); if (lg && !lg.complete) lg.addEventListener('load', fit, { once: true }); } }
+    if (hsv) { showSvc(); setTimeout(() => hsv.classList.remove('now0'), 60); if (!isWide()) { const fit = () => { const hi = $('.hi', hsv); if (hi && hi.offsetHeight > hh.offsetHeight) hh.style.height = hi.offsetHeight + 'px'; }; fit(); const lg = $('.cdl', hsv); if (lg && !lg.complete) lg.addEventListener('load', fit, { once: true }); } }
     pvStop(); PV.io = new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting && e.intersectionRatio >= 0.4; if (seen && !svcOn) c.start(); else if (!seen) c.pause(); }), { threshold: [0, 0.4, 1] });
     PV.cards.set(hh, c); PV.io.observe(hh);
   }
