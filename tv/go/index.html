@@ -58,26 +58,27 @@ const st = { get: k => { try { return localStorage.getItem(k); } catch (e) { ret
 if (key) st.set('gk:' + ID, key); else key = new URLSearchParams(location.search).has('new') ? '' : st.get('gk:' + ID) || '';
 let dev = st.get('gdev'); if (!dev) { dev = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join(''); st.set('gdev', dev); }
 const api = async (p, b) => { const r = await fetch(W + '/tv/ev/' + p, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ id: ID, ...b }) }); return r.json(); };
+const M = () => EV && EV.room ? 'meeting' : 'service';
 const V = $('#v'), show = h => { clearInterval(tick); V.innerHTML = h; };
 const local = () => { const d = new Date(EV.at); return d.getTimezoneOffset() ? '<br><span class="s">' + esc(d.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })) + ' where you are</span>' : ''; };
 const OFF = 'Could not connect. Check your internet and try again.';
 function head() { document.title = EV.title + (EV.sub ? ' | ' + EV.sub : ''); const f = $('#fly'); if (EV.img && !f.getAttribute('src')) { f.onload = () => { if (f.naturalWidth && !f.hasAttribute('width')) f.style.aspectRatio = f.naturalWidth + '/' + f.naturalHeight; }; f.src = EV.img; } f.hidden = !f.getAttribute('src'); f.alt = EV.title; }
 
 function form(msg) {
-  if (EV.over) return show('<h1>This service has ended</h1><p class="q">Thank you for your interest. We hope to see you at the next one.</p>');
-  if (EV.closed) return show('<h1>Registration is closed</h1><p class="q">' + esc(EV.when) + local() + '</p><p>If you already registered, open the private link in your email to watch.</p>');
-  show('<h1>Watch it live</h1><p class="q">' + esc(EV.when) + local() + '</p><p>Your private link will be sent to your email. There is nothing to download.</p>' + (msg ? '<p class="er">' + esc(msg) + '</p>' : '') +
+  if (EV.over) return show('<h1>This ' + M() + ' has ended</h1><p class="q">Thank you for your interest. We hope to see you at the next one.</p>');
+  if (EV.closed) return show('<h1>Registration is closed</h1><p class="q">' + esc(EV.when) + local() + '</p><p>If you already registered, open the private link in your email to ' + (EV.room ? 'join' : 'watch') + '.</p>');
+  show('<h1>' + (EV.room ? 'Join the meeting' : 'Watch it live') + '</h1><p class="q">' + esc(EV.when) + local() + '</p><p>Your private link will be sent to your email. There is nothing to download.</p>' + (msg ? '<p class="er">' + esc(msg) + '</p>' : '') +
     '<form id="f" novalidate><label for="n">Your name</label><input id="n" autocomplete="name" maxlength="60"><label for="e">Your email</label><input id="e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120"><input class="hp" id="w" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="er" id="er" role="alert"></p><button class="btn" id="go">Register</button></form>');
   $('#f').onsubmit = async ev => {
     ev.preventDefault(); const n = $('#n').value.trim(), e = $('#e').value.trim(), er = $('#er'), b = $('#go'); er.textContent = '';
     if (n.length < 2) { er.textContent = 'Type your name.'; return $('#n').focus(); } if (!/^\S+@\S+\.[a-z]{2,}$/i.test(e)) { er.textContent = 'Check your email address.'; return $('#e').focus(); }
     b.disabled = true; b.textContent = 'Registering…';
-    try { const j = await api('join', { name: n, email: e, web: $('#w').value }); if (j.ok) return sent(n, e); er.textContent = { email: 'Check your email address.', name: 'Type your name.', full: 'Registration is full.', over: 'This service has ended.', closed: 'Registration is closed.', slow: 'Too many tries. Wait a few minutes and try again.', mail: 'We could not send to that email. Check it and try again.' }[j.error] || 'Something went wrong. Please try again.'; } catch (x) { er.textContent = OFF; }
+    try { const j = await api('join', { name: n, email: e, web: $('#w').value }); if (j.ok) return sent(n, e); er.textContent = { email: 'Check your email address.', name: 'Type your name.', full: 'Registration is full.', over: 'This ' + M() + ' has ended.', closed: 'Registration is closed.', slow: 'Too many tries. Wait a few minutes and try again.', mail: 'We could not send to that email. Check it and try again.' }[j.error] || 'Something went wrong. Please try again.'; } catch (x) { er.textContent = OFF; }
     b.disabled = false; b.textContent = 'Register';
   };
 }
 function sent(n, e) {
-  show('<h1>Check your email</h1><p>We sent your private link to <b>' + esc(e) + '</b>. Open it at the time of the service to watch.</p><p class="q">' + esc(EV.when) + local() + '</p><p class="q">Not there after a few minutes? Look in Spam.</p><button class="lk" id="ag">Send it again</button><br><button class="lk" id="ot">Use a different email</button><p class="er" id="er" role="status"></p>');
+  show('<h1>Check your email</h1><p>We sent your private link to <b>' + esc(e) + '</b>. Open it at the time of the ' + M() + ' to ' + (EV.room ? 'join' : 'watch') + '.</p><p class="q">' + esc(EV.when) + local() + '</p><p class="q">Not there after a few minutes? Look in Spam.</p><button class="lk" id="ag">Send it again</button><br><button class="lk" id="ot">Use a different email</button><p class="er" id="er" role="status"></p>');
   const t0 = Date.now(); $('#ot').onclick = () => form();
   $('#ag').onclick = async () => { const left = 95 - Math.floor((Date.now() - t0) / 1000); if (left > 0) { $('#er').textContent = 'Please wait ' + left + ' seconds, then try again.'; return; } $('#er').textContent = 'Sending…'; try { const j = await api('join', { name: n, email: e }); if (j.ok) { sent(n, e); $('#er').textContent = 'Sent again.'; } else $('#er').textContent = 'Could not send it. Please try again later.'; } catch (x) { $('#er').textContent = OFF; } };
 }
@@ -85,7 +86,7 @@ function sent(n, e) {
 function waiting(soon) {
   $('#m').classList.remove('live');
   show('<h1>' + (name ? 'Welcome, ' + esc(name) : 'Welcome') + '</h1><p class="q">' + esc(EV.when) + local() + '</p><div class="cd" id="cd"></div><p id="wt"></p>');
-  const z = () => { const s = Math.max(0, Math.floor((EV.at - Date.now()) / 1000)), a = [[Math.floor(s / 86400), 'days'], [Math.floor(s % 86400 / 3600), 'hours'], [Math.floor(s % 3600 / 60), 'mins'], [s % 60, 'secs']].slice(s >= 86400 ? 0 : 1); const c = $('#cd'); if (!c) return; c.hidden = s === 0; c.innerHTML = a.map(x => '<div><b>' + String(x[0]).padStart(2, '0') + '</b><span>' + x[1] + '</span></div>').join(''); $('#wt').textContent = s ? 'Keep this page or your email. The service will start here by itself.' : 'The service is about to begin. It will start here by itself.'; };
+  const z = () => { const s = Math.max(0, Math.floor((EV.at - Date.now()) / 1000)), a = [[Math.floor(s / 86400), 'days'], [Math.floor(s % 86400 / 3600), 'hours'], [Math.floor(s % 3600 / 60), 'mins'], [s % 60, 'secs']].slice(s >= 86400 ? 0 : 1); const c = $('#cd'); if (!c) return; c.hidden = s === 0; c.innerHTML = a.map(x => '<div><b>' + String(x[0]).padStart(2, '0') + '</b><span>' + x[1] + '</span></div>').join(''); $('#wt').textContent = EV.room ? (s ? 'Keep this page or your email. You can join from here when the meeting starts.' : 'The meeting is about to begin. The Join button will show here.') : s ? 'Keep this page or your email. The service will start here by itself.' : 'The service is about to begin. It will start here by itself.'; };
   z(); tick = setInterval(z, 1000);
 }
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zm-2.500 6 7 4.500-7 4.500z"/></svg>';
@@ -124,26 +125,35 @@ function chat() {
   };
 }
 function device(j) {
-  stop(); $('#m').classList.remove('live');
-  show('<h1>Is this you?</h1><p>' + (j.moved ? 'This link was opened on another phone or computer.' : 'This link is already in use on another phone or computer.') + ' It works on one at a time.</p><p>To watch on this one, we will send a code to <b>' + esc(j.mail) + '</b>.</p><button class="btn" id="sc">Send me the code</button><p class="er" id="er" role="alert"></p><button class="lk" id="rg">Not your link? Register</button>');
+  stop(); if (window.CWROOM) CWROOM.leave(); $('#m').classList.remove('live');
+  show('<h1>Is this you?</h1><p>' + (j.moved ? 'This link was opened on another phone or computer.' : 'This link is already in use on another phone or computer.') + ' It works on one at a time.</p><p>To ' + (EV && EV.room ? 'join' : 'watch') + ' on this one, we will send a code to <b>' + esc(j.mail) + '</b>.</p><button class="btn" id="sc">Send me the code</button><p class="er" id="er" role="alert"></p><button class="lk" id="rg">Not your link? Register</button>');
   $('#rg').onclick = again;
   $('#sc').onclick = async () => { $('#sc').disabled = true; try { const r = await api('code', { k: key, dev }); if (!r.ok) { $('#er').textContent = r.error === 'many' ? 'Too many codes were asked for. Please watch on the first device.' : 'Could not send the code. Please try again.'; $('#sc').disabled = false; return; }
-    show('<h1>Type your code</h1><p>We sent 6 numbers to <b>' + esc(r.mail) + '</b>.</p><form id="cf"><label for="c">Code</label><input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><p class="er" id="er" role="alert"></p><button class="btn">Watch here</button></form>'); $('#c').focus();
+    show('<h1>Type your code</h1><p>We sent 6 numbers to <b>' + esc(r.mail) + '</b>.</p><form id="cf"><label for="c">Code</label><input id="c" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><p class="er" id="er" role="alert"></p><button class="btn">' + (EV && EV.room ? 'Join' : 'Watch') + ' here</button></form>'); $('#c').focus();
     $('#cf').onsubmit = async ev => { ev.preventDefault(); try { const k = await api('move', { k: key, dev, code: $('#c').value }); if (k.ok) return got(k); $('#er').textContent = k.error === 'code' ? 'That code is not right.' : 'That code is too old. Open your link again for a new one.'; } catch (x) { $('#er').textContent = OFF; } };
   } catch (x) { $('#er').textContent = OFF; $('#sc').disabled = false; } };
 }
 async function again() { st.set('gk:' + ID, ''); key = ''; history.replaceState(null, '', location.pathname); if (!EV) { try { const q = await api('info', {}); if (q.ok) { EV = q.ev; head(); } } catch (e) {} } if (EV) form(); else location.reload(); }
+// a room meeting: a Join button when it has started, then the meeting opens on the whole screen
+const roomLib = () => window.CWROOM ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/go/room.js?56'; s.onload = () => window.CWROOM ? ok() : no(); s.onerror = no; document.head.append(s); });
+let fin = false; const RX = { W, id: ID, dev, api, esc, pass: () => pass, name: () => name, title: () => EV.title, left: m => ready(RX.talk, m || 'You left the meeting. You can come back while it is on.'), recheck: () => { pass = ''; check(); }, ended: () => { fin = true; show('<h1>The meeting has ended</h1><p class="q">Thank you for being with us.</p>'); clearTimeout(timer); timer = setTimeout(check, 60000); }, renew: async () => { const j = await api('in', { k: key, dev }); if (j.ok && j.pass) { pass = j.pass; return true; } return false; } };
+function ready(talk, msg) {
+  RX.talk = talk; if ((window.CWROOM && CWROOM.on()) || ($('#jn') && !msg)) return; roomLib().catch(() => {});
+  show('<h1>The meeting is on</h1><p class="q">' + (name ? 'Welcome, ' + esc(name) + '. ' : '') + 'People are meeting now.</p><p>' + (talk ? 'You will come in muted, with your camera off. Your phone may ask to use the microphone. Tap Allow if you want to speak.' : 'You can listen, raise a hand and use the chat.') + '</p>' + '<p class="er" id="er" role="status"></p><button class="btn" id="jn">Join the meeting</button>'); if (msg) $('#er').textContent = msg;
+  $('#jn').onclick = async () => { const b = $('#jn'); b.disabled = true; try { await roomLib(); } catch (e) { b.disabled = false; $('#er').textContent = OFF; return; } b.disabled = false; $('#er').textContent = ''; CWROOM.join(RX, talk); };
+}
 function got(j) {
   fails = 0; if (j.pass) pass = j.pass; if (j.name) name = j.name; if (j.ev) { EV = j.ev; head(); }
-  if (j.state === 'over') { stop(); $('#m').classList.remove('live'); return show('<h1>This service has ended</h1><p class="q">Thank you for being with us.</p>'); }
-  if (j.state === 'live') play(j.hls); else if (on || !$('#cd')) { stop(); waiting(); } else if (name) V.querySelector('h1').textContent = 'Welcome, ' + name;
+  if (j.state === 'over') { stop(); if (window.CWROOM) CWROOM.leave(); $('#m').classList.remove('live'); return show('<h1>This ' + M() + ' has ended</h1><p class="q">Thank you for being with us.</p>'); }
+  if (j.state !== 'wait') fin = false; if (fin) { clearTimeout(timer); timer = setTimeout(check, 60000); return; }
+  if (j.state === 'room') ready(j.talk); else if (j.state === 'live') play(j.hls); else if (on || !$('#cd')) { stop(); if (window.CWROOM) CWROOM.leave(); waiting(); } else if (name) V.querySelector('h1').textContent = 'Welcome, ' + name;
   const far = EV.at - Date.now(); clearTimeout(timer); // quiet long before the service, quick around the start
-  timer = setTimeout(check, j.state === 'live' ? 90000 : far > 50 * 6e4 ? Math.min(far - 40 * 6e4, 36e5) : far > 6e4 ? 60000 : 15000 + Math.random() * 8000);
+  timer = setTimeout(check, j.state === 'live' || j.state === 'room' ? 90000 : far > 50 * 6e4 ? Math.min(far - 40 * 6e4, 36e5) : far > 6e4 ? 60000 : 15000 + Math.random() * 8000);
 }
 async function check() {
   try {
     const j = await api('in', { k: key, dev, pass }); if (j.ok) return got(j); if (j.error === 'device') { pass = ''; return device(j); }
-    if (j.error === 'link') { if (!EV) { const q = await api('info', {}); if (!q.ok) { stop(); return show('<h1>Page not found</h1><p class="q">Check the link you were given.</p>'); } EV = q.ev; head(); } stop(); st.set('gk:' + ID, ''); key = ''; return form(location.hash ? 'This link is not valid. Register below to get your own.' : ''); }
+    if (j.error === 'link') { if (!EV) { const q = await api('info', {}); if (!q.ok) { stop(); return show('<h1>Page not found</h1><p class="q">Check the link you were given.</p>'); } EV = q.ev; head(); } stop(); if (window.CWROOM) CWROOM.leave(); st.set('gk:' + ID, ''); key = ''; return form(location.hash ? 'This link is not valid. Register below to get your own.' : ''); }
     throw 0;
   } catch (e) { if (++fails > 2 && !on && !$('#cd')) show('<h1>Could not connect</h1><p class="q">Check your internet. This page keeps trying.</p>'); clearTimeout(timer); timer = setTimeout(check, 8000); }
 }

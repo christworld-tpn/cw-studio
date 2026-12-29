@@ -1187,7 +1187,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v55';
+  const APPV = 'v56';
   // the app looks for a newer version every minute, when it comes back on screen and when the internet returns.
   // It changes over by itself at a quiet moment; it never cuts off a message, a meeting, an upload or something being typed.
   let next = '', lastTouch = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => addEventListener(k, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
@@ -1776,7 +1776,7 @@ async function joinRoom(id) {
   C.un.push(DB.collection('tv_rooms').doc(id).collection('m').orderBy('at', 'desc').limit(80).onSnapshot(q => rcChat(q), () => {}));
   C.un.push(DB.collection('tv_rooms').doc(id).onSnapshot(d => { if (!d.exists || d.data().on === false) { toast('This room was closed.'); leaveRoom(); } else { C.rd = { id: d.id, ...d.data() }; C.mv = C.rd.mv == null ? 40 : C.rd.mv; rcMusVol(); rcDraw(); if (C.panel === 'people') rcPanelDraw(); if (!roomLive(C.rd)) { toast('The meeting has ended.'); leaveRoom(); } } }, () => {}));
   C.chk = setInterval(() => { if (RC === C && C.rd && !roomLive(C.rd)) { toast('The meeting has ended.'); leaveRoom(); } }, 30000);
-  C.beat = setInterval(() => me.update({ at: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {}), 20000);
+  C.beat = setInterval(() => me.update({ at: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {}), 40000);
   C.tick = setInterval(rcLevels, 180);
   try { C.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
   if (C.local) toast('You are in. You are muted: tap the microphone to speak.', 3500);
@@ -1855,12 +1855,12 @@ function rcPeople(q) {
   q.docs.forEach(d => {
     const x = d.data();
     if (d.id === S.uid) { if (x.at && x.at.toMillis && !d.metadata.hasPendingWrites) C.skew = x.at.toMillis() - Date.now(); if (C.mm === undefined) C.mm = x.mm || 0; else if (x.mm && x.mm !== C.mm) { C.mm = x.mm; if (C.mic) { rcMic(false); toast('A leader muted you.'); } } if (C.hand && x.hand === false && C.ready) { C.hand = false; rcDraw(); } return; }
-    if (!roomFresh(x, 60000) || !x.sid) return;
+    if (!roomFresh(x, 110000) || !x.sid) return;
     seen.add(d.id); let p = C.peers.get(d.id);
     if (p && p.sid !== x.sid) { rcDrop(d.id); p = null; }
     if (!p) { p = { uid: d.id, sid: x.sid, aGot: '', vGot: '', joined: Date.now() }; C.peers.set(d.id, p); if (C.ready) rcPing(x.name + ' joined'); }
     if (x.hand && !p.hand && C.staffHere && C.ready) rcPing('✋ ' + x.name + ' raised a hand');
-    Object.assign(p, { name: x.name, mu: x.mu || '', a: x.a || '', v: x.v || '', mic: !!x.mic, cam: !!x.cam, hand: !!x.hand });
+    Object.assign(p, { g: x.g || '', name: x.name, mu: x.mu || '', a: x.a || '', v: x.v || '', mic: !!x.mic, cam: !!x.cam, hand: !!x.hand });
   });
   [...C.peers.keys()].forEach(uid => { if (!seen.has(uid)) rcDrop(uid); });
   C.ready = true; rcSync(); rcDraw();
@@ -1995,9 +1995,10 @@ function rcPanelDraw() {
     const ps = [{ uid: S.uid, name: 'You', mic: C.mic, hand: C.hand, me: 1 }].concat([...C.peers.values()].sort((a, b) => (b.hand - a.hand) || String(a.name).localeCompare(b.name)));
     const mods = (C.rd && C.rd.mods) || [];
     el.innerHTML = head('People (' + ps.length + ')') + '<div class="rpl">' + ps.map(p => '<div class="rpi"><span class="tav">' + esc(initials(p.name)) + '</span><div class="tx"><b>' + (p.hand ? '✋ ' : '') + esc(p.name) + '</b><small>' + (p.mic ? 'Speaking on' : 'Muted') + (mods.includes(p.me ? S.uid : p.uid) ? ' · Helper' : '') + '</small></div>' +
-      (C.staffHere && !p.me ? (p.hand ? '<button class="btn sm" data-rlow="' + esc(p.uid) + '">Lower hand</button>' : '') + (p.mic ? '<button class="btn sm" data-rmute="' + esc(p.uid) + '">Mute</button>' : '') + '<button class="btn sm' + (mods.includes(p.uid) ? ' gold' : '') + '" data-rmod="' + esc(p.uid) + '">' + (mods.includes(p.uid) ? 'Helper ✓' : 'Make helper') + '</button>' : '') + '</div>').join('') + '</div>' +
+      (C.staffHere && !p.me ? (p.hand ? '<button class="btn sm" data-rlow="' + esc(p.uid) + '">Lower hand</button>' : '') + (p.mic ? '<button class="btn sm" data-rmute="' + esc(p.uid) + '">Mute</button>' : '') + (p.g ? '<button class="btn sm" data-rgo="' + esc(p.g) + '">Remove</button>' : '<button class="btn sm' + (mods.includes(p.uid) ? ' gold' : '') + '" data-rmod="' + esc(p.uid) + '">' + (mods.includes(p.uid) ? 'Helper ✓' : 'Make helper') + '</button>') : '') + '</div>').join('') + '</div>' +
       (C.staffHere ? '<p class="dim sm" style="margin:10px 0">Helpers can end the meeting and play music, until you tap Helper ✓ to take it away.</p>' : '');
     $$('[data-rmod]', el).forEach(b => b.onclick = () => { const u = b.dataset.rmod, on = mods.includes(u), F = firebase.firestore.FieldValue; DB.collection('tv_rooms').doc(C.room).update({ mods: on ? F.arrayRemove(u) : F.arrayUnion(u) }).then(() => toast(on ? 'No longer a helper' : 'Made a helper ✓')).catch(() => toast('Could not change it.')); });
+    $$('[data-rgo]', el).forEach(b => b.onclick = async () => { const g = b.dataset.rgo; if (!confirm('Remove this guest? Their link will stop working.')) return; b.disabled = true; try { const j = await api('/tv/ev/remove', { id: g.replace(/_[0-9a-f]+$/, ''), g }); if (!j.ok) throw 0; toast('Guest removed'); } catch (e) { b.disabled = false; toast('Could not remove them. Check your internet.'); } });
     const P = uid => DB.collection('tv_rooms').doc(C.room).collection('p').doc(uid);
     $$('[data-rmute]', el).forEach(b => b.onclick = () => P(b.dataset.rmute).update({ mm: Date.now() }).then(() => toast('Muted')).catch(() => toast('Could not mute.')));
     $$('[data-rlow]', el).forEach(b => b.onclick = () => P(b.dataset.rlow).update({ hand: false }).catch(() => {}));
@@ -3310,8 +3311,9 @@ async function banRenew() {
     const L = svcList().map(x => { const q = done[x.id || x.name]; return q && x.ban && (x.ban.img || '') === q.from ? { ...x, ban: q.b } : { ...x }; }); await DB.collection('tv_settings').doc('channel').set({ ups: L }, { merge: true }); } catch (e) {}
 }
 async function openGuests() {
-  if (!window.CWGL) { toast('Opening…'); try { await new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'bn/guests.js?55'; x.onload = ok; x.onerror = () => { x.remove(); no(); }; document.head.appendChild(x); }); } catch (e) { return toast('Could not open it. Check your internet.'); } }
-  CWGL.open({ sheet, esc, toast, api, upload: async b => { const t = await upFile(b, 'jpg', 'jpg'); return S.worker + '/tv/t/' + t.store + '/' + t.key; } });
+  if (!window.CWGL) { toast('Opening…'); try { await new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'bn/guests.js?56'; x.onload = ok; x.onerror = () => { x.remove(); no(); }; document.head.appendChild(x); }); } catch (e) { return toast('Could not open it. Check your internet.'); } }
+  if (!window.CWGL) return toast('Please wait a few seconds, then open it again.');
+  CWGL.open({ rooms: async () => (await DB.collection('tv_rooms').get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.on !== false).sort((a, b) => (a.ord || 0) - (b.ord || 0)), sheet, esc, toast, api, upload: async b => { const t = await upFile(b, 'jpg', 'jpg'); return S.worker + '/tv/t/' + t.store + '/' + t.key; } });
 }
 function bindNextForm() { bindLook(); banRenew(); const go = $('#glopen'); if (go) go.onclick = openGuests; $$('[data-svb]').forEach(b => b.onclick = () => editBan(+b.dataset.svb)); $$('[data-svr]').forEach(b => b.onclick = () => { const n = svcList()[+b.dataset.svr], a = svcAt(n); remSheet({ title: n.name, body: n.name + (a ? ' · ' + a.when : '') + '. Tap for details.', url: '#home', at: a ? a.at : 0 }); }); const a = $('#svadd'); if (a) a.onclick = () => editSvc(); $$('[data-sve]').forEach(b => b.onclick = () => editSvc(+b.dataset.sve)); }
 // the chat room (a free Jitsi video call): the media team opens or closes it; viewers see a Join banner
@@ -3331,7 +3333,7 @@ async function stPublish(box, more) {
   box.innerHTML = (roomOn() ? roomCardHTML() : '') + '<div class="card" style="margin:0 0 12px" id="wnow"><b>👀 Watching now</b><div class="dim sm" style="margin-top:6px">Loading…</div></div>' + '<div class="card" style="margin:0 0 12px"><b>⬆ Upload videos or audio</b><p class="muted sm" style="margin:6px 0 10px">Choose one or many at once from this phone or computer. It is kept in the church\'s free video storage and shows in ' + esc(S.name) + ' when the upload finishes.</p><button class="btn gold sm" id="upbtn">Choose files</button><div id="upq"></div><p class="dim sm" id="upspace" style="margin:10px 0 0">Checking the space…</p></div>' +
     '<div class="card" style="margin:0 0 12px"><b>📡 Live from CW Studio</b><p class="muted sm" style="margin:6px 0 10px">Services streamed from CW Studio go straight to the app, in the quality CW Studio sends, with smaller copies for weak data. No outside video service is needed.</p>' +
     (cwl ? '<div id="cwst"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="cwle">Edit “' + esc(cwl.t) + '”</button></div>' : '<button class="btn gold sm" id="cwla">Add the live channel to the app</button>') + '</div>' +
-    nextFormHTML() + (HOST ? '<div class="card" style="margin:0 0 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:190px"><b>🔗 Guest links</b><p class="muted sm" style="margin:6px 0 0">Let people outside the church watch live, without joining or downloading.</p></div><button class="btn sm gold" id="glopen">Open</button></div>' : '') + lookHTML() +
+    nextFormHTML() + (HOST ? '<div class="card" style="margin:0 0 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:190px"><b>🔗 Guest links</b><p class="muted sm" style="margin:6px 0 0">Let people outside the church watch a live service or join a room meeting.</p></div><button class="btn sm gold" id="glopen">Open</button></div>' : '') + lookHTML() +
     '<div class="note" style="margin-top:0">Upload or go live on <b>PeerTube</b> (your studio server), then publish it here: choose the title, category and whether people may download it.</div><div class="pad" style="display:flex;gap:8px;margin-bottom:12px"><button class="btn sm gold" id="ptre">↻ Refresh list</button></div><div id="ptl"><div class="empty">Loading your PeerTube videos…</div></div>';
   bindRoomCard(box, () => stPublish(box));
   $('#ptre').onclick = () => { S.ptList = null; stPublish(box); };
