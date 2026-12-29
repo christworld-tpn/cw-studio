@@ -61,17 +61,18 @@ const api = async (p, b) => { const r = await fetch(W + '/tv/ev/' + p, { method:
 const V = $('#v'), show = h => { clearInterval(tick); V.innerHTML = h; };
 const local = () => { const d = new Date(EV.at); return d.getTimezoneOffset() ? '<br><span class="s">' + esc(d.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })) + ' where you are</span>' : ''; };
 const OFF = 'Could not connect. Check your internet and try again.';
-function head() { document.title = EV.title + (EV.sub ? ' | ' + EV.sub : ''); const f = $('#fly'); if (EV.img && !f.getAttribute('src')) f.src = EV.img; f.hidden = !f.getAttribute('src'); f.alt = EV.title; }
+function head() { document.title = EV.title + (EV.sub ? ' | ' + EV.sub : ''); const f = $('#fly'); if (EV.img && !f.getAttribute('src')) { f.onload = () => { if (f.naturalWidth && !f.hasAttribute('width')) f.style.aspectRatio = f.naturalWidth + '/' + f.naturalHeight; }; f.src = EV.img; } f.hidden = !f.getAttribute('src'); f.alt = EV.title; }
 
 function form(msg) {
   if (EV.over) return show('<h1>This service has ended</h1><p class="q">Thank you for your interest. We hope to see you at the next one.</p>');
+  if (EV.closed) return show('<h1>Registration is closed</h1><p class="q">' + esc(EV.when) + local() + '</p><p>If you already registered, open the private link in your email to watch.</p>');
   show('<h1>Watch it live</h1><p class="q">' + esc(EV.when) + local() + '</p><p>Your private link will be sent to your email. There is nothing to download.</p>' + (msg ? '<p class="er">' + esc(msg) + '</p>' : '') +
     '<form id="f" novalidate><label for="n">Your name</label><input id="n" autocomplete="name" maxlength="60"><label for="e">Your email</label><input id="e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120"><input class="hp" id="w" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="er" id="er" role="alert"></p><button class="btn" id="go">Register</button></form>');
   $('#f').onsubmit = async ev => {
     ev.preventDefault(); const n = $('#n').value.trim(), e = $('#e').value.trim(), er = $('#er'), b = $('#go'); er.textContent = '';
     if (n.length < 2) { er.textContent = 'Type your name.'; return $('#n').focus(); } if (!/^\S+@\S+\.[a-z]{2,}$/i.test(e)) { er.textContent = 'Check your email address.'; return $('#e').focus(); }
     b.disabled = true; b.textContent = 'Registering…';
-    try { const j = await api('join', { name: n, email: e, web: $('#w').value }); if (j.ok) return sent(n, e); er.textContent = { email: 'Check your email address.', name: 'Type your name.', full: 'Registration is full.', over: 'This service has ended.', slow: 'Too many tries. Wait a few minutes and try again.', mail: 'We could not send to that email. Check it and try again.' }[j.error] || 'Something went wrong. Please try again.'; } catch (x) { er.textContent = OFF; }
+    try { const j = await api('join', { name: n, email: e, web: $('#w').value }); if (j.ok) return sent(n, e); er.textContent = { email: 'Check your email address.', name: 'Type your name.', full: 'Registration is full.', over: 'This service has ended.', closed: 'Registration is closed.', slow: 'Too many tries. Wait a few minutes and try again.', mail: 'We could not send to that email. Check it and try again.' }[j.error] || 'Something went wrong. Please try again.'; } catch (x) { er.textContent = OFF; }
     b.disabled = false; b.textContent = 'Register';
   };
 }
@@ -131,7 +132,7 @@ function device(j) {
     $('#cf').onsubmit = async ev => { ev.preventDefault(); try { const k = await api('move', { k: key, dev, code: $('#c').value }); if (k.ok) return got(k); $('#er').textContent = k.error === 'code' ? 'That code is not right.' : 'That code is too old. Open your link again for a new one.'; } catch (x) { $('#er').textContent = OFF; } };
   } catch (x) { $('#er').textContent = OFF; $('#sc').disabled = false; } };
 }
-function again() { st.set('gk:' + ID, ''); key = ''; history.replaceState(null, '', location.pathname); form(); }
+async function again() { st.set('gk:' + ID, ''); key = ''; history.replaceState(null, '', location.pathname); if (!EV) { try { const q = await api('info', {}); if (q.ok) { EV = q.ev; head(); } } catch (e) {} } if (EV) form(); else location.reload(); }
 function got(j) {
   fails = 0; if (j.pass) pass = j.pass; if (j.name) name = j.name; if (j.ev) { EV = j.ev; head(); }
   if (j.state === 'over') { stop(); $('#m').classList.remove('live'); return show('<h1>This service has ended</h1><p class="q">Thank you for being with us.</p>'); }
@@ -142,7 +143,7 @@ function got(j) {
 async function check() {
   try {
     const j = await api('in', { k: key, dev, pass }); if (j.ok) return got(j); if (j.error === 'device') { pass = ''; return device(j); }
-    if (j.error === 'link') { stop(); st.set('gk:' + ID, ''); key = ''; return form(location.hash ? 'This link is not valid. Register below to get your own.' : ''); }
+    if (j.error === 'link') { if (!EV) { const q = await api('info', {}); if (!q.ok) { stop(); return show('<h1>Page not found</h1><p class="q">Check the link you were given.</p>'); } EV = q.ev; head(); } stop(); st.set('gk:' + ID, ''); key = ''; return form(location.hash ? 'This link is not valid. Register below to get your own.' : ''); }
     throw 0;
   } catch (e) { if (++fails > 2 && !on && !$('#cd')) show('<h1>Could not connect</h1><p class="q">Check your internet. This page keeps trying.</p>'); clearTimeout(timer); timer = setTimeout(check, 8000); }
 }
@@ -152,7 +153,7 @@ addEventListener('hashchange', () => location.reload());
   if (EV) head();
   if (key) { if (EV) waiting(); return check(); }
   if (EV) { EV.over = Date.now() > EV.at + 288e5; form(); }
-  try { const j = await api('info', {}); if (j.ok) { const same = EV && EV.when === j.ev.when && !!EV.over === j.ev.over; EV = j.ev; head(); if (!same) form(); } else if (!EV) show('<h1>Page not found</h1><p class="q">Check the link you were given.</p>'); } catch (e) { if (!EV) show('<h1>Could not connect</h1><p class="q">Check your internet and open the page again.</p>'); }
+  try { const j = await api('info', {}); if (j.ok) { const same = EV && EV.when === j.ev.when && !!EV.over === j.ev.over && !!EV.closed === !!j.ev.closed; EV = j.ev; head(); if (!same) form(); } else if (!EV) show('<h1>Page not found</h1><p class="q">Check the link you were given.</p>'); } catch (e) { if (!EV) show('<h1>Could not connect</h1><p class="q">Check your internet and open the page again.</p>'); }
 })();
 })();
 </script>

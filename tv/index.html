@@ -1187,7 +1187,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v54';
+  const APPV = 'v55';
   // the app looks for a newer version every minute, when it comes back on screen and when the internet returns.
   // It changes over by itself at a quiet moment; it never cuts off a message, a meeting, an upload or something being typed.
   let next = '', lastTouch = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => addEventListener(k, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
@@ -3309,7 +3309,11 @@ async function banRenew() {
     const done = {}; for (const x of svcList()) if (x.ban && x.ban.d !== undefined && x.ban.p && x.ban.v !== 2) done[x.id || x.name] = { from: x.ban.img || '', b: { ...x.ban, ...(await CWBAN.make(x.ban, async b => { const t = await upFile(b, 'jpg', 'jpg'); return S.worker + '/tv/t/' + t.store + '/' + t.key; })) } };
     const L = svcList().map(x => { const q = done[x.id || x.name]; return q && x.ban && (x.ban.img || '') === q.from ? { ...x, ban: q.b } : { ...x }; }); await DB.collection('tv_settings').doc('channel').set({ ups: L }, { merge: true }); } catch (e) {}
 }
-function bindNextForm() { bindLook(); banRenew(); $$('[data-svb]').forEach(b => b.onclick = () => editBan(+b.dataset.svb)); $$('[data-svr]').forEach(b => b.onclick = () => { const n = svcList()[+b.dataset.svr], a = svcAt(n); remSheet({ title: n.name, body: n.name + (a ? ' · ' + a.when : '') + '. Tap for details.', url: '#home', at: a ? a.at : 0 }); }); const a = $('#svadd'); if (a) a.onclick = () => editSvc(); $$('[data-sve]').forEach(b => b.onclick = () => editSvc(+b.dataset.sve)); }
+async function openGuests() {
+  if (!window.CWGL) { toast('Opening…'); try { await new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'bn/guests.js?55'; x.onload = ok; x.onerror = () => { x.remove(); no(); }; document.head.appendChild(x); }); } catch (e) { return toast('Could not open it. Check your internet.'); } }
+  CWGL.open({ sheet, esc, toast, api, upload: async b => { const t = await upFile(b, 'jpg', 'jpg'); return S.worker + '/tv/t/' + t.store + '/' + t.key; } });
+}
+function bindNextForm() { bindLook(); banRenew(); const go = $('#glopen'); if (go) go.onclick = openGuests; $$('[data-svb]').forEach(b => b.onclick = () => editBan(+b.dataset.svb)); $$('[data-svr]').forEach(b => b.onclick = () => { const n = svcList()[+b.dataset.svr], a = svcAt(n); remSheet({ title: n.name, body: n.name + (a ? ' · ' + a.when : '') + '. Tap for details.', url: '#home', at: a ? a.at : 0 }); }); const a = $('#svadd'); if (a) a.onclick = () => editSvc(); $$('[data-sve]').forEach(b => b.onclick = () => editSvc(+b.dataset.sve)); }
 // the chat room (a free Jitsi video call): the media team opens or closes it; viewers see a Join banner
 const roomOn = () => S.set && S.set.room && S.set.room.on && S.set.room.name;
 const roomUrl = () => 'https://meet.jit.si/' + encodeURIComponent(S.set.room.name);
@@ -3327,7 +3331,7 @@ async function stPublish(box, more) {
   box.innerHTML = (roomOn() ? roomCardHTML() : '') + '<div class="card" style="margin:0 0 12px" id="wnow"><b>👀 Watching now</b><div class="dim sm" style="margin-top:6px">Loading…</div></div>' + '<div class="card" style="margin:0 0 12px"><b>⬆ Upload videos or audio</b><p class="muted sm" style="margin:6px 0 10px">Choose one or many at once from this phone or computer. It is kept in the church\'s free video storage and shows in ' + esc(S.name) + ' when the upload finishes.</p><button class="btn gold sm" id="upbtn">Choose files</button><div id="upq"></div><p class="dim sm" id="upspace" style="margin:10px 0 0">Checking the space…</p></div>' +
     '<div class="card" style="margin:0 0 12px"><b>📡 Live from CW Studio</b><p class="muted sm" style="margin:6px 0 10px">Services streamed from CW Studio go straight to the app, in the quality CW Studio sends, with smaller copies for weak data. No outside video service is needed.</p>' +
     (cwl ? '<div id="cwst"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="cwle">Edit “' + esc(cwl.t) + '”</button></div>' : '<button class="btn gold sm" id="cwla">Add the live channel to the app</button>') + '</div>' +
-    nextFormHTML() + lookHTML() +
+    nextFormHTML() + (HOST ? '<div class="card" style="margin:0 0 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:190px"><b>🔗 Guest links</b><p class="muted sm" style="margin:6px 0 0">Let people outside the church watch live, without joining or downloading.</p></div><button class="btn sm gold" id="glopen">Open</button></div>' : '') + lookHTML() +
     '<div class="note" style="margin-top:0">Upload or go live on <b>PeerTube</b> (your studio server), then publish it here: choose the title, category and whether people may download it.</div><div class="pad" style="display:flex;gap:8px;margin-bottom:12px"><button class="btn sm gold" id="ptre">↻ Refresh list</button></div><div id="ptl"><div class="empty">Loading your PeerTube videos…</div></div>';
   bindRoomCard(box, () => stPublish(box));
   $('#ptre').onclick = () => { S.ptList = null; stPublish(box); };
