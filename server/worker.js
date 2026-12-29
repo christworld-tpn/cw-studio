@@ -214,6 +214,8 @@ async function pt(env, path, opts = {}) {
    Viewers get a signed address on this worker; we fetch the pieces through the tunnel and Cloudflare keeps
    copies, so the church computer uploads each piece about once, however many people watch. */
 const liveDoc = env => `projects/${project(env)}/databases/(default)/documents/tv_private/livein`;
+// the live pieces are served from the church's own address: Cloudflare only keeps copies there, not on workers.dev
+const LIVE_AT = 'https://tv.thepriestnation.org';
 let liveState = null;
 const isCut = p => !!(p && (p.cut === true || p.cut === 'true'));
 async function cwLive(env) {
@@ -254,7 +256,7 @@ async function liveHls(req, env, ctx, url) {
   if (!m || !env.CW_LIVE_KEY || !(await hlsOk(env, m[1]))) return new Response('not allowed', { status: 403, headers: H });
   const st = await cwLive(env); if (!st.url || st.cut) return new Response(st.cut ? 'cut' : 'not live', { status: st.cut ? 410 : 404, headers: { ...H, 'cache-control': 'no-store' } });
   const piece = m[2], list = piece.endsWith('.m3u8');
-  const key = new Request('https://cw-live.cache/' + encodeURIComponent(st.url) + '/' + piece), cache = caches.default;
+  const key = new Request(LIVE_AT + '/tv/hls-copy/' + encodeURIComponent(st.url) + '/' + piece), cache = caches.default;
   let r = await cache.match(key);
   if (!r) {
     const up = await fetch(st.url + '/' + piece, { cf: { cacheTtl: 0 } });
@@ -274,7 +276,7 @@ async function tvPlay(env, who, id, origin) {
   if (!(await tvMay(env, who, cat, staff))) return { ok: false, error: 'locked', lvl: (cat && cat.lvl) || 'member' };
   if (v.src === 'cw') { // live straight from CW Studio
     const st = await cwLive(env);
-    return { ok: true, live: true, state: st.on ? 1 : 0, dur: 0, downloads: [], picture: st.picture, hls: env.CW_LIVE_KEY ? origin + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' : '' };
+    return { ok: true, live: true, state: st.on ? 1 : 0, dur: 0, downloads: [], picture: st.picture, hls: env.CW_LIVE_KEY ? LIVE_AT + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' : '' };
   }
   if (v.src === 'store') { // a file uploaded from CW Host
     const u = await fileUrl(env, origin, v.store, v.key);
@@ -889,7 +891,7 @@ async function evRoute(req, env, path) {
     const dev = String(b.dev || ''); if (!/^[a-z0-9]{16,40}$/.test(dev)) return json({ ok: false }, 400);
     const live = async () => { // is it on, and where
       const t = Date.parse(e.at), now = Date.now(); if (evOver(e)) return { state: 'over' }; if (now < t - EV_EARLY) return { state: 'wait' }; if (e.room) return await evRoomOn(env, e.room) ? { state: 'room', talk: evTalk(e) ? 1 : 0 } : { state: 'wait', soon: true };
-      const st = await cwLive(env); return st.on ? { state: 'live', hls: new URL(req.url).origin + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' } : { state: 'wait', soon: true };
+      const st = await cwLive(env); return st.on ? { state: 'live', hls: LIVE_AT + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' } : { state: 'wait', soon: true };
     };
     const pass = b.pass ? await readTok(env, b.pass).catch(() => null) : null;
     if (path === '/tv/ev/chat') { // only with a pass that was checked in the last 10 minutes, and only while the service is open
