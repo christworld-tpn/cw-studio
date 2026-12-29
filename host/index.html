@@ -663,7 +663,7 @@ body.pc .pcsep{display:none!important}
 .cwa-brand{display:flex;align-items:center;gap:10px;margin-bottom:24px}.cwa-brand img{width:44px}.cwa-brand b{display:block;font-size:15px}.cwa-brand small{color:var(--dim);font-size:12.5px}
 .cwa-form h1{font-size:clamp(30px,3.4vw,40px);margin:0;letter-spacing:-.02em}
 .cwa-lead{color:var(--mut);margin:8px 0 22px;font-size:15.5px}
-.cwa-seg{margin:0 0 6px}
+.cwa-seg{margin:0 0 6px}.cwa-fg{align-self:flex-end;background:none;border:0;color:var(--gold2,#e4c574);font:600 15px/1 inherit;font-family:inherit;padding:14px 4px 6px;cursor:pointer}.cwa-bk{align-self:flex-start;border:0;border-radius:20px;background:#ffffff14;color:inherit;font-family:inherit;font-weight:600;font-size:14.5px;padding:11px 17px;margin:0 0 16px;cursor:pointer}
 .cfi{position:relative}.cfi>svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;stroke:var(--dim);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .cfi .in{padding-left:48px;min-height:54px;font-size:16px;border-radius:14px}
 .cfi .in:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(214,173,74,.2);outline:none}
@@ -675,7 +675,7 @@ body.pc .pcsep{display:none!important}
 .cwa-alt{min-height:50px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
 @media(max-width:860px){
  .cwa{padding:0;display:block;background:#1b1c20}
- .cwa-card{min-height:100dvh;grid-template-columns:1fr;padding:0;border-radius:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
+ .cwa-card{min-height:100dvh;grid-template-columns:1fr;grid-template-rows:auto 1fr;padding:0;border-radius:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
  .cwa-vis{border-radius:0;height:46vh;min-height:300px}
  .cwa-vis img.cwlogo{top:42%;width:min(58%,280px)}
  .cwa-pill{left:20px;top:calc(16px + var(--safeT))}
@@ -1165,6 +1165,8 @@ const initials = n => String(n || '?').trim().split(/\s+/).map(x => x[0]).slice(
 async function sha256Hex(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase(); }
 const normKey = k => String(k || '').trim().toUpperCase();
 function normPhone(p) { let d = String(p || '').replace(/[^0-9+]/g, ''); if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = CC + d.slice(1); return d.replace(/\D/g, ''); }
+function phoneAlts(d) { const a = []; if (/^1[2-9]\d{9}$/.test(d)) a.push(d.slice(1)); else if (/^[2-9]\d{9}$/.test(d)) a.push('1' + d); if (/^\d{9}$/.test(d)) a.push(CC + d); if (d.startsWith(CC + '0')) a.push(CC + d.slice(CC.length + 1)); return a; }
+const badLogin = c => /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c || '');
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 function closeSheet() { if (UP.busy && !confirm('A video is still uploading. Stop the upload?')) return; if (UP.busy) UP.stop = true; const o = $('.ov'); if (o) o.remove(); }
 function sheet(html, onOpen) { closeSheet(); const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = '<div class="sheet"><div class="shtop"><button class="shx" type="button">‹ Back</button><div class="grab"></div><span></span></div>' + html + '</div>'; o.addEventListener('click', e => { if (e.target === o) closeSheet(); }); o.querySelector('.shx').onclick = () => closeSheet(); document.body.appendChild(o); if (onOpen) onOpen(o.firstChild); return o.firstChild; }
@@ -1175,11 +1177,13 @@ function boot() {
   firebase.initializeApp(CFG); AUTH = firebase.auth(); DB = firebase.firestore();
   try { DB.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {} // keep a copy on the phone: reopening shows messages at once
   DB.collection('settings').doc('app').get().then(d => { if (d.exists) S.worker = (d.data().pushUrl || '').replace(/\/+$/, ''); }).catch(() => {});
-  snapLoad(); AUTH.onAuthStateChanged(u => { AUTHED.ok(); onUser(u); });
+  const rl = !HOST && location.hash.match(/^#reset\/([A-Za-z0-9]{10,40}\.[0-9a-f]{40})$/); if (rl) { RS.t = rl[1]; RS.v = 'wait'; history.replaceState(null, '', location.pathname); } else snapLoad();
+  AUTH.onAuthStateChanged(u => { AUTHED.ok(); if (u && RS.v === 'wait') return AUTH.signOut(); onUser(u); });
   // remember where each screen was scrolled, so going back returns to the same place
   addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) NAV.fwd = true; }, true);
   addEventListener('scroll', () => { NAV.pos[NAV.cur] = scrollY; }, { passive: true });
   addEventListener('hashchange', () => {
+    if (!HOST && /^#reset\//.test(location.hash)) return location.reload();
     const fwd = NAV.fwd; NAV.fwd = false; NAV.cur = location.hash; NAV.hops = fwd ? NAV.hops + 1 : Math.max(0, NAV.hops - 1);
     const back = () => { const y = fwd ? 0 : (NAV.pos[location.hash] || 0); requestAnimationFrame(() => window.scrollTo(0, y)); };
     const [r, a] = route(); if (TV.on && r !== 'watch') { render(); back(); tvPlace(); return; }
@@ -1188,11 +1192,11 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v56';
+  const APPV = 'v57';
   // the app looks for a newer version every minute, when it comes back on screen and when the internet returns.
   // It changes over by itself at a quiet moment; it never cuts off a message, a meeting, an upload or something being typed.
   let next = '', lastTouch = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => addEventListener(k, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
-  const busy = () => { const f = document.activeElement; return !!((P.el && !P.el.paused && !P.el.ended) || BG.on || UP.busy || RC || (window.CWUP && CWUP.busy) || Object.keys(OFF.busy).length || $('.ov,.ce,.sheet,#igs,#pform.on') || (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.type !== 'range') || $$('textarea,#cin').some(x => x.value && x.value !== x.defaultValue)); };
+  const busy = () => { const f = document.activeElement; return !!(RS.t || (P.el && !P.el.paused && !P.el.ended) || BG.on || UP.busy || RC || (window.CWUP && CWUP.busy) || Object.keys(OFF.busy).length || $('.ov,.ce,.sheet,#igs,#pform.on') || (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.type !== 'range') || $$('textarea,#cin').some(x => x.value && x.value !== x.defaultValue)); };
   const change = async () => { const k = 'cwup:' + next, n = +(sessionStorage.getItem(k) || 0); if (n >= 2) return; sessionStorage.setItem(k, n + 1); sessionStorage.setItem('cwQuiet', JSON.stringify({ y: scrollY, h: location.hash })); saveProg(true);
     try { if (window.caches) for (const c of await caches.keys()) if (c !== 'cw-pics') await caches.delete(c); const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update().catch(() => {}), new Promise(ok => setTimeout(ok, 4000))]); } catch (e) {} location.reload(); };
   const bar = () => { if ($('.newv') || !next) return; const d = document.createElement('div'); d.className = 'newv'; d.innerHTML = '<span>A new version is ready</span><button type="button">Update now</button>'; d.querySelector('button').onclick = () => { if (UP.busy || RC) return toast(RC ? 'It will update when you leave the room.' : 'It will update when the upload finishes.'); change(); }; document.body.appendChild(d); };
@@ -1215,6 +1219,7 @@ function stopAll() { S.unsub.forEach(f => { try { f(); } catch (e) {} }); S.unsu
 async function onUser(u) {
   if (RC) leaveRoom(true); stopAll(); if (!u && S.user) authMode = 'in'; const keep = !!(u && S.snap && S.uid === u.uid); S.snap = false; S.user = u; S.uid = u ? u.uid : ''; let staff = '';
   if (!keep) { if (TV.on) tvStop(); S.staff = ''; S.me = null; S.ready = false; S.grants = {}; S.cats = []; S.vids = []; }
+  MB.m = null; if (u) RS.v = '';
   if (!u) { try { localStorage.removeItem('cwSnap'); } catch (e) {} leavePlayer(); render(); splashOff(); return; }
   if (!keep && SPL.done) $('#app').innerHTML = '<div class="empty" style="padding-top:40vh"><img src="logo.png" alt="" style="width:96px;opacity:.9"></div>';
   if (keep && !['home', 'tv', 'cat', 'cats', 'live'].includes(route()[0])) render();
@@ -1342,7 +1347,7 @@ function render(soft) {
   if (r !== 'testimonies') testiStop(); if (r !== 'rooms') roomsStop();
   fillViews(); bindCommon(); bindHome(); if (r === 'testimonies') bindTesti(); if (r === 'rooms') bindRooms(); if (r === 'search') bindSearch(); if (r === 'me') bindMe(); if (r === 'cat') bindCat(a); if (r === 'cats') bindCats(); else if (!$('.hh [data-hero]')) pvStop();
   if (r === 'tv') bindTV(); else tvPlace();
-  wPlace(); guideMaybe(); navFixSoon(); followMaybe(r); if (r === 'home' && isIOSdev()) setTimeout(instAsk, 4000); if (r === 'home' || r === 'studio') setTimeout(renameAsk, 2500);
+  wPlace(); guideMaybe(); navFixSoon(); followMaybe(r); if (r === 'home' && isIOSdev()) setTimeout(instAsk, 4000); if (r === 'home' || r === 'studio') setTimeout(renameAsk, 2500); if (!HOST) setTimeout(mailAsk, 6000);
 }
 // the row of category buttons keeps where it was scrolled, and the chosen button stays in view
 let tabsX = 0;
@@ -2157,7 +2162,7 @@ function meHTML() {
   return '<div class="pad" style="margin-top:8px"><div class="card" style="display:flex;gap:14px;align-items:center"><div class="av" style="width:56px;height:56px;font-size:20px">' + esc(initials(me.name || S.user.email)) + '</div><div><b style="font-size:17px">' + esc(me.name || S.user.email) + '</b><div class="muted sm">' + (me.phone ? '+' + esc(me.phone) : esc(S.user.email || '')) + '</div>' +
     (S.staff ? '<span class="tag y">' + (S.staff === 'owner' ? 'Owner' : 'Media team') + '</span>' : st === 'blocked' ? '<span class="tag r">Paused</span>' : '<span class="tag g">Member</span>') + '</div></div>' +
     (S.staff ? '' : '<div class="card" style="margin-top:14px"><b>Unlocked categories</b><div class="muted sm" style="margin-top:6px">' + (unlocked.length ? unlocked.map(c => '🔓 ' + esc(c.name)).join('<br>') : 'None yet. Open a locked category and type its key.') + '</div></div>' +
-      '<div class="card" style="margin-top:14px"><label class="f" style="margin:0">Your name</label><input class="in" id="myname" value="' + esc(me.name || '') + '"><button class="btn sm" id="savename" style="margin-top:10px">Save name</button><p class="dim sm" style="margin:12px 0 0">Forgot your PIN? Ask the media team: they can set a new one for you.</p></div>') +
+      '<div class="card" style="margin-top:14px"><label class="f" style="margin:0">Your name</label><input class="in" id="myname" value="' + esc(me.name || '') + '"><button class="btn sm" id="savename" style="margin-top:10px">Save name</button></div><div class="card" style="margin-top:14px"><b>Email for resetting your PIN</b><p class="muted sm" id="myml" style="margin:6px 0 10px">Loading…</p><button class="btn sm" id="mymb">Add my email</button></div>') +
     (HOST ? '' : meList('later', 'Saved for later', 'Tap the bookmark on any message to keep it here.') + meList('fav', 'Favourites', 'Tap the heart on any message to keep it here.') +
       '<div class="card" style="margin-top:14px"><b>🔔 Reminders</b><p class="muted sm" style="margin:6px 0 10px">Get a notification before services and TV programmes.</p>' + (remOn() ? '<span class="tag g">Reminders are on</span>' : '<button class="btn gold sm" id="remon">Turn on reminders</button>') + '</div>' +
       (igLeft().length ? '<div class="card" data-igc="1" style="margin-top:14px"><b>Follow us on Instagram</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + igLeft().map(([h, t]) => '<button type="button" class="btn gold sm" data-ig="' + h + '">+ Follow ' + esc(t) + '</button>').join('') + '</div></div>' : '')) +
@@ -2168,7 +2173,7 @@ function meHTML() {
     '<button class="btn full" id="signout" style="margin-top:18px">Sign out</button></div>';
 }
 function bindMe() {
-  const ro = $('#remon'); if (ro) ro.onclick = remTurnOn;
+  const ro = $('#remon'); if (ro) ro.onclick = remTurnOn; mailLine();
   const ib = $('#instb'); if (ib) ib.onclick = doInstall;
   const ga = $('#guideagain'); if (ga) ga.onclick = () => { ls.set('cwGuide', null); guideMaybe(true); };
   $('#signout').onclick = async () => { if (confirm('Sign out of ' + S.name + ' on this phone?')) { await AUTH.signOut(); location.hash = 'home'; } };
@@ -2185,6 +2190,7 @@ function authHTML() {
   const staff = authMode === 'staff', up = authMode === 'up';
   const fi = (ic, inner) => '<div class="cfi">' + ic + inner + '</div>';
   const eyeB = id => '<button type="button" class="ceye" data-eye="' + id + '" aria-label="Show"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>';
+  if (RS.v && !HOST) return rsHTML(fi, eyeB);
   const title = staff ? 'Media team sign-in' : up ? 'Join ' + esc(S.name) : 'Welcome back';
   const lead = staff ? 'Use your team email and password.' : up ? 'Watch sermons, services and live streams of The PriestNation. It takes a minute.' : 'Sign in with your phone number and PIN.';
   return '<div class="cwa"><div class="cwa-card"><div class="cwa-vis"><img class="cwlogo" src="logo-t.webp" alt=""><span class="cwa-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>' + esc(S.name) + (HOST ? ' · Media team' : '') + '</span>' +
@@ -2195,15 +2201,63 @@ function authHTML() {
       : '<div class="seg cwa-seg"><button data-m="in" class="' + (authMode === 'in' ? 'on' : '') + '">Sign in</button><button data-m="up" class="' + (up ? 'on' : '') + '">Join</button></div>' +
         (up ? '<label class="f" for="anm">Your full name</label>' + fi('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/></svg>', '<input class="in" id="anm" autocomplete="name" placeholder="As people know you">') : '') +
         '<label class="f" for="aph">Phone number</label>' + fi('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>', '<input class="in" id="aph" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 024 123 4567">') +
+        (up ? '<label class="f" for="amail">Email</label>' + fi('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>', '<input class="in" id="amail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="name@email.com">') + '<p class="dim sm" style="margin:6px 2px 0">Used only if you forget your PIN. No email? Leave it empty.</p>' : '') +
         '<label class="f" for="apin">' + (up ? 'Choose a 6-digit PIN' : 'PIN') + '</label>' + fi('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>', '<input class="in" id="apin" type="password" inputmode="numeric" maxlength="12" autocomplete="' + (up ? 'new-password' : 'current-password') + '" placeholder="••••••">' + eyeB('apin')) +
         (up ? '<label class="f" for="apin2">Type the PIN again</label>' + fi('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>', '<input class="in" id="apin2" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="••••••">') + '<p class="dim sm" style="margin:8px 2px 0">Outside Ghana? Start with + and your country code.</p>' : '')) +
+    (!staff && !up ? '<button type="button" class="cwa-fg" id="afg">Forgot your PIN?</button>' : '') +
     '<div class="err" id="aerr"></div><button class="btn gold full cwa-go" id="ago">' + (staff ? 'Sign in' : up ? 'Create my account' : 'Sign in') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
     (!staff ? '<div class="cwa-div">' + (up ? 'Already joined?' : 'New here?') + '</div><button class="btn full cwa-alt" data-m="' + (up ? 'in' : 'up') + '">' + (up ? 'Sign in instead' : 'Join ' + esc(S.name)) + '</button>' : '') +
-    (!staff && authMode === 'in' ? '<p class="dim sm" style="text-align:center;margin-top:14px">Forgot your PIN? Ask the media team to set a new one.</p>' : '') + '</div></div></div>';
+    '</div></div></div>';
 }
+// a forgotten PIN: a link goes to the email the member saved, and opens the app on "Choose a new PIN"
+const RS = { v: '', t: '', name: '', phone: '', at: 0 }, MAILOK = /^[^\s@<>"',;:()]+@[a-z0-9.-]+\.[a-z]{2,}$/i, PUBW = 'https://tpn-reminders.thepriestnation-inc.workers.dev';
+const pinApi = async (p, b) => { const r = await fetch((S.worker || PUBW) + '/tv/pin/' + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return r.json(); };
+const RSNET = 'Could not connect. Check your internet and try again.';
+function rsHTML(fi, eyeB) {
+  const lk = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>', ph = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>';
+  const B = { ask: ['Reset your PIN', 'Type your phone number. We will send a link to the email on your account.', '<label class="f" for="rph">Phone number</label>' + fi(ph, '<input class="in" id="rph" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 024 123 4567" value="' + esc(RS.phone) + '">') + '<div class="err" id="aerr" role="alert"></div><button class="btn gold full cwa-go" id="rgo">Send me the link</button><p class="dim sm" style="margin:16px 2px 0">No email on your account yet? Ask the media team to set a new PIN for you.</p>'],
+    sent: ['Check your email', 'If this number has an email on it, we sent a link there. Open it to choose a new PIN. The link works once, for 30 minutes.', '<p class="dim sm" style="margin:0 2px">Not there after a few minutes? Look in Spam. If nothing comes, your account may have no email yet. Ask the media team to set a new PIN for you.</p><div class="err" id="aerr" role="status"></div><button class="btn full cwa-alt" id="ragain">Send it again</button>'],
+    wait: ['One moment', 'Opening your link…', '<div class="err" id="aerr"></div>'],
+    bad: ['This link has expired', 'A link works once, for 30 minutes. Ask for a new one and open the latest email.', '<button class="btn gold full cwa-go" id="rnewl">Send me a new link</button>'],
+    set: ['Choose a new PIN', (RS.name ? 'Hello ' + esc(RS.name) + '. ' : '') + 'Your new PIN must be 6 numbers.', '<label class="f" for="rp1">New PIN</label>' + fi(lk, '<input class="in" id="rp1" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="••••••">' + eyeB('rp1')) + '<label class="f" for="rp2">Type it again</label>' + fi(lk, '<input class="in" id="rp2" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="••••••">') + '<div class="err" id="aerr" role="alert"></div><button class="btn gold full cwa-go" id="rsave">Save and sign in</button>'] }[RS.v];
+  return '<div class="cwa"><div class="cwa-card"><div class="cwa-vis"><img class="cwlogo" src="logo-t.webp" alt=""><span class="cwa-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg>' + esc(S.name) + '</span><div class="cwa-copy"><h2>Every message. Every service. Live.</h2><p>The PriestNation’s own TV: sermons, Sacred Service, live streams, rooms and testimonies.</p></div></div>' +
+    '<div class="cwa-form"><button type="button" class="cwa-bk" id="rback">‹ Back</button><h1>' + B[0] + '</h1><p class="cwa-lead">' + B[1] + '</p>' + B[2] + '</div></div></div>';
+}
+function bindRS() {
+  const er = t => { const e = $('#aerr'); if (e) e.textContent = t; }, to = v => { RS.v = v; render(); window.scrollTo(0, 0); }, on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  const ask = async b => { er(''); if (Date.now() - RS.at < 60000) return er('Please wait ' + Math.ceil((60000 - Date.now() + RS.at) / 1000) + ' seconds, then try again.'); b.disabled = true; try { const j = await pinApi('ask', { phone: RS.phone }); if (j.ok) { RS.at = Date.now(); if (RS.v === 'sent') { b.disabled = false; er('Sent again.'); } else to('sent'); return; } er(j.error === 'slow' ? 'Too many tries. Wait a few minutes and try again.' : j.error === 'phone' ? 'Type a full phone number.' : 'Something went wrong. Try again.'); } catch (e) { er(RSNET); } b.disabled = false; };
+  $$('.cwa .in').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { const b = $('#rgo') || $('#rsave'); if (b) b.click(); } });
+  on('#rback', () => { if (RS.v === 'sent') { RS.at = 0; return to('ask'); } RS.t = ''; authMode = 'in'; to(''); }); on('#rnewl', () => { RS.t = ''; RS.at = 0; to('ask'); }); on('#ragain', e => ask(e.currentTarget));
+  on('#rgo', e => { const b = e.currentTarget, p = normPhone($('#rph').value); if (p.length < 9 || p.length > 15) return er('Type a full phone number.'); if ($('#rph').value !== RS.phone) RS.at = 0; RS.phone = $('#rph').value; ask(b); });
+  on('#rsave', async e => {
+    const b = e.currentTarget, p = $('#rp1').value.trim(); er(''); if (!/^[0-9]{6,12}$/.test(p)) return er('The PIN must be 6 numbers (up to 12).'); if ($('#rp2').value.trim() !== p) return er('The two PINs are not the same.');
+    b.disabled = true; let j; try { j = await pinApi('new', { t: RS.t, pin: p }); } catch (x) { b.disabled = false; return er(RSNET); }
+    if (!j.ok) { if (j.error === 'link') return to('bad'); b.disabled = false; return er('Something went wrong. Try again.'); }
+    RS.t = ''; try { await AUTH.signInWithEmailAndPassword(j.login, p); RS.v = ''; toast('Your new PIN is saved. Use it in the app too.', 5000); } catch (x) { authMode = 'in'; to(''); toast('Your new PIN is saved. Sign in with it now.', 5000); }
+  });
+  if (RS.v === 'wait' && !RS.busy) { RS.busy = true; pinApi('look', { t: RS.t }).then(j => { RS.busy = false; RS.name = j.name || ''; if (RS.v === 'wait') to(j.ok ? 'set' : 'bad'); }).catch(() => { RS.busy = false; if (RS.v !== 'wait') return; er(RSNET); setTimeout(() => { if (RS.v === 'wait') render(); }, 5000); }); }
+}
+// members who joined before emails were asked for: asked once, on Home, when nothing else is open
+async function mailSend(m) { const j = await api('/tv/pin/mail', { email: m }); if (!j.ok) throw new Error(j.error || ''); MB.m = j.mail; return j; }
+const MB = { m: null, busy: false };
+async function mailAsk() {
+  if (HOST || MB.busy || !S.user || S.staff || !S.me || S.snap || !String(S.user.email || '').endsWith(MAIL)) return; const nw = ls.get('cwMailNew', null);
+  if (nw) { if (nw.p + MAIL !== S.user.email) return ls.set('cwMailNew', null); MB.busy = true; try { await mailSend(nw.m); ls.set('cwMailNew', null); } catch (e) { if (e.message === 'email') ls.set('cwMailNew', null); } MB.busy = false; return; }
+  if (ls.get('cwMailAsk', null) || !ls.get('cwGuide', null) || route()[0] !== 'home') return; MB.busy = true;
+  try { if (MB.m === null) { const j = await api('/tv/pin/mail', {}); if (!j.ok) return; MB.m = j.mail; } if (MB.m) return ls.set('cwMailAsk', 1);
+    if ($('.ov,#guide,#igs,.sheet,#rcall,.newv') || TV.on || BG.on || (P.el && !P.el.paused) || document.hidden || route()[0] !== 'home' || cwOn()) return; mailSheet(true); } catch (e) {} finally { MB.busy = false; }
+}
+function mailSheet(first) {
+  const s = sheet('<h3>' + (MB.m ? 'Change your email' : 'Add your email') + '</h3><p class="muted sm" style="margin:0 0 6px">If you ever forget your PIN, we will send you a link to reset it.</p><label class="f" for="mbe">Email</label><input class="in" id="mbe" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="name@email.com"><div class="err" id="mber" role="alert"></div><button class="btn gold full" id="mbs" style="margin-top:8px;min-height:52px">Save my email</button><button class="btn full" id="mbn" style="margin-top:10px;min-height:52px">' + (first ? 'Not now' : 'Cancel') + '</button>'); if (first) ls.set('cwMailAsk', 1);
+  $('#mbn', s).onclick = () => { closeSheet(); if (first) toast('You can add it later in your account page.', 3500); }; $('#mbe', s).onkeydown = e => { if (e.key === 'Enter') $('#mbs', s).click(); };
+  $('#mbs', s).onclick = async () => { const m = $('#mbe', s).value.trim().toLowerCase(), b = $('#mbs', s), er = $('#mber', s); if (!MAILOK.test(m)) { er.textContent = 'Check your email address.'; return $('#mbe', s).focus(); } b.disabled = true; er.textContent = ''; try { await mailSend(m); ls.set('cwMailAsk', 1); closeSheet(); toast('Your email is saved ✓'); mailLine(); } catch (e) { b.disabled = false; er.textContent = e.message === 'email' ? 'Check your email address.' : RSNET; } };
+}
+async function mailLine() { const e = $('#myml'); if (!e) return; if (MB.m === null) { try { const j = await api('/tv/pin/mail', {}); if (j.ok) MB.m = j.mail; } catch (x) {} } const f = $('#myml'), b = $('#mymb'); if (f) f.textContent = MB.m ? MB.m : MB.m === null ? '' : 'No email yet'; if (b) { b.textContent = MB.m ? 'Change my email' : 'Add my email'; b.onclick = () => mailSheet(false); } }
 function bindAuth() {
+  if (RS.v && !HOST) bindRS(); const fg = $('#afg'); if (fg) fg.onclick = () => { RS.phone = $('#aph').value.trim(); RS.v = 'ask'; render(); window.scrollTo(0, 0); };
   $$('[data-m]').forEach(b => b.onclick = () => { authMode = b.dataset.m; render(); });
   const go = $('#ago'), err = $('#aerr');
+  if (!go) { $$('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; }); return; }
   $$('.cwa .in').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') go.click(); });
   $$('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; b.setAttribute('aria-label', i.type === 'password' ? 'Show' : 'Hide'); });
   go.onclick = async () => {
@@ -2220,9 +2274,13 @@ function bindAuth() {
       if (authMode === 'up') {
         const name = $('#anm').value.trim(); if (name.length < 2) throw { msg: 'Type your full name.' };
         if ($('#apin2').value.trim() !== pin) throw { msg: 'The two PINs are not the same.' };
-        ls.set('cwPend', { name: name.slice(0, 80), phone });
+        const ml = $('#amail').value.trim().toLowerCase(); if (ml && !MAILOK.test(ml)) throw { msg: 'Check your email address, or leave it empty.' };
+        ls.set('cwPend', { name: name.slice(0, 80), phone }); ls.set('cwMailNew', ml ? { p: phone, m: ml } : null); ls.set('cwMailAsk', 1);
         await AUTH.createUserWithEmailAndPassword(phone + MAIL, pin);
-      } else await AUTH.signInWithEmailAndPassword(phone + MAIL, pin);
+      } else {
+        try { await AUTH.signInWithEmailAndPassword(phone + MAIL, pin); }
+        catch (e) { let ok = false; if (badLogin(e.code)) for (const p of phoneAlts(phone)) { try { await AUTH.signInWithEmailAndPassword(p + MAIL, pin); ok = true; break; } catch (x) { if (!badLogin(x.code)) throw x; } } if (!ok) throw e; }
+      }
     } catch (e) {
       const c = e.code || ''; go.disabled = false;
       err.textContent = e.msg || (c.includes('email-already-in-use') ? 'This number already has an account. Tap “Sign in” instead.' : c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-login') ? (authMode === 'staff' ? 'Email or password is not right.' : 'Phone number or PIN is not right.') : c.includes('too-many-requests') ? 'Too many tries. Wait a few minutes and try again.' : c.includes('network') ? 'No internet connection.' : 'Something went wrong. Try again.');
