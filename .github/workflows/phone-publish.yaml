@@ -1,7 +1,7 @@
-name: Test download
+name: Publish CW Studio 1.0.44
 on:
   push:
-    branches: [cw-phone-test]
+    branches: [cw-publish-44]
 permissions:
   contents: write
   actions: read
@@ -17,6 +17,4 @@ jobs:
           path: dl
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mv dl/CW-Studio-Setup.exe dl/CW-Studio-Phone-Test-Setup.exe
-          gh release create cw-phone-test dl/CW-Studio-Phone-Test-Setup.exe --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --title "CW Studio with phone control (test)" --notes "Test version: CW Scripture from a phone."
+        run: gh release create cw-v1.0.44 dl/CW-Studio-Setup.exe --repo "${{ github.repository }}" --target "$(gh api repos/${{ github.repository }}/commits/cw/phone -q .sha)" --title "CW Studio 1.0.44" --notes "CW Studio update. CW Scripture can now be controlled from a phone on the same Wi-Fi." --latest
