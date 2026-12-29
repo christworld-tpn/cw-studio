@@ -1,0 +1,22 @@
+name: Test download
+on:
+  push:
+    branches: [cw-phone-test]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: CW-Studio-Setup
+          run-id: 52570565306
+          github-token: ${{ github.token }}
+          path: dl
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv dl/CW-Studio-Setup.exe dl/CW-Studio-Phone-Test-Setup.exe
+          gh release create cw-phone-test dl/CW-Studio-Phone-Test-Setup.exe --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --title "CW Studio with phone control (test)" --notes "Test version: CW Scripture from a phone."
