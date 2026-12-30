@@ -1,4 +1,5 @@
 #include "CWLive.hpp"
+#include "CWPush.hpp"
 
 #include <obs.hpp>
 #include <obs-frontend-api.h>
@@ -92,8 +93,9 @@ struct Live {
 	QTcpServer *web = nullptr;
 	QNetworkAccessManager *net = nullptr;
 	QTimer *beat = nullptr;
-	QString dir, url, picture, lastErr, enc, encName;
-	bool receiving = false, quitting = false, told = false, workerOk = false;
+	QString dir, url, picture, lastErr, enc, encName, check;
+	bool receiving = false, quitting = false, told = false, workerOk = false, checking = false;
+	int tellBase = 0;
 	qint64 lastTold = 0;
 } L;
 
@@ -115,7 +117,12 @@ void HideWindow(QProcess *p)
 #endif
 }
 
-bool Online() { return L.receiving && QFile::exists(L.dir + "/master.m3u8"); }
+// the church's own tunnel is used only when someone set one up; otherwise CW Studio sends the video out itself
+bool OwnTunnel() { return !Get("TunnelToken").trimmed().isEmpty() && !Get("TunnelURL").trimmed().isEmpty(); }
+bool Online()
+{
+	return L.receiving && QFile::exists(L.dir + "/master.m3u8") && (OwnTunnel() || CWPushStatus().ready);
+}
 
 /* a secure (https) message to the worker, using the same connection library CW Studio uses for its other
    online features (Qt's own one has no secure connection part on Windows: "TLS initialization failed") */
@@ -170,12 +177,15 @@ void Tell(bool force = false)
 		return;
 	const bool on = Online() && !L.url.isEmpty();
 	const qint64 now = QDateTime::currentMSecsSinceEpoch();
-	if (!force && on == L.told && now - L.lastTold < 20000)
+	// while live: every 20 seconds. Not live: only when that changes, so a second computer stays quiet
+	if (!force && on == L.told && (!on || now - L.lastTold < 20000))
 		return;
 	L.told = on;
 	L.lastTold = now;
 	QJsonObject o{{"key", key}, {"url", L.url}, {"on", on}, {"picture", L.picture}};
-	PostJson((worker + "/tv/live-in").toStdString(), QJsonDocument(o).toJson(QJsonDocument::Compact).toStdString(),
+	const QString other = CWOtherBase(worker);
+	const QString at = L.tellBase % 2 && !other.isEmpty() ? other + "/tv/hls/put/in" : worker + "/tv/live-in";
+	PostJson(at.toStdString(), QJsonDocument(o).toJson(QJsonDocument::Compact).toStdString(),
 		 [](bool ok, std::string err) {
 			 if (!L.root)
 				 return;
@@ -185,6 +195,8 @@ void Tell(bool force = false)
 						     ? "The live key is not the same as the one in Cloudflare. Type it again."
 						     : "Could not reach the CW Studios worker: " + e;
 				 L.told = !L.told; // try again on the next beat
+				 if (e != "wrong live key")
+					 L.tellBase++; // by the other address, in case this network blocks one
 			 } else {
 				 L.lastErr.clear();
 				 L.workerOk = true;
@@ -256,7 +268,7 @@ void StartReceiver()
 	QStringList a{"-hide_banner", "-nostats", "-loglevel", "info", "-listen", "1", "-i", in,
 		      // the original, exactly as CW Studio sends it
 		      "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy", "-f", "hls", "-hls_time", "4", "-hls_list_size", "8",
-		      "-hls_flags", "delete_segments+independent_segments+temp_file",
+		      "-hls_flags", "delete_segments+independent_segments+temp_file", "-hls_delete_threshold", "12",
 		      "-hls_segment_filename", L.dir + "/orig/s%05d.ts", L.dir + "/orig/index.m3u8",
 		      // a copy handed to part 2 over the computer's own network: if part 2 is slow it simply misses
 		      // some of it, and the original is not held back
@@ -281,6 +293,10 @@ void StartReceiver()
 			L.receiving = true;
 			blog(LOG_INFO, "[CW Studio] Live: receiving the stream (%s)", L.picture.toUtf8().constData());
 			WriteMaster();
+			if (!OwnTunnel()) {
+				CWPushStart(L.dir, Get("Worker").trimmed(), Get("Key").trimmed());
+				L.url = "r2:" + CWPushStatus().id;
+			}
 			QTimer::singleShot(800, L.root, []() { StartCopies(); });
 		}
 		QTimer::singleShot(6000, L.root, []() { Tell(); });
@@ -288,6 +304,7 @@ void StartReceiver()
 	QObject::connect(L.ff, &QProcess::finished, L.root, [](int, QProcess::ExitStatus) {
 		const bool was = L.receiving;
 		L.receiving = false;
+		CWPushStop();
 		L.picture.clear();
 		L.ff->deleteLater();
 		L.ff = nullptr;
@@ -370,7 +387,7 @@ void StartCopies()
 	  << "-b:v:1" << "600k" << "-maxrate:v:1" << "650k" << "-bufsize:v:1" << "1200k"
 	  << "-g" << "60" << "-pix_fmt" << "yuv420p" << "-c:a" << "copy"
 	  << "-f" << "hls" << "-hls_time" << "4" << "-hls_list_size" << "8"
-	  << "-hls_flags" << "delete_segments+independent_segments+temp_file"
+	  << "-hls_flags" << "delete_segments+independent_segments+temp_file" << "-hls_delete_threshold" << "12"
 	  << "-var_stream_map" << "v:0,a:0,name:480 v:1,a:1,name:360"
 	  << "-hls_segment_filename" << L.dir + "/%v/s%05d.ts" << L.dir + "/%v/index.m3u8";
 	L.cp = new QProcess(L.root);
@@ -416,7 +433,7 @@ void Serve(QTcpSocket *s, const QByteArray &req)
 	if (method != "GET" && method != "HEAD")
 		return reply(404, "text/plain", "no", "no-store");
 	if (path == "/status") {
-		QJsonObject o{{"receiving", L.receiving}, {"online", Online()}, {"picture", L.picture}, {"worker", L.workerOk}, {"problem", L.lastErr}, {"tunnel", !L.url.isEmpty()}, {"copies", L.cp != nullptr}, {"copiesBy", L.encName}};
+		QJsonObject o{{"receiving", L.receiving}, {"online", Online()}, {"picture", L.picture}, {"worker", L.workerOk}, {"problem", L.lastErr}, {"sending", CWPushStatus().ready}, {"weak", CWPushStatus().weak}, {"stuck", CWPushStatus().stuck}, {"behind", CWPushStatus().behind}, {"mbps", CWPushStatus().mbps}, {"copies", L.cp != nullptr}, {"copiesBy", L.encName}};
 		return reply(200, "application/json", QJsonDocument(o).toJson(QJsonDocument::Compact), "no-store");
 	}
 	static const QRegularExpression ok("^/(master\\.m3u8|(orig|480|360)/(index\\.m3u8|s\\d{5}\\.ts))$");
@@ -460,6 +477,8 @@ void StartTunnel()
 {
 	if (L.quitting || L.cf)
 		return;
+	if (!OwnTunnel())
+		return;
 	const QString exe = FindTool("cloudflared.exe").isEmpty() ? FindTool("cloudflared") : FindTool("cloudflared.exe");
 	if (exe.isEmpty()) {
 		L.lastErr = "The tunnel (cloudflared) is missing from CW Studio's folder.";
@@ -501,6 +520,7 @@ void StartTunnel()
 void StopAll()
 {
 	L.quitting = true;
+	CWPushStop();
 	for (QProcess *p : {L.ff, L.cf, L.cp})
 		if (p) {
 			p->disconnect();
@@ -576,18 +596,54 @@ QString StatusText()
 	QStringList t;
 	t << (L.receiving ? "🔴 Receiving the stream" + (L.picture.isEmpty() ? QString() : " (" + L.picture + ")")
 			  : (L.ff ? "Ready. Press Start Streaming to go live." : "Starting the receiver…"));
-	t << (L.url.isEmpty() ? "Tunnel: connecting…" : "Tunnel: " + L.url);
+	const CWPushInfo up = CWPushStatus();
+	if (OwnTunnel())
+		t << (L.url.isEmpty() ? "Tunnel: connecting…" : "Tunnel: " + L.url);
+	else if (!L.receiving)
+		t << (L.checking ? "Checking that video can leave this computer…" : L.check);
+	else if (up.stuck)
+		t << "⚠️ The video is not getting out" + (up.err.isEmpty() ? QString() : ": " + up.err) + ". Trying again…";
+	else if (!up.ready)
+		t << "Sending the first pieces of the video…";
+	else if (up.weak)
+		t << "⚠️ This internet is slow, so members get the smaller picture for now. The original comes back by itself.";
+	else
+		t << "✅ Sending the video" + (up.mbps > 0 ? QString(" (upload speed about %1 Mbps)").arg(up.mbps, 0, 'f', 1) : QString()) + ".";
 	if (L.receiving)
 		t << (L.cp ? "Smaller copies (480p, 360p) made by " + (L.encName.isEmpty() ? QString("the processor") : L.encName) + "."
 			   : "Starting the smaller copies…");
 	if (Get("Worker").isEmpty() || Get("Key").isEmpty())
 		t << "⚠️ Add the CW Studios worker address and live key so the app knows when you are live.";
 	else
-		t << (Online() && !L.url.isEmpty() && L.workerOk ? "✅ The CW Studios app shows the service as live."
+		t << (Online() && !L.url.isEmpty() && L.workerOk && L.told ? "✅ The CW Studios app shows the service as live."
 								  : (L.workerOk ? "✅ Linked to the CW Studios worker. " : QString()) + "The app will show it as live once the stream arrives.");
 	if (!L.lastErr.isEmpty())
 		t << "⚠️ " + L.lastErr;
 	return t.join("\n");
+}
+
+// sends a small file to the server, so the media team knows before the service that this internet can carry the live
+void Check()
+{
+	const QString worker = Get("Worker").trimmed(), key = Get("Key").trimmed(), role = Role();
+	if (L.checking || L.receiving || OwnTunnel() || worker.isEmpty() || key.isEmpty() || (role != "here" && role != "serve"))
+		return;
+	L.checking = true;
+	CWPushTest(worker, key, [](bool ok, QString err, double mbps) {
+		L.checking = false;
+		if (!L.root)
+			return;
+		const QString speed = QString::number(mbps, 'f', 1);
+		if (!ok)
+			L.check = "⚠️ Video cannot leave this computer: " + err + ". Try another internet, then press Save.";
+		else if (mbps < 1.5)
+			L.check = "⚠️ Video can leave this computer, but the upload is very slow (" + speed + " Mbps). The live may stop and start.";
+		else if (mbps < 5)
+			L.check = "✅ Video can leave this computer (upload about " + speed + " Mbps). Members may get the smaller picture at times.";
+		else
+			L.check = "✅ Video can leave this computer (upload about " + speed + " Mbps).";
+		blog(LOG_INFO, "[CW Studio] Live check: %s", L.check.toUtf8().constData());
+	});
 }
 
 void OpenDialog()
@@ -624,10 +680,18 @@ void OpenDialog()
 	auto *tok = new QLineEdit(Get("TunnelToken"));
 	tok->setEchoMode(QLineEdit::Password);
 	tok->setPlaceholderText("optional: the church's own Cloudflare tunnel token");
-	f->addRow("Own tunnel (optional)", tok);
+	const bool tunnel = !Get("TunnelToken").isEmpty(); // only for a church that already set one up
+	if (tunnel)
+		f->addRow("Own tunnel (optional)", tok);
 	auto *own = new QLineEdit(Get("TunnelURL"));
 	own->setPlaceholderText("optional: that tunnel's address, e.g. https://live.example.org");
-	f->addRow("Own tunnel address", own);
+	if (tunnel)
+		f->addRow("Own tunnel address", own);
+	else
+		for (QLineEdit *e : {tok, own}) {
+			e->setParent(&d);
+			e->hide();
+		}
 	auto *online = new QCheckBox("Online Scripture listening: more accurate, uses the internet (offline backup stays ready)");
 	online->setChecked(Get("Online", "1") != "0");
 	f->addRow("Listening", online);
@@ -676,8 +740,11 @@ void OpenDialog()
 		StartForRole();
 		L.workerOk = false;
 		QTimer::singleShot(500, L.root, []() { Tell(true); });
+		L.check.clear();
+		Check();
 		status->setText(StatusText());
 	});
+	Check();
 	d.exec();
 }
 
@@ -708,6 +775,7 @@ void CWLiveInit()
 	auto *mw = new QTimer(L.root);
 	QObject::connect(mw, &QTimer::timeout, L.root, []() {
 		WriteMaster();
+		Tell();
 		// no new video for 20 seconds: the stream has ended (even if the receiver did not notice)
 		if (L.receiving && L.ff) {
 			const QFileInfo fi(L.dir + "/orig/index.m3u8");
