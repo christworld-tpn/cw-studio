@@ -81,6 +81,7 @@
   .w.t:hover, .w.sel { background: #c87a4a33; }
   .w sup { color: var(--acc2); font-size: 10px; margin-left: 1px; }
   #entry { margin-top: 10px; padding: 10px; border-radius: 9px; background: #101115; border: 1px solid var(--line); display: none; }
+  #entry .lab { font-weight: 700; margin: 12px 0 5px; } #entry .fam button { margin: 0 4px 4px 0; padding: 4px 9px; font-size: 13px; } #entry details { margin-top: 8px; } #entry details p { margin: 5px 0; line-height: 1.45; }
   #entry .lemma { font-size: 24px; } #entry .num { color: var(--acc2); font-weight: 700; }
   /* names */
   .auto { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin-bottom: 8px; background: #101115; }
@@ -221,7 +222,7 @@
     <h2>Word study (Strong's)</h2>
     <div id="words" class="empty">Load a scripture, then tap a word to see the Hebrew or Greek behind it.</div>
     <div id="entry"></div>
-    <div class="hint">Strong's numbers follow the King James wording. Strong's Concordance (1890) is free to use.</div>
+    <div class="hint">Strong's numbers follow the King James wording.</div>
   </div>
 
   <div class="card">
@@ -290,8 +291,9 @@
     <div class="lay" id="smLay">
       <button data-v="classic">Classic (TPN)</button><button data-v="split">With logo block</button><button data-v="centre">Centred</button>
       <button data-v="ribbon">Full-width ribbon</button><button data-v="minimal">Words only</button><button data-v="card">Card</button>
+      <button data-v="scroll-parch">Scroll: old parchment</button><button data-v="scroll-navy">Scroll: navy and gold</button><button data-v="scroll-down">Scroll: rolls down</button>
     </div>
-    <div class="hint">Colours, size, position and moving background: Look tab → Sermon.</div>
+    <div class="hint">Colours, size, position and moving background: Look tab → Sermon. Old parchment keeps its own colours.</div>
   </div>
   <div class="card">
     <h2>Saved sermons — tap one to preview it</h2>
@@ -502,7 +504,7 @@
     <div class="hint">More than 100 free Bibles in English, French, Spanish, Portuguese, German, Chinese, Korean and other languages. Each one downloads once and then works offline.</div>
     <div id="dlList"></div>
   </div>
-  <div class="card"><h2>About</h2><div class="hint" style="margin:0">Bibles are free to use (public domain or free licences). LEB: Lexham English Bible, © Faithlife, used under its free licence. Asante Twi and Akuapem Twi Contemporary Bibles © 1996, 2020 Biblica, Inc., CC BY-SA 4.0. Extra Bibles come from the open Bible Databases collection. Strong's Hebrew &amp; Greek dictionaries (1890).</div></div>
+  <div class="card"><h2>About</h2><div class="hint" style="margin:0">Bibles are free to use (public domain or free licences). LEB: Lexham English Bible, © Faithlife, used under its free licence. Asante Twi and Akuapem Twi Contemporary Bibles © 1996, 2020 Biblica, Inc., CC BY-SA 4.0. Extra Bibles come from the open Bible Databases collection. Strong's Hebrew &amp; Greek dictionaries (1890). Full meanings: STEPBible.org, Tyndale House, Cambridge, CC BY 4.0.</div></div>
 </section>
 </main>
 
@@ -965,7 +967,7 @@ async function drawWords() {
     while ((m = rx.exec(t))) {
       const nums = m[2].match(/[GH]\d+/g), words = m[1];
       const lead = words.match(/^\s*/)[0], word = words.slice(lead.length);
-      html += esc(lead) + (word.trim() ? `<span class="w t" data-n="${nums.join(',')}" data-word="${esc(word.replace(/<\/?em>/g, '').replace(/[,.;:!?]+$/, ''))}">${esc(word)}<sup>${nums.join(' ')}</sup></span>` : `<sup>${nums.join(' ')}</sup>`);
+      html += esc(lead) + (word.trim() ? `<span class="w t" data-v="${v.n}" data-at="${m.index}" data-n="${nums.join(',')}" data-word="${esc(word.replace(/<\/?em>/g, '').replace(/[,.;:!?]+$/, ''))}">${esc(word)}<sup>${nums.join(' ')}</sup></span>` : `<sup>${nums.join(' ')}</sup>`);
       last = rx.lastIndex;
     }
     html += esc(t.slice(last));
@@ -973,23 +975,90 @@ async function drawWords() {
     return (cur.verses.length > 1 ? `<b style="color:var(--acc2)">${v.n}</b> ` : '') + html;
   }).join('<br>');
 }
-$('#words').onclick = async e => {
-  const w = e.target.closest('.w.t'); if (!w) return;
-  document.querySelectorAll('.w.sel').forEach(x => x.classList.remove('sel')); w.classList.add('sel');
+// how a Strong's word goes on the screen: 'in' (in brackets inside the verse), 'scroll' (at the bottom) or 'full' (full screen)
+const wordCfg = Object.assign({ how: 'in', look: 'parch', br: { w: 1, t: 1, n: 0, d: 1 }, parts: { full: 1, root: 1, fam: 1, kjv: 0 } }, load('cwWord', {}));
+const saveWord = () => save('cwWord', wordCfg);
+const cap1 = t => { t = String(t || '').trim(); return t ? t[0].toUpperCase() + t.slice(1) : ''; };
+const shortMean = d => String(d.d || '').replace(/\([^)]*\)/g, '').split(/;|, i\.e\./)[0].replace(/\s+/g, ' ').replace(/\s+([,.;])/g, '$1').trim().replace(/["“”]/g, '').replace(/[,.]$/, '');
+// words made from this one, and the word it came from
+let famIdx = null;
+function family(n) {
+  if (!famIdx) { famIdx = {}; for (const k in STRONGSDICT) for (const x of new Set((STRONGSDICT[k].r || '').match(/[GH]\d+/g) || [])) if (x !== k) (famIdx[x] = famIdx[x] || []).push(k); }
+  const up = ((STRONGSDICT[n] || {}).r || '').match(/[GH]\d+/g) || [];
+  return [...new Set(up.concat(famIdx[n] || []))].filter(k => k !== n && STRONGSDICT[k]);
+}
+function wordVerses(n) {
+  const out = [], rx = new RegExp('\\[' + n + '\\]');
+  for (let b = 0; b < 66; b++) (KJVSTRONGS[b] || []).forEach((c, ci) => c.forEach((t, vi) => { if (rx.test(t)) out.push({ book: b, chapter: ci + 1, verse: vi + 1 }); }));
+  return out;
+}
+const refName = r => CW.BOOKS[r.book] + ' ' + r.chapter + ':' + r.verse;
+function wordData() {
+  const { n, word, d, full, fam } = selWord, P = wordCfg.parts, isFull = wordCfg.how === 'full';
+  const rows = [], text = P.full && full.length ? cap1(full[0]) : cap1(d.d);
+  if (P.full) full.slice(1).filter(x => !x.startsWith('Words close to it')).forEach(x => rows.push(['', x]));
+  if (P.root && d.r) rows.push(['Root', cap1(d.r).replace(/;$/, '')]);
+  if (P.fam && fam.length) rows.push(['Same root', fam.slice(0, isFull ? 10 : 5).map(k => STRONGSDICT[k].w + ' (' + STRONGSDICT[k].t + ')' + (shortMean(STRONGSDICT[k]) ? ', ' + shortMean(STRONGSDICT[k]) : '')).join('; ')]);
+  if (P.kjv && d.k) rows.push(['In the KJV', d.k]);
+  return { kind: 'scroll', design: wordCfg.look, full: isFull, word: d.w || '', say: d.t || '', num: n, right: '“' + word + '”' + (selWord.ref ? ', ' + selWord.ref : ''), text, rows, ref: selWord.ref || '' };
+}
+// the verse with the meaning in brackets right after the word (KJV wording, because Strong's numbers follow it)
+function bracketData() {
+  const { n, d, v, at } = selWord, B = wordCfg.br, ch = KJVSTRONGS[cur.book][cur.chapter - 1];
+  const say = [B.w && d.w, B.t && d.t, B.n && n].filter(Boolean).join(', '), mean = B.d ? shortMean(d) : '', br = '[' + [say, mean].filter(Boolean).join(': ') + ']';
+  const plain = t => t.replace(/\[[GH]\d+\]/g, '').replace(/<\/?em>/g, '').replace(/\s+/g, ' ').trim();
+  const one = x => {
+    const t = ch[x.n - 1] || ''; if (x.n !== v || br === '[]') return plain(t);
+    const rest = t.slice(at), m = rest.match(/^[^\[\]]*/)[0], cut = at + m.replace(/(<\/em>)?[,.;:!?]*\s*$/, '').length;
+    return plain(t.slice(0, cut) + ' @@ ' + t.slice(cut)).replace(' @@ ', ' ' + br).replace(/\](\w)/, '] $1');
+  };
+  const many = cur.verses.length > 1;
+  return { kind: 'verse', ref: cur.label, version: 'KJV', text: cur.verses.map(x => (many ? '[' + x.n + '] ' : '') + one(x)).join(' ') };
+}
+function wordShow() {
+  if (!selWord) return;
+  if (wordCfg.how === 'in') { if (!cur || selWord.at == null) return flash('Tap the word in the scripture first.'); const d = bracketData(); cur.edit = d; fillEditorOnly(d); showNow(); return; }
+  clearOthers('verse'); onAir.verse = wordData(); send({ type: 'show', layer: 'verse', data: onAir.verse, style }); drawPreview();
+}
+function fillEditorOnly(d) { $('#edRef').value = d.ref; $('#edVer').value = d.version; $('#edText').value = d.text; }
+async function openWord(n, word, ref, v, at) {
   const box = $('#entry'); box.style.display = 'block'; box.innerHTML = 'Opening the dictionary…';
   try { await getScript('bibles/STRONGS-DICT.js', () => window.STRONGSDICT); } catch (x) { box.textContent = 'The dictionary is not available.'; return; }
-  const nums = w.dataset.n.split(',').filter(n => n !== 'H853'); // H853 is a grammar marker with no English word
-  const n = nums[0] || w.dataset.n.split(',')[0], d = STRONGSDICT[n] || {};
-  selWord = { n, word: w.dataset.word, d };
+  await getScript('bibles/STRONGS-FULL.js', () => window.STRONGSFULL).catch(() => {});
+  const d = STRONGSDICT[n] || {}, full = (window.STRONGSFULL || {})[n] || [], fam = family(n);
+  selWord = { n, word, d, full, fam, ref, v, at }; drawWord();
+}
+function drawWord() {
+  const { n, word, d, full, fam } = selWord, box = $('#entry'), W = wordCfg;
+  const on = (a, b) => a ? ' class="on"' : '', lv = x => x ? ' class="live"' : '';
   box.innerHTML = `<div class="row"><span class="no lemma">${esc(d.w || '')}</span><span class="no" style="color:var(--muted)">${esc(d.t || '')}</span><span class="grow"></span><span class="no num">${esc(n)}</span></div>
-    <div style="margin-top:4px"><b>“${esc(w.dataset.word)}”</b> — ${esc((d.d || '').trim())}</div>
-    ${d.k ? `<div class="hint">KJV translates it: ${esc(d.k)}</div>` : ''}${d.r ? `<div class="hint">${esc(d.r)}</div>` : ''}
-    ${nums.length > 1 ? `<div class="hint">Also: ${nums.slice(1).map(esc).join(', ')}</div>` : ''}
-    <button class="acc" id="wordShow" style="margin-top:8px">Show this word on screen</button>`;
-  $('#wordShow').onclick = () => {
-    const d2 = { kind: 'verse', ref: '“' + selWord.word + '” — ' + (selWord.d.w || '') + ' (' + (selWord.d.t || '') + ')', version: "Strong's " + selWord.n, text: (selWord.d.d || '').trim() };
-    if (cur) cur.edit = d2; $('#edRef').value = d2.ref; $('#edVer').value = d2.version; $('#edText').value = d2.text; showNow();
-  };
+    <div style="margin-top:4px"><b>“${esc(word)}”</b>, ${esc((d.d || '').trim())}</div>
+    <div class="lab">On the screen</div><div class="seg" id="wHow"><button data-v="in"${on(W.how === 'in')}>In the verse</button><button data-v="scroll"${on(W.how === 'scroll')}>Scroll at the bottom</button><button data-v="full"${on(W.how === 'full')}>Full screen</button></div>
+    ${W.how === 'in' ? `<div class="lab">What goes in the brackets</div><div class="chips" id="wBr"><button data-v="w"${lv(W.br.w)}>${n[0] === 'H' ? 'Hebrew' : 'Greek'} word</button><button data-v="t"${lv(W.br.t)}>Sound</button><button data-v="n"${lv(W.br.n)}>Number</button><button data-v="d"${lv(W.br.d)}>Meaning</button></div>`
+      : `<div class="lab">Scroll design</div><div class="chips" id="wLook"><button data-v="parch"${lv(W.look === 'parch')}>Old parchment</button><button data-v="navy"${lv(W.look === 'navy')}>Navy and gold</button><button data-v="down"${lv(W.look === 'down')}>Rolls down</button></div>
+         <div class="lab">What to show</div><div class="chips" id="wParts"><button data-v="full"${lv(W.parts.full)}>Full meaning</button><button data-v="root"${lv(W.parts.root)}>Root word</button><button data-v="fam"${lv(W.parts.fam)}>Same root</button><button data-v="kjv"${lv(W.parts.kjv)}>KJV words</button></div>`}
+    <div class="row" style="margin-top:12px"><button class="red" id="wordHide">Hide</button><button class="acc" id="wordShow">Show on screen</button></div>
+    ${full.length ? `<details open><summary>Full meaning</summary>${full.map(x => '<p>' + esc(x) + '</p>').join('')}</details>` : ''}
+    ${d.r ? `<div class="lab">Root word</div><div>${esc(cap1(d.r).replace(/;$/, ''))}</div>` : ''}
+    ${fam.length ? `<div class="lab">Same root (tap to open)</div><div class="fam">${fam.slice(0, 24).map(k => `<button data-w="${k}">${esc(STRONGSDICT[k].w)} ${esc(STRONGSDICT[k].t)}</button>`).join('')}</div>` : ''}
+    ${d.k ? `<div class="lab">How the KJV translates it</div><div>${esc(d.k)}</div>` : ''}
+    <details id="wAll"><summary>Every verse with this word</summary><div class="fam" id="wVs">Looking…</div></details>`;
+  box.querySelector('#wAll').ontoggle = e => { if (!e.target.open) return; const v = wordVerses(n); $('#wVs').innerHTML = `<p>${v.length} verse${v.length === 1 ? '' : 's'}</p>` + v.slice(0, 400).map(r => `<button data-r="${r.book},${r.chapter},${r.verse}">${esc(refName(r))}</button>`).join(''); };
+}
+$('#entry').onclick = e => {
+  const b = e.target.closest('button'); if (!b || !selWord) return; const g = b.parentNode.id, v = b.dataset.v;
+  if (b.id === 'wordShow') return wordShow(); if (b.id === 'wordHide') return hideNow();
+  if (b.dataset.w) return openWord(b.dataset.w, shortMean(STRONGSDICT[b.dataset.w]) || STRONGSDICT[b.dataset.w].t, '');
+  if (b.dataset.r) { const [bk, c, vs] = b.dataset.r.split(',').map(Number); return goRef({ book: bk, chapter: c, verse: vs, count: 1 }, false); }
+  if (g === 'wHow') wordCfg.how = v; else if (g === 'wLook') wordCfg.look = v; else if (g === 'wBr') wordCfg.br[v] = wordCfg.br[v] ? 0 : 1; else if (g === 'wParts') wordCfg.parts[v] = wordCfg.parts[v] ? 0 : 1; else return;
+  saveWord(); drawWord();
+  if (onAir.verse && onAir.verse.kind === 'scroll' && wordCfg.how !== 'in') wordShow(); // already on screen: change it there too
+};
+$('#words').onclick = e => {
+  const w = e.target.closest('.w.t'); if (!w) return;
+  document.querySelectorAll('.w.sel').forEach(x => x.classList.remove('sel')); w.classList.add('sel');
+  const nums = w.dataset.n.split(','), n = nums.find(x => x !== 'H853') || nums[0]; // H853 is a grammar marker with no English word
+  openWord(n, w.dataset.word, CW.BOOKS[cur.book] + ' ' + cur.chapter + ':' + w.dataset.v, +w.dataset.v, +w.dataset.at);
 };
 
 /* ---------------- scriptures heard ---------------- */

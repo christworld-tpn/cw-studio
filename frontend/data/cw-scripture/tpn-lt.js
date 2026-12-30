@@ -274,7 +274,8 @@
       const head = data.ref ? `<div class="tpl-small" style="font-size:${28 * k}px;color:${p.small};margin-bottom:${8 * k}px;font-variant:normal;letter-spacing:.04em;font-weight:700">${esc(data.ref)}${data.small ? ` <span style="font-size:.6em;letter-spacing:.14em;opacity:.8">${esc(data.small)}</span>` : ''}</div>` : '';
       body.innerHTML = head + `<div class="tpl-text" style="color:${p.text};text-shadow:${shadow};${data.kind === 'lyrics' && st.align === 'center' ? 'text-align:center' : ''}"></div>`;
       const tx = body.querySelector('.tpl-text');
-      tx.innerHTML = esc(data.text || '').replace(/\[(\d+)\]/g, st.verseNums === false ? '' : `<sup style="color:${p.small};font-size:.6em;margin-right:.2em">$1</sup>`);
+      tx.innerHTML = esc(data.text || '').replace(/\[(\d+)\]/g, st.verseNums === false ? '' : `<sup style="color:${p.small};font-size:.6em;margin-right:.2em">$1</sup>`)
+        .replace(/\[([^\]]*[^\]\d][^\]]*)\]/g, `<span style="color:${p.small}">[$1]</span>`); // a Strong's meaning inside the verse
       let size = (st.textSize || 36) * k, maxL = st.maxLines || 4; tx.style.fontSize = size + 'px';
       let guard = 40; while (tx.scrollHeight > size * 1.3 * maxL + 2 && size > 20 * k && guard--) { size -= 1.5 * k; tx.style.fontSize = size + 'px'; }
       tx.style.maxHeight = size * 1.3 * maxL + 'px'; tx.style.overflow = 'hidden';
@@ -517,6 +518,94 @@
     if (!full) sideOf(el, W);
   }
 
+  /* ---------------- scrolls: Strong's words, sermon and exposition titles ----------------
+     design: 'parch' (old parchment) and 'navy' (the chosen colours) open from the middle to the sides; 'down' rolls downwards.
+     data: {kind:'scroll', design, word, say, num, right, text, rows:[[label, text]]}  or a sermon title {tab, title, sub, caps, glowNum}
+     Words that do not fit move up slowly, wait, and come back. */
+  const SERIF = "'Palatino Linotype','Book Antiqua',Palatino,'Noto Serif',Georgia,'Times New Roman',serif";
+  const SCROLL_CSS = `
+  .tsc{position:absolute;pointer-events:none;box-sizing:border-box}
+  .tsc *{box-sizing:border-box}
+  .tsc-pg{position:relative;overflow:hidden}
+  .tsc-in{position:relative}
+  .tsc-rod{position:absolute;z-index:3}
+  .tsc-rod b{position:absolute;overflow:hidden}
+  .tsc-rod b::after{content:"";position:absolute;inset:0;opacity:0}
+  .tsc-h .tsc-rod b::after{background:repeating-linear-gradient(90deg,#0000 0 30%,#0005 38%,#fff5 46%,#0000 54%);background-size:60% 100%}
+  .tsc-v .tsc-rod b::after{background:repeating-linear-gradient(180deg,#0000 0 30%,#0005 38%,#fff5 46%,#0000 54%);background-size:100% 60%}
+  .tsc-rod i{position:absolute}
+  .tsc-pgw{will-change:clip-path}
+  .tsc.in .tsc-pgw{animation:var(--o) 1.7s .15s cubic-bezier(.55,.05,.2,1) both}
+  .tsc.in .tsc-rod{animation:scA .35s ease both}
+  .tsc.in .tsc-mv{animation:scA .3s ease both,var(--m) 1.7s .15s cubic-bezier(.55,.05,.2,1) both}
+  .tsc.in .tsc-rod b::after{animation:scSpin 1.7s .15s cubic-bezier(.55,.05,.2,1) both}
+  .tsc.in .tsc-in>*{animation:scInk .9s 1.05s ease both}
+  .tsc.out .tsc-pgw{animation:var(--o) .85s cubic-bezier(.8,0,.45,.95) reverse both}
+  .tsc.out .tsc-mv{animation:var(--m) .85s cubic-bezier(.8,0,.45,.95) reverse both}
+  .tsc.out{animation:scA .3s .75s ease reverse both}
+  .tsc-run{animation:scRun linear infinite alternate}
+  @keyframes scA{from{opacity:0}to{opacity:1}}
+  @keyframes scInk{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
+  @keyframes scOH{from{clip-path:inset(-20% 50% -20% 50%)}to{clip-path:inset(-20% 0 -20% 0)}}
+  @keyframes scOV{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes scML{from{left:var(--d)}to{left:0}}
+  @keyframes scMR{from{right:var(--d)}to{right:0}}
+  @keyframes scMV{from{bottom:var(--d)}to{bottom:0}}
+  @keyframes scSpin{0%{opacity:.9;background-position:0 0}85%{opacity:.9}100%{opacity:0;background-position:var(--s)}}
+  @keyframes scRun{0%,14%{transform:none}86%,100%{transform:translateY(var(--r))}}`;
+  const SC_OLD = { ink: '#2b1a0b', hot: '#7a2e12', rod: '#8d6a3a,#f4e3ba 28%,#dfc48c 56%,#866130', cap: '#2d1608,#96602c 38%,#3a1d0b' };
+  function renderScroll(root, data, st) {
+    const doc = root.ownerDocument;
+    if (!doc.getElementById('tsc-css')) { const c = doc.createElement('style'); c.id = 'tsc-css'; c.textContent = SCROLL_CSS; doc.head.appendChild(c); }
+    const was = root.querySelector('.tsc:not(.out)');
+    if (!data) { if (was) { was.classList.remove('in'); was.classList.add('out'); setTimeout(() => was.remove(), 1060); } return; }
+    const W = root.clientWidth || 1920, H = root.clientHeight || W * 9 / 16, k = W / 1920, fs = (st.textSize || 38) / 38;
+    const design = ['parch', 'navy', 'down'].includes(data.design) ? data.design : 'parch', vert = design === 'down', dark = design === 'navy';
+    const p = (data.title == null ? 0 : PALETTES[st.palette]) || PALETTES.navygold; // Strong's keeps navy and gold; titles follow Look > Sermon
+    const c = dark ? { ink: p.text, hot: p.line, rod: `${p.a},${p.b} 32%,${p.a}`, cap: `#7a5212,${p.ring} 38%,#8a5e18` } : SC_OLD;
+    const still = was && was.dataset.d === design; root.querySelectorAll('.tsc').forEach(x => x.remove());
+    const el = doc.createElement('div'); el.className = `tsc ${vert ? 'tsc-v' : 'tsc-h'}${still ? '' : ' in'}`; el.dataset.d = design; root.appendChild(el);
+    el.style.setProperty('--o', vert ? 'scOV' : 'scOH'); el.style.fontFamily = SERIF; el.style.color = c.ink;
+    el.style.filter = `drop-shadow(0 ${10 * k}px ${16 * k}px #0008)`;
+    const title = data.title != null, R = (vert ? 42 : 54) * k, capL = 26 * k, padX = (vert ? 60 : 74) * k, padY = (vert ? 34 : 24) * k;
+    const body = title
+      ? `<div class="tsc-in" style="text-align:center">${data.tab ? `<div style="font:700 ${25 * k}px ${SERIF};letter-spacing:.2em;color:${c.hot};text-transform:uppercase;margin-bottom:${4 * k}px">${esc(data.tab)}</div>` : ''}
+          <div class="tsc-t" style="font-weight:700;font-size:${86 * k * fs}px;line-height:1.08;white-space:nowrap;text-transform:${capsCss(data.caps)}">${titleHTML(data.title, Object.assign({}, p, { line: c.hot, glow: dark ? p.glow : '#d9a44155' }), k, dark ? data.glowNum : false)}</div>
+          ${data.sub ? `<div style="font-size:${36 * k * fs}px;line-height:1.25;margin-top:${6 * k}px;opacity:.9">${lines(data.sub)}</div>` : ''}</div>`
+      : `<div class="tsc-in"><div style="display:flex;align-items:baseline;gap:${18 * k}px;line-height:1.1"><b style="font-size:${58 * k * fs}px;color:${c.hot}">${esc(data.word)}</b><span style="font-size:${32 * k * fs}px">${esc([data.say, data.num].filter(Boolean).join(', '))}</span>
+          <span style="margin-left:auto;font-size:${27 * k * fs}px;font-weight:700;color:${dark ? c.hot : c.ink}">${esc(data.right || '')}</span></div>
+          <div style="font-size:${34 * k * fs}px;line-height:1.3;margin-top:${8 * k}px">${lines(data.text)}</div>
+          ${(data.rows || []).map(([a, b]) => `<div style="font-size:${31 * k * fs}px;line-height:1.3;margin-top:${8 * k}px">${a ? `<b style="color:${c.hot}">${esc(a)}:</b> ` : ''}${esc(b)}</div>`).join('')}</div>`;
+    const paper = dark ? `background:linear-gradient(90deg,${p.a},${p.b} 16%,${p.b} 84%,${p.a});box-shadow:inset 0 ${3 * k}px ${p.line},inset 0 -${3 * k}px ${p.line}` : `background:url(scroll-paper.jpg) center/100% 100% #e3c48d`;
+    // one roller: the turned paper, with a wooden (or gold) knob at each end
+    const rod = mv => vert
+      ? `<div class="tsc-rod${mv ? ' tsc-mv' : ''}" style="left:${-26 * k}px;right:${-26 * k}px;height:${R}px;${mv ? 'bottom:0' : 'top:0'}"><i style="left:${-capL}px;width:${capL + 6 * k}px;top:22%;bottom:22%;border-radius:${9 * k}px 0 0 ${9 * k}px;background:linear-gradient(180deg,${c.cap})"></i><i style="right:${-capL}px;width:${capL + 6 * k}px;top:22%;bottom:22%;border-radius:0 ${9 * k}px ${9 * k}px 0;background:linear-gradient(180deg,${c.cap})"></i><b style="inset:0;border-radius:${10 * k}px;background:linear-gradient(180deg,${c.rod});--s:0 ${600 * k}px"></b></div>`
+      : `<div class="tsc-rod tsc-mv" style="width:${R}px;top:${-14 * k}px;bottom:${-14 * k}px;${mv ? 'right:0' : 'left:0'}"><i style="top:${-capL}px;height:${capL + 6 * k}px;left:24%;right:24%;border-radius:${10 * k}px ${10 * k}px 0 0;background:linear-gradient(90deg,${c.cap})"></i><i style="bottom:${-capL}px;height:${capL + 6 * k}px;left:24%;right:24%;border-radius:0 0 ${10 * k}px ${10 * k}px;background:linear-gradient(90deg,${c.cap})"></i><b style="inset:0;border-radius:${9 * k}px;background:linear-gradient(90deg,${c.rod});${dark ? `box-shadow:inset 0 ${3 * k}px ${p.line},inset 0 -${3 * k}px ${p.line};` : ''}--s:${(mv ? 1 : -1) * 1100 * k}px 0"></b></div>`;
+    el.innerHTML = `<div class="tsc-pgw" style="${vert ? `padding:${R / 2}px 0` : `padding:0 ${R / 2}px`}"><div class="tsc-pg" style="${paper};padding:${padY}px ${padX}px">${body}</div></div>${rod(false)}${rod(true)}`;
+    const pg = el.querySelector('.tsc-pg'), inn = el.querySelector('.tsc-in');
+    // width: a title is as wide as its words; a word study uses most of the screen
+    const maxW = data.full ? .9 * W : (title ? Math.max(60, Math.min(92, (st.width || 70) + 18)) : vert ? 80 : 90) / 100 * W;
+    el.style.width = maxW + 'px';
+    if (title) {
+      const t = el.querySelector('.tsc-t'); let z = parseFloat(t.style.fontSize), n = 60; const side = vert ? 0 : R, room = maxW - side - 2 * padX;
+      while (t.scrollWidth > room + 1 && z > 28 * k && n--) { z *= .96; t.style.fontSize = z + 'px'; }
+      if (t.scrollWidth > room + 1 || z < 60 * k * fs) { t.style.fontSize = 64 * k * fs + 'px'; t.style.whiteSpace = 'normal'; t.style.textWrap = 'balance'; } // a long title: two bigger lines
+      else { inn.style.width = 'max-content'; const w = Math.min(maxW, Math.max(900 * k, inn.offsetWidth + side + 2 * padX)); inn.style.width = ''; el.style.width = w + 'px'; }
+    }
+    el.style.left = (W - el.offsetWidth) / 2 + 'px';
+    // height: longer words are kept in a window and move up slowly
+    const cap = data.full ? Math.min(H * .8, 860 * k) : (title ? 420 : vert ? 330 : 280) * k, full = inn.offsetHeight + 2 * padY;
+    if (full > cap + 4) {
+      pg.style.height = cap + 'px'; const far = full - cap;
+      inn.classList.add('tsc-run'); inn.style.setProperty('--r', -far + 'px'); inn.style.animationDuration = Math.max(9, far / (30 * k) / .72) + 's'; inn.style.animationDelay = '2.4s';
+      const m = `linear-gradient(180deg,#0000 0,#000 ${padY}px,#000 calc(100% - ${padY}px),#0000 100%)`, box = doc.createElement('div'); box.style.cssText = `position:absolute;inset:0;padding:${padY}px ${padX}px;-webkit-mask-image:${m};mask-image:${m}`; pg.appendChild(box); box.appendChild(inn);
+    }
+    if (data.full) { el.style.top = (H - el.offsetHeight) / 2 + 'px'; el.style.boxShadow = '0 0 0 9999px #000a'; }
+    else { place(el, root, st, k); } if (data.full) { /* centred above */ } else if (st.position === 'top') el.style.top = Math.max((st.offsetY || 6) / 100 * H, 46 * k) + 'px'; else if (st.position !== 'center') el.style.bottom = Math.max((st.offsetY != null ? st.offsetY : 8) / 100 * H, 46 * k) + 'px';
+    const w = el.offsetWidth, h = el.offsetHeight;
+    el.querySelectorAll('.tsc-mv').forEach((x, i) => { x.style.setProperty('--m', vert ? 'scMV' : i ? 'scMR' : 'scML'); x.style.setProperty('--d', (vert ? h - R : (w - R) / 2) + 'px'); });
+  }
+
   /* ---------------- lyrics: their own music backgrounds ---------------- */
   const LYR_CSS = `
   .tly{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;opacity:0;transition:opacity .5s ease,transform .5s ease}
@@ -654,5 +743,5 @@
     fit('.tscr-big', 60 * k); fit('.tscr-script', 40 * k);
     el.querySelectorAll('.tscr-ri > div:last-child').forEach(t => { if (t.scrollWidth > room) { let z = parseFloat(getComputedStyle(t).fontSize), g = 40; while (t.scrollWidth > room && g--) { z *= .95; t.style.fontSize = z + 'px'; } } });
   }
-  g.CWTPN = { renderScreen, renderLyrics, LYR_BGS, wordmark, splitName, picFx, sideOf, render, renderSocial, renderSermon, PALETTES, PLATFORMS };
+  g.CWTPN = { renderScreen, renderLyrics, LYR_BGS, wordmark, splitName, picFx, sideOf, render, renderSocial, renderSermon, renderScroll, PALETTES, PLATFORMS };
 })(window);

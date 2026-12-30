@@ -189,6 +189,15 @@
       if (key && root.__tplKey === key) return; root.__tplKey = key;
       if (g.CWTPN && g.CWTPN.renderScreen) g.CWTPN.renderScreen(root, data); return;
     }
+    // scrolls: a Strong's word, or a sermon title with a scroll design (tpn-lt.js)
+    const scr = data && (data.kind === 'scroll' || (data.kind === 'sermon' && /^scroll-/.test(data.design || '')));
+    if (scr || (!data && root.querySelector('.tsc:not(.out)'))) {
+      root.querySelectorAll('.cwlt, .tpl, .tsm').forEach(x => x.remove());
+      const key = data ? JSON.stringify([data, st.palette, st.position, st.offsetY, st.width, st.textSize, root.clientWidth]) : '';
+      if (key && root.__tplKey === key) return; root.__tplKey = key;
+      if (g.CWTPN) g.CWTPN.renderScroll(root, data && Object.assign({}, data, { design: String(data.design || '').replace('scroll-', '') }), st); return;
+    }
+    if (data) root.querySelectorAll('.tsc').forEach(x => x.remove());
     // sermon / message titles (tpn-lt.js)
     if ((data && data.kind === 'sermon') || (!data && root.querySelector('.tsm'))) {
       const old = root.querySelector('.cwlt'); if (old) old.remove();
@@ -266,7 +275,7 @@
     if (data) {
       ref.innerHTML = escH(data.ref || '') + (st.showVersion && data.version ? ' <span style="opacity:.75;font-weight:600;font-size:.62em;letter-spacing:.06em">' + escH(data.version) + '</span>' : '');
       ref.style.display = data.ref ? 'block' : 'none'; ref.style.marginBottom = data.text ? 8 * k + 'px' : '0';
-      tx.innerHTML = escH(data.text || '').replace(/\[(\d+)\]/g, st.verseNums ? '<sup style="color:' + st.refColor + ';font-size:.6em;font-weight:700;margin-right:.2em">$1</sup>' : '');
+      tx.innerHTML = escH(data.text || '').replace(/\[(\d+)\]/g, st.verseNums ? '<sup style="color:' + st.refColor + ';font-size:.6em;font-weight:700;margin-right:.2em">$1</sup>' : '').replace(/\[([^\]]*[^\]\d][^\]]*)\]/g, '<span style="color:' + st.refColor + '">[$1]</span>');
       // shrink the text until it fits in the allowed lines
       let size = st.textSize * k; tx.style.fontSize = size + 'px';
       const maxH = () => size * 1.32 * st.maxLines + 2;
