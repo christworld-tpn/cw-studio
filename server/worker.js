@@ -231,9 +231,11 @@ async function liveIn(req, env) {
   let b; try { b = await req.json(); } catch (e) { return json({ ok: false }, 400); }
   if (!sameKey(b.key, env.CW_LIVE_KEY)) return json({ ok: false, error: 'wrong live key' }, 403);
   const url = String(b.url || '').replace(/\/+$/, '');
-  if (url && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(url)) return json({ ok: false, error: 'bad address' }, 400);
+  if (url && !/^r2:[a-z0-9]{16}$/.test(url) && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(url)) return json({ ok: false, error: 'bad address' }, 400);
   const on = b.on && url ? 1 : 0;
   const before = await getDoc(env, 'tv_private/livein'), was = before ? Number(before.on) === 1 : false;
+  // another computer that is only open (or stopping) must not end the live this one is sending
+  if (!on && was && String(before.url || '').startsWith('r2:') && url !== before.url && Date.parse(before.at) > Date.now() - 70000) return json({ ok: true, on: false, other: true });
   await patch(env, liveDoc(env), { url, on, at: new Date(), picture: String(b.picture || '').slice(0, 20) });
   if (on !== (was ? 1 : 0)) { // phones listen to this record, so they start and stop at once
     const pub = `projects/${project(env)}/databases/(default)/documents/tv_settings/live`;
@@ -259,13 +261,37 @@ async function liveHls(req, env, ctx, url) {
   const key = new Request(LIVE_AT + '/tv/hls-copy/' + encodeURIComponent(st.url) + '/' + piece), cache = caches.default;
   let r = await cache.match(key);
   if (!r) {
-    const up = await fetch(st.url + '/' + piece, { cf: { cacheTtl: 0 } });
+    let up;
+    if (st.url.startsWith('r2:')) { const o = await env.VIDS.get('live/' + st.url.slice(3) + '/' + piece); up = { ok: !!o, status: 404, body: o && o.body }; } // CW Studio sent it here itself
+    else up = await fetch(st.url + '/' + piece, { cf: { cacheTtl: 0 } });
     if (!up.ok) return new Response('not yet', { status: up.status === 404 ? 404 : 502, headers: { ...H, 'cache-control': 'no-store' } });
     r = new Response(up.body, { headers: { 'content-type': list ? 'application/vnd.apple.mpegurl' : 'video/mp2t', 'cache-control': list ? 'public, max-age=1' : 'public, max-age=300' } });
     ctx.waitUntil(cache.put(key, r.clone()));
   }
   const out = new Response(r.body, r); out.headers.set('access-control-allow-origin', '*'); out.headers.set('cache-control', list ? 'no-cache' : 'public, max-age=300');
   return out;
+}
+/* CW Studio sends each piece of the live here itself, as an ordinary secure upload (no tunnel, so no Wi-Fi blocks it).
+   One request carries the piece and the new list; the piece is stored first, so the list never names a missing one. */
+const LIVE_KEEP = 60; // pieces kept per quality (about 4 minutes)
+async function livePut(req, env, ctx, url) {
+  if (!env.CW_LIVE_KEY) return json({ ok: false, error: 'the live key is not set in the worker' }, 503);
+  if (!sameKey(req.headers.get('x-cw-key'), env.CW_LIVE_KEY)) return json({ ok: false, error: 'wrong live key' }, 403);
+  const len = Number(req.headers.get('content-length')); if (!(len >= 0) || len > 60e6) return json({ ok: false, error: 'size' }, 413);
+  if (url.pathname === '/tv/hls/put/test') { const b = await req.arrayBuffer(); return json({ ok: true, got: b.byteLength }); } // "can this computer send?"
+  const m = url.pathname.match(/^\/tv\/hls\/put\/([a-z0-9]{16})\/(master\.m3u8|(orig|480|360)\/(index\.m3u8|s(\d{5})\.ts))$/); if (!m) return json({ ok: false, error: 'bad name' }, 400);
+  const base = 'live/' + m[1] + '/', ts = m[5] !== undefined;
+  await env.VIDS.put(base + m[2], req.body || '', { httpMetadata: { contentType: ts ? 'video/mp2t' : 'application/vnd.apple.mpegurl' } });
+  const list = req.headers.get('x-cw-list'); if (ts && list && list.length < 8000) await env.VIDS.put(base + m[3] + '/index.m3u8', atob(list), { httpMetadata: { contentType: 'application/vnd.apple.mpegurl' } });
+  if (ts && Number(m[5]) >= LIVE_KEEP) ctx.waitUntil(env.VIDS.delete(base + m[3] + '/s' + String(Number(m[5]) - LIVE_KEEP).padStart(5, '0') + '.ts').catch(() => {}));
+  if (m[2] === 'master.m3u8') ctx.waitUntil(liveClean(env, m[1]).catch(() => {}));
+  return json({ ok: true });
+}
+async function liveClean(env, keep) { // what is left of earlier lives (nothing sent for 15 minutes)
+  let cursor; for (let i = 0; i < 5; i++) {
+    const l = await env.VIDS.list({ prefix: 'live/', cursor }), old = l.objects.filter(o => !o.key.startsWith('live/' + keep + '/') && Date.parse(o.uploaded) < Date.now() - 15 * 60e3).map(o => o.key);
+    if (old.length) await env.VIDS.delete(old); if (!l.truncated) return; cursor = l.cursor;
+  }
 }
 const addQ = (u, q) => u + (u.includes('?') ? '&' : '?') + q;
 async function tvPlay(env, who, id, origin) {
@@ -1089,6 +1115,8 @@ export default {
   async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const url = new URL(req.url);
+    if (url.pathname === '/tv/hls/put/in' && req.method === 'POST') return liveIn(req, env); // the same, for networks that block the first address
+    if (url.pathname.startsWith('/tv/hls/put/') && req.method === 'PUT') { try { return await livePut(req, env, ctx, url); } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); } }
     if (url.hostname === 'tv.thepriestnation.org' && url.pathname.startsWith('/tv/hls/') && (req.method === 'GET' || req.method === 'HEAD')) return liveHls(req, env, ctx, url);
     if (url.hostname === 'tv.thepriestnation.org') return url.pathname.startsWith('/e/') && (req.method === 'GET' || req.method === 'HEAD') ? evHtml(req, env, url) : fetch(req);
     if (url.pathname === '/' ) return json({ ok: true, service: 'TPN reminders' });
