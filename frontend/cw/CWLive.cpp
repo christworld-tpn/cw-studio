@@ -433,7 +433,7 @@ void Serve(QTcpSocket *s, const QByteArray &req)
 	if (method != "GET" && method != "HEAD")
 		return reply(404, "text/plain", "no", "no-store");
 	if (path == "/status") {
-		QJsonObject o{{"receiving", L.receiving}, {"online", Online()}, {"picture", L.picture}, {"worker", L.workerOk}, {"problem", L.lastErr}, {"sending", CWPushStatus().ready}, {"weak", CWPushStatus().weak}, {"stuck", CWPushStatus().stuck}, {"behind", CWPushStatus().behind}, {"mbps", CWPushStatus().mbps}, {"copies", L.cp != nullptr}, {"copiesBy", L.encName}};
+		QJsonObject o{{"receiving", L.receiving}, {"online", Online()}, {"picture", L.picture}, {"worker", L.workerOk}, {"problem", L.lastErr}, {"sending", CWPushStatus().ready}, {"weak", CWPushStatus().weak}, {"stuck", CWPushStatus().stuck}, {"behind", CWPushStatus().behind}, {"sendError", CWPushStatus().err}, {"check", L.check}, {"mbps", CWPushStatus().mbps}, {"copies", L.cp != nullptr}, {"copiesBy", L.encName}};
 		return reply(200, "application/json", QJsonDocument(o).toJson(QJsonDocument::Compact), "no-store");
 	}
 	static const QRegularExpression ok("^/(master\\.m3u8|(orig|480|360)/(index\\.m3u8|s\\d{5}\\.ts))$");
@@ -797,6 +797,10 @@ void CWLiveInit()
 		Set("Pointed", "1");
 	}
 	StartForRole();
+	QTimer::singleShot(4000, L.root, []() { // checks the link to the server, and that video can leave this computer
+		Tell(true);
+		Check();
+	});
 	blog(LOG_INFO, "[CW Studio] Live to CW Studios: %s", Role().toUtf8().constData());
 }
 

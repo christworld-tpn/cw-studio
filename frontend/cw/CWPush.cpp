@@ -60,6 +60,8 @@ std::shared_ptr<Session> S;
 struct Up {
 	const char *p;
 	size_t left;
+	const char *from;
+	size_t size;
 	const std::atomic<bool> *stop;
 	qint64 until;
 };
@@ -71,6 +73,15 @@ size_t Give(char *to, size_t s, size_t n, void *u)
 	x->p += k;
 	x->left -= k;
 	return k;
+}
+int Back(void *u, curl_off_t at, int) // the library asks to start over (a connection the server had closed)
+{
+	auto *x = static_cast<Up *>(u);
+	if (at < 0 || (size_t)at > x->size)
+		return CURL_SEEKFUNC_FAIL;
+	x->p = x->from + at;
+	x->left = x->size - (size_t)at;
+	return CURL_SEEKFUNC_OK;
 }
 size_t Take(char *p, size_t s, size_t n, void *u)
 {
@@ -104,7 +115,7 @@ struct Sender { // keeps its connection open between pieces
 		if (!c)
 			return "could not start";
 		curl_easy_reset(c); // settings only: the open connection is kept
-		Up u{body.constData(), (size_t)body.size(), stop, Now() + seconds * 1000LL};
+		Up u{body.constData(), (size_t)body.size(), body.constData(), (size_t)body.size(), stop, Now() + seconds * 1000LL};
 		std::string resp;
 		curl_slist *h = curl_slist_append(nullptr, ("X-CW-Key: " + key).constData());
 		h = curl_slist_append(h, "Expect:");
@@ -118,6 +129,9 @@ struct Sender { // keeps its connection open between pieces
 		curl_easy_setopt(c, CURLOPT_INFILESIZE_LARGE, (curl_off_t)body.size());
 		curl_easy_setopt(c, CURLOPT_READFUNCTION, Give);
 		curl_easy_setopt(c, CURLOPT_READDATA, &u);
+		curl_easy_setopt(c, CURLOPT_SEEKFUNCTION, Back);
+		curl_easy_setopt(c, CURLOPT_SEEKDATA, &u);
+		curl_easy_setopt(c, CURLOPT_HTTP_VERSION, (long)CURL_HTTP_VERSION_1_1);
 		curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, Take);
 		curl_easy_setopt(c, CURLOPT_WRITEDATA, &resp);
 		curl_easy_setopt(c, CURLOPT_NOPROGRESS, 0L);
@@ -314,7 +328,7 @@ void Run(std::shared_ptr<Session> s, int q)
 			std::lock_guard<std::mutex> g(s->m);
 			canSwap = !s->small.isEmpty() && Now() - s->small.last().wall < 25000;
 		}
-		const bool late = here.size() >= (q == 0 ? 4 : 6);
+		const bool late = here.size() >= (q == 0 ? 3 : 6);
 		if (late && canSwap) {
 			weak = true;
 			gap = true;
