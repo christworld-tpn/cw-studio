@@ -1,0 +1,10 @@
+name: Which machines are free
+on: { push: { branches: [cw-probe] } }
+jobs:
+  p:
+    strategy: { fail-fast: false, matrix: { os: [windows-2025-vs2026, windows-2025, windows-2022, ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 3
+    steps:
+      - shell: bash
+        run: ls "/c/Program Files/Microsoft Visual Studio" 2>/dev/null || true
