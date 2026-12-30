@@ -2218,6 +2218,23 @@ void OBSBasicSettings::LoadAdvOutputAudioSettings()
 	ui->advOutTrack6Name->setText(name6);
 }
 
+/* CW Studio: while live, only what the live is using is locked. Where recordings are saved can still be changed, unless a
+   recording is running (then the whole box is locked, as in OBS). */
+static void CWLockExceptPath(QWidget *box, const QList<QWidget *> &keep)
+{
+	if (obs_frontend_recording_active()) {
+		box->setEnabled(false);
+		return;
+	}
+	for (QWidget *w : box->findChildren<QWidget *>()) {
+		bool open = false;
+		for (QWidget *k : keep)
+			open = open || w == k || w->isAncestorOf(k) || k->isAncestorOf(w);
+		if (!open)
+			w->setEnabled(false);
+	}
+}
+
 void OBSBasicSettings::LoadOutputSettings()
 {
 	loading = true;
@@ -2254,10 +2271,10 @@ void OBSBasicSettings::LoadOutputSettings()
 		ui->simpleOutStrEncoder->setEnabled(false);
 		ui->simpleOutStrAEncoderLabel->setEnabled(false);
 		ui->simpleOutStrAEncoder->setEnabled(false);
-		ui->simpleRecordingGroupBox->setEnabled(false);
+		CWLockExceptPath(ui->simpleRecordingGroupBox, {ui->label_18, ui->simpleOutputPath, ui->simpleOutputBrowse});
 		ui->simpleReplayBuf->setEnabled(false);
 		ui->advOutTopContainer->setEnabled(false);
-		ui->advOutRecTopContainer->setEnabled(false);
+		CWLockExceptPath(ui->advOutRecTopContainer, {ui->advOutRecPath, ui->advOutRecPathBrowse});
 		ui->advOutRecTypeContainer->setEnabled(false);
 		ui->advOutputAudioTracksTab->setEnabled(false);
 		ui->advNetworkGroupBox->setEnabled(false);

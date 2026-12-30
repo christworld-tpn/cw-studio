@@ -145,6 +145,8 @@ void OBSBasic::RenameSources(OBSSource source, QString newName, QString prevName
 	if (scene) {
 		OBSProjector::UpdateMultiviewProjectors();
 	}
+	/* CW Studio: scene and camera pictures (and linked phones) show the new name at once */
+	OnEvent(OBS_FRONTEND_EVENT_SCENE_LIST_CHANGED);
 
 	UpdateContextBar();
 	UpdatePreviewProgramIndicators();

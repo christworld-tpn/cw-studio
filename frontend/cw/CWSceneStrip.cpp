@@ -722,7 +722,7 @@ void CWCameraStrip::SetExtraScenes(const std::vector<obs_source_t *> &scenes)
 	bool same = scenes.size() == sceneTiles.size();
 	for (size_t i = 0; same && i < scenes.size(); i++) {
 		OBSSourceAutoRelease s = obs_weak_source_get_source(sceneTiles[i]->weak);
-		same = s.Get() == scenes[i];
+		same = s.Get() == scenes[i] && sceneTiles[i]->name == QString::fromUtf8(obs_source_get_name(scenes[i]));
 	}
 	if (same)
 		return;
