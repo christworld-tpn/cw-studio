@@ -1,8 +1,8 @@
 #include "CWExtras.hpp"
 
-/* After a recording stops, CW Studio offers to send it to CW Host as a draft that viewers cannot see,
+/* After a recording stops, CW Studio offers to send it to CCW Host as a draft that viewers cannot see,
    so the media team can check it, cut it, give it a picture and publish it.
-   It makes a 720p copy first (unless "Original quality" is chosen in Tools > CW Studios Live), takes a picture
+   It makes a 720p copy first (unless "Original quality" is chosen in Tools > CCW Studios Live), takes a picture
    from it, and uploads both in pieces through the church's server, which keeps them in the free video storage.
    The recording on this computer is never changed or deleted. */
 
@@ -137,7 +137,7 @@ struct Sent {
 	long long size = 0;
 };
 
-// uploads one file in pieces; with "doc", the server then adds it to CW Host as a draft
+// uploads one file in pieces; with "doc", the server then adds it to CCW Host as a draft
 Sent Upload(const QString &path, const char *kind, const QString &ext, const QString &type, int pctFrom, int pctTo,
 	    const std::string &docJson = "")
 {
@@ -190,7 +190,7 @@ Sent Upload(const QString &path, const char *kind, const QString &ext, const QSt
 		const qint64 el = QDateTime::currentMSecsSinceEpoch() - t0;
 		const int left = (int)(el / done * (1.0 - done) / 60000.0);
 		if (pctTo - pctFrom > 20)
-			Show(QString("Sending to CW Host… %1%  ·  about %2 left. You can keep using CW Studio.")
+			Show(QString("Sending to CCW Host… %1%  ·  about %2 left. You can keep using CW Studio.")
 				     .arg((int)(done * 100))
 				     .arg(left < 1 ? QString("a minute") : QString::number(left) + " min"),
 			     pctFrom + (int)((pctTo - pctFrom) * done));
@@ -307,7 +307,7 @@ void Pipeline(QString src)
 		return;
 	}
 	const int p0 = Cfg("RecQ", "720") == "orig" ? 10 : 40;
-	// a picture for CW Host, from a tenth of the way in
+	// a picture for CCW Host, from a tenth of the way in
 	RunFF({"-ss", QString::number(dur > 0 ? dur * 0.1 : 5, 'f', 1), "-i", out, "-frames:v", "1", "-vf", "scale=640:-2", "-q:v", "3", pic}, 0, p0, p0, "");
 	std::string th;
 	if (QFile::exists(pic)) {
@@ -323,14 +323,14 @@ void Pipeline(QString src)
 	QFile::remove(out);
 	QFile::remove(pic);
 	if (v.ok) {
-		Show("Sent ✓  It is waiting in CW Host > Library as a draft (viewers cannot see it yet).\n"
+		Show("Sent ✓  It is waiting in CCW Host > Library as a draft (viewers cannot see it yet).\n"
 		     "Check it there, give it a title and picture, then switch on \"Visible to viewers\".",
 		     100, true);
-		blog(LOG_INFO, "[CW Studio] Recording sent to CW Host: %s", fi.fileName().toUtf8().constData());
+		blog(LOG_INFO, "[CW Studio] Recording sent to CCW Host: %s", fi.fileName().toUtf8().constData());
 	} else {
 		Show(QString::fromStdString(v.error == "stopped" ? "Stopped. The recording on this computer is kept as it is."
 								 : "Not sent: " + v.error + ". The recording is kept on this computer; "
-								   "you can upload it in CW Host instead."),
+								   "you can upload it in CCW Host instead."),
 		     -1, true);
 	}
 	running = false;
@@ -344,7 +344,7 @@ void OpenWindow()
 		return;
 	}
 	win = new QDialog(Main());
-	win->setWindowTitle("Sending the recording to CW Host");
+	win->setWindowTitle("Sending the recording to CCW Host");
 	win->setMinimumWidth(460);
 	win->setAttribute(Qt::WA_DeleteOnClose);
 	auto *v = new QVBoxLayout(win);
@@ -376,13 +376,13 @@ void Offer(const QString &file)
 	if (running || Cfg("SendRec", "1") == "0" || Cfg("Worker").isEmpty() || Cfg("Key").isEmpty() || Tool("ffmpeg").isEmpty())
 		return;
 	QMessageBox box(Main());
-	box.setWindowTitle("Send to CW Host?");
+	box.setWindowTitle("Send to CCW Host?");
 	box.setIcon(QMessageBox::Question);
-	box.setText("Send this recording to CW Host?");
+	box.setText("Send this recording to CCW Host?");
 	box.setInformativeText(QFileInfo(file).fileName() +
 			       "\n\nIt goes in as a draft that viewers cannot see, so the media team can check it, cut it and "
 			       "publish it. The recording on this computer stays as it is.");
-	QPushButton *yes = box.addButton("Send to CW Host", QMessageBox::AcceptRole);
+	QPushButton *yes = box.addButton("Send to CCW Host", QMessageBox::AcceptRole);
 	box.addButton("Not this time", QMessageBox::RejectRole);
 	box.setDefaultButton(yes);
 	box.exec();

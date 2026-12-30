@@ -49,7 +49,7 @@
 #include <thread>
 
 int GetAppConfigPath(char *path, size_t size, const char *name); // CW Studio's own settings folder (on D: in portable mode)
-// CW Studio's working files (live pieces, copies for CW Host) live beside its settings, not in Windows' temporary folder,
+// CW Studio's working files (live pieces, copies for CCW Host) live beside its settings, not in Windows' temporary folder,
 // so a computer that keeps CW Studio on another drive keeps all of its work there too
 QString CWWorkDir()
 {
@@ -169,7 +169,7 @@ void PostJson(const std::string &url, const std::string &body, std::function<voi
 	}).detach();
 }
 
-/* tell the CW Studios worker where the video is and whether the service is live */
+/* tell the CCW Studios server where the video is and whether the service is live */
 void Tell(bool force = false)
 {
 	const QString worker = Get("Worker").trimmed(), key = Get("Key").trimmed();
@@ -193,7 +193,7 @@ void Tell(bool force = false)
 				 const QString e = QString::fromStdString(err);
 				 L.lastErr = e == "wrong live key"
 						     ? "The live key is not the same as the one in Cloudflare. Type it again."
-						     : "Could not reach the CW Studios worker: " + e;
+						     : "Could not reach the CCW Studios server: " + e;
 				 L.told = !L.told; // try again on the next beat
 				 if (e != "wrong live key")
 					 L.tellBase++; // by the other address, in case this network blocks one
@@ -589,13 +589,17 @@ QString StatusText()
 {
 	const QString r = Role();
 	if (r == "off")
-		return "Live to CW Studios is off.";
+		return "Live to CCW Studios is off.";
 	if (r == "send")
 		return "This computer sends its stream to the live server at " + Get("ServerIP", "(not set)") +
 		       ". Press Start Streaming as usual.";
 	QStringList t;
 	t << (L.receiving ? "🔴 Receiving the stream" + (L.picture.isEmpty() ? QString() : " (" + L.picture + ")")
 			  : (L.ff ? "Ready. Press Start Streaming to go live." : "Starting the receiver…"));
+	obs_video_info ovi = {};
+	if (obs_get_video_info(&ovi) && ovi.output_height < ovi.base_height && ovi.output_height < 1080)
+		t << QString("⚠️ The picture is made smaller before it is sent and recorded: %1x%2 becomes %3x%4. For full quality choose %1x%2 in Settings > Video > Output (Scaled) Resolution.")
+			     .arg(ovi.base_width).arg(ovi.base_height).arg(ovi.output_width).arg(ovi.output_height);
 	const CWPushInfo up = CWPushStatus();
 	if (OwnTunnel())
 		t << (L.url.isEmpty() ? "Tunnel: connecting…" : "Tunnel: " + L.url);
@@ -613,10 +617,10 @@ QString StatusText()
 		t << (L.cp ? "Smaller copies (480p, 360p) made by " + (L.encName.isEmpty() ? QString("the processor") : L.encName) + "."
 			   : "Starting the smaller copies…");
 	if (Get("Worker").isEmpty() || Get("Key").isEmpty())
-		t << "⚠️ Add the CW Studios worker address and live key so the app knows when you are live.";
+		t << "⚠️ Add the CCW Studios server address and live key so the app knows when you are live.";
 	else
-		t << (Online() && !L.url.isEmpty() && L.workerOk && L.told ? "✅ The CW Studios app shows the service as live."
-								  : (L.workerOk ? "✅ Linked to the CW Studios worker. " : QString()) + "The app will show it as live once the stream arrives.");
+		t << (Online() && !L.url.isEmpty() && L.workerOk && L.told ? "✅ The CCW Studios app shows the service as live."
+								  : (L.workerOk ? "✅ Linked to the CCW Studios server. " : QString()) + "The app will show it as live once the stream arrives.");
 	if (!L.lastErr.isEmpty())
 		t << "⚠️ " + L.lastErr;
 	return t.join("\n");
@@ -650,10 +654,10 @@ void OpenDialog()
 {
 	QWidget *main = static_cast<QWidget *>(obs_frontend_get_main_window());
 	QDialog d(main);
-	d.setWindowTitle("CW Studios Live");
+	d.setWindowTitle("CCW Studios Live");
 	d.setMinimumWidth(520);
 	auto *v = new QVBoxLayout(&d);
-	auto *intro = new QLabel("Send the service straight to the CW Studios app, in the quality CW Studio streams, "
+	auto *intro = new QLabel("Send the service straight to the CCW Studios app, in the quality CW Studio streams, "
 				 "plus smaller copies for weak phone data. No outside video service is needed.");
 	intro->setWordWrap(true);
 	v->addWidget(intro);
@@ -672,10 +676,10 @@ void OpenDialog()
 	f->addRow("", mine);
 	auto *worker = new QLineEdit(Get("Worker"));
 	worker->setPlaceholderText("https://…workers.dev");
-	f->addRow("CW Studios worker", worker);
+	f->addRow("CCW Studios server", worker);
 	auto *key = new QLineEdit(Get("Key"));
 	key->setEchoMode(QLineEdit::Password);
-	key->setPlaceholderText("the live key set in the worker");
+	key->setPlaceholderText("the live key set in Cloudflare");
 	f->addRow("Live key", key);
 	auto *tok = new QLineEdit(Get("TunnelToken"));
 	tok->setEchoMode(QLineEdit::Password);
@@ -695,7 +699,7 @@ void OpenDialog()
 	auto *online = new QCheckBox("Online Scripture listening: more accurate, uses the internet (offline backup stays ready)");
 	online->setChecked(Get("Online", "1") != "0");
 	f->addRow("Listening", online);
-	auto *sendRec = new QCheckBox("After each recording, offer to send it to CW Host as a draft");
+	auto *sendRec = new QCheckBox("After each recording, offer to send it to CCW Host as a draft");
 	sendRec->setChecked(Get("SendRec", "1") != "0");
 	f->addRow("Recordings", sendRec);
 	auto *recQ = new QComboBox();
@@ -788,7 +792,7 @@ void CWLiveInit()
 	});
 	mw->start(2000);
 	FindEncoder();
-	QAction *act = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction("CW Studios Live…"));
+	QAction *act = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction("CCW Studios Live…"));
 	QObject::connect(act, &QAction::triggered, L.root, []() { OpenDialog(); });
 	obs_frontend_add_event_callback(FrontendEvent, nullptr);
 	// first time: Start Streaming goes to this computer's own live server
@@ -801,7 +805,7 @@ void CWLiveInit()
 		Tell(true);
 		Check();
 	});
-	blog(LOG_INFO, "[CW Studio] Live to CW Studios: %s", Role().toUtf8().constData());
+	blog(LOG_INFO, "[CW Studio] Live to CCW Studios: %s", Role().toUtf8().constData());
 }
 
 void CWLiveShutdown()

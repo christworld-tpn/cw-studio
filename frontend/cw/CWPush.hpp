@@ -1,5 +1,5 @@
 #pragma once
-// CW Studio: sends the live to the CW Studios server itself, piece by piece, as ordinary secure uploads (port 443, like
+// CW Studio: sends the live to the CCW Studios server itself, piece by piece, as ordinary secure uploads (port 443, like
 // opening any website). Nothing has to reach this computer from outside, so there is no tunnel for a Wi-Fi to block.
 #include <QString>
 #include <functional>

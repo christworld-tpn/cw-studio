@@ -57,7 +57,7 @@ jobs:
           Get-ChildItem $dir -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
           if (!(Test-Path "$dir/libvosk.dll") -or !(Test-Path "$dir/model/conf/model.conf")) { throw "listening engine files missing" }
 
-      # Live to CW Studios: the receiver (FFmpeg, GPL, like OBS itself) and the free Cloudflare tunnel (cloudflared, Apache 2.0)
+      # Live to CCW Studios: the receiver (FFmpeg, GPL, like OBS itself) and the free Cloudflare tunnel (cloudflared, Apache 2.0)
       - name: Get the live receiver and tunnel
         shell: pwsh
         run: |

@@ -309,7 +309,7 @@
     website:   { name: 'Website', color: '#334155', svg: SV('<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>', false) },
     email:     { name: 'Email', contact: true, color: '#ea4335', svg: SV('<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M4 7l8 6 8-6"/>', false) },
     phone:     { name: 'Phone', contact: true, color: '#15803d', svg: SV('<path d="M7 4l3 3-1.6 2.2a11 11 0 0 0 6.4 6.4L17 14l3 3-2 3c-7.5-.4-13.6-6.5-14-14z"/>') },
-    cwstudios: { name: 'CW Studios', color: '#0b1a40', logo: true }
+    cwstudios: { name: 'CCW Studios', color: '#0b1a40', logo: true }
   };
   // the words above an account: email and phone say "Contact us", the platforms "Follow us" (or your own heading)
   const isContact = a => !!(PLATFORMS[a.p] || {}).contact;

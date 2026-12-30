@@ -227,7 +227,7 @@ void SendText(const std::string &t, bool final, bool ref = false);
    The offline listener still writes words instantly while someone speaks. When they pause, the whole sentence
    is also sent to the church's server, which asks the online listener (Deepgram, taught the Bible's book names)
    to write it down. Its words replace the offline ones. If the internet is slow or down, the offline words are
-   used, so nothing is ever lost. Uses the server address and key already set in Tools > CW Studios Live. */
+   used, so nothing is ever lost. Uses the server address and key already set in Tools > CCW Studios Live. */
 std::atomic<int> onlineFails{0};
 std::atomic<long long> onlinePauseUntil{0};
 std::atomic<bool> onlineUsed{false};
