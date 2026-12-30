@@ -497,12 +497,12 @@
     <button id="reconnect" style="margin-top:8px">Connect again</button>
   </div>
   <div class="card"><h2>Bibles</h2>
-    <div class="hint" style="margin:0 0 8px">Built in: KJV, NHEB, BSB, WEB, LEB, BBE, AKJV, UKJV, MKJV, ASV, YLT, LITV, Douay-Rheims, CPDV, ACV, Jubilee 2000, Darby, Webster, Geneva 1599. All work without internet.</div>
+    <div class="hint" style="margin:0 0 8px">Built in: KJV, NHEB, BSB, WEB, LEB, BBE, AKJV, UKJV, MKJV, ASV, YLT, LITV, Douay-Rheims, CPDV, ACV, Jubilee 2000, Darby, Webster, Geneva 1599, Asante Twi, Akuapem Twi. All work without internet.</div>
     <button id="moreBibles" class="acc">Get more Bibles from the internet</button>
     <div class="hint">More than 100 free Bibles in English, French, Spanish, Portuguese, German, Chinese, Korean and other languages. Each one downloads once and then works offline.</div>
     <div id="dlList"></div>
   </div>
-  <div class="card"><h2>About</h2><div class="hint" style="margin:0">Bibles are free to use (public domain or free licences). LEB: Lexham English Bible, © Faithlife, used under its free licence. Extra Bibles come from the open Bible Databases collection. Strong's Hebrew &amp; Greek dictionaries (1890).</div></div>
+  <div class="card"><h2>About</h2><div class="hint" style="margin:0">Bibles are free to use (public domain or free licences). LEB: Lexham English Bible, © Faithlife, used under its free licence. Asante Twi and Akuapem Twi Contemporary Bibles © 1996, 2020 Biblica, Inc., CC BY-SA 4.0. Extra Bibles come from the open Bible Databases collection. Strong's Hebrew &amp; Greek dictionaries (1890).</div></div>
 </section>
 </main>
 
@@ -512,7 +512,7 @@
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
-const VERSIONS = { KJV: 'King James Version', NHEB: 'New Heart English Bible (easy to read)', BSB: 'Berean Standard Bible', WEB: 'World English Bible', LEB: 'Lexham English Bible', BBE: 'Bible in Basic English (simple words)', AKJV: 'American King James Version', UKJV: 'Updated King James Version', MKJV: 'Modern King James Version', ASV: 'American Standard Version', YLT: "Young's Literal Translation", LITV: "Green's Literal Translation", DRC: 'Douay-Rheims (Catholic)', CPDV: 'Catholic Public Domain Version', ACV: 'A Conservative Version', JUB: 'Jubilee Bible 2000', DBY: 'Darby Bible', WBT: 'Webster Bible', GNV: 'Geneva Bible (1599)' };
+const VERSIONS = { KJV: 'King James Version', NHEB: 'New Heart English Bible (easy to read)', BSB: 'Berean Standard Bible', WEB: 'World English Bible', LEB: 'Lexham English Bible', BBE: 'Bible in Basic English (simple words)', AKJV: 'American King James Version', UKJV: 'Updated King James Version', MKJV: 'Modern King James Version', ASV: 'American Standard Version', YLT: "Young's Literal Translation", LITV: "Green's Literal Translation", DRC: 'Douay-Rheims (Catholic)', CPDV: 'Catholic Public Domain Version', ACV: 'A Conservative Version', JUB: 'Jubilee Bible 2000', DBY: 'Darby Bible', WBT: 'Webster Bible', GNV: 'Geneva Bible (1599)', TWI: 'Asante Twi Bible', TWIAK: 'Akuapem Twi Bible' };
 const BUILT_IN = Object.keys(VERSIONS);
 // Bibles downloaded from the internet (kept on this computer, so they work offline)
 const downloaded = (() => { try { return JSON.parse(localStorage.getItem('cwDownloaded')) || {}; } catch (e) { return {}; } })();
@@ -895,17 +895,17 @@ function bookSuggest(q) {
   return out;
 }
 async function phraseSearch(q) {
-  const words = q.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean); if (!words.length) return [];
+  const words = q.toLowerCase().replace(/’|ʼ/g, "'").replace(/[^\p{L}\p{M}0-9' ]/gu, ' ').split(/\s+/).filter(Boolean); if (!words.length) return [];
   const bible = bibleNow || await getBible(cfg.version), phrase = words.join(' '), exact = [], all = [];
   bible.books.forEach((bk, b) => (bk || []).forEach((ch, c) => (ch || []).forEach((t, v) => {
     if (exact.length >= 40) return;
-    const low = t.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ');
+    const low = t.toLowerCase().replace(/’|ʼ/g, "'").replace(/[^\p{L}\p{M}0-9' ]/gu, ' ').replace(/\s+/g, ' ');
     if (low.includes(phrase)) exact.push({ b, c: c + 1, v: v + 1, t });
     else if (all.length < 40 && words.length > 1 && words.every(w => low.includes(w))) all.push({ b, c: c + 1, v: v + 1, t });
   })));
   return exact.concat(all).slice(0, 40).map(x => ({ kind: 'verse', book: x.b, c: x.c, v: x.v, text: CW.BOOKS[x.b] + ' ' + x.c + ':' + x.v, snip: x.t, words }));
 }
-function hl(t, words) { let h = esc(t); words.filter(w => w.length > 2).forEach(w => { h = h.replace(new RegExp('\\b(' + w.replace(/[^a-z0-9']/g, '') + ')\\b', 'gi'), '<mark>$1</mark>'); }); return h; }
+function hl(t, words) { let h = esc(t); words.filter(w => w.length > 2).forEach(w => { h = h.replace(new RegExp('(?<![\\p{L}\\p{M}])(' + w.replace(/[^\p{L}\p{M}0-9']/gu, '').replace(/'/g, "['’ʼ]") + ')(?![\\p{L}\\p{M}])', 'giu'), '<mark>$1</mark>'); }); return h; }
 function drawSugg() {
   const box = $('#sugg');
   if (!suggItems.length) { closeSugg(); return; }
