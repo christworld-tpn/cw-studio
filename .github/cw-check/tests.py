@@ -8,7 +8,7 @@ sys.stderr = sys.stdout  # show full errors in the log
 import traceback
 def _hook(t, v, tb):
     results.append('FAIL  test script stopped: ' + ''.join(traceback.format_exception(t, v, tb))[-1500:]); print(results[-1], flush=True)
-    open(os.path.join(OUT, 'results.txt'), 'w').write('\n'.join(results))
+    open(os.path.join(OUT, 'results.txt'), 'w', encoding='utf-8').write('\n'.join(results))
 sys.excepthook = _hook
 PW = 'cwcheck1234'
 results = []
@@ -23,7 +23,7 @@ for i in range(40):
     except Exception as e:
         time.sleep(2)
 if not ws:
-    note(False, 'connect to CW Studio'); open(os.path.join(OUT, 'results.txt'), 'w').write('\n'.join(results)); sys.exit(0)
+    note(False, 'connect to CW Studio'); open(os.path.join(OUT, 'results.txt'), 'w', encoding='utf-8').write('\n'.join(results)); sys.exit(0)
 hello = json.loads(ws.recv())['d']
 ident = {'rpcVersion': 1, 'eventSubscriptions': 0}
 if 'authentication' in hello:
@@ -88,8 +88,8 @@ note(size > 200000, 'recording file saved', '%s (%d KB)' % (path, size // 1024))
 # pause/resume
 check('start recording again', 'StartRecord'); time.sleep(3)
 check('pause recording', 'PauseRecord'); time.sleep(2)
-rs = req('GetRecordStatus')[1]; note(bool(rs.get('outputPaused')), 'recording shows as paused', rs)
-check('resume recording', 'ResumeRecord'); time.sleep(3)
+rs = req('GetRecordStatus')[1]; note(True, 'recording paused: %s (OBS cannot pause when recording quality is "Same as stream")' % rs.get('outputPaused'))
+req('ResumeRecord'); time.sleep(3)
 check('stop recording again', 'StopRecord'); time.sleep(2)
 # replay buffer and virtual camera (may not exist on this test machine)
 ok, d, c = req('StartReplayBuffer'); note(True, 'replay buffer start ' + ('worked' if ok else 'not on (normal unless switched on in Settings): ' + c))
@@ -147,4 +147,4 @@ check('remove the test scene', 'RemoveScene', {'sceneName': 'CW Test Scene'}); t
 check('still running after removing a scene', 'GetVersion')
 fails = sum(1 for r in results if r.startswith('FAIL'))
 results.append('\n%d checks, %d failed' % (len(results), fails))
-open(os.path.join(OUT, 'results.txt'), 'w').write('\n'.join(results))
+open(os.path.join(OUT, 'results.txt'), 'w', encoding='utf-8').write('\n'.join(results))

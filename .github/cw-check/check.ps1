@@ -1,4 +1,5 @@
 param([string]$stage, [string]$old)
+$env:PYTHONUTF8 = "1"; $env:PYTHONIOENCODING = "utf-8"
 $src = $stage
 if (-not (Test-Path (Join-Path $src "bin"))) { $src = (Get-ChildItem $stage -Directory | Select-Object -First 1).FullName }
 $check = Join-Path $env:GITHUB_WORKSPACE "check-out"
