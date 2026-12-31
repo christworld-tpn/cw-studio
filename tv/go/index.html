@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Watch live | The PriestNation</title>
 <meta name="description" content="Register to watch the service live. Nothing to download.">
@@ -45,6 +46,9 @@ input:focus,button:focus-visible,a:focus-visible{outline:3px solid #fbaa5c;outli
 .ft{padding:26px 22px 0;color:#9aa6b5;font-size:15px}
 .code{letter-spacing:10px;font:700 28px BC,sans-serif;text-align:center}
 @media(min-width:900px){main{max-width:1060px;min-height:100vh;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:64px;align-items:center;padding:32px}main .fly{border-radius:14px}.in{padding:0}.ft{padding:26px 0 0}h1{font-size:56px}main.live{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start;max-width:1380px;min-height:0}main.live .ch{height:min(calc(100vh - 210px),560px);margin-top:18px}main.live .fly{display:none}.pl{border-radius:14px}main.live .in{padding:0}main.live h1{font-size:38px}}
+
+/* our own colours on every phone: no browser may recolour the page */
+:root{color-scheme:only dark!important}iframe{color-scheme:light}
 </style>
 </head>
 <body>
