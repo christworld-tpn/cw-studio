@@ -18,7 +18,7 @@
 <style>
 :root{--bg:#2a2c30;--bg2:#33363b;--card:#3a3d43;--card2:#2e303500;--line:#c9ccd233;--tx:#f6f6f4;--mut:#c9ccd2;--dim:#9da1a8;--gold:#d6ad4a;--gold2:#f3d891;--goldg:linear-gradient(180deg,#f7e3a0,#d9ad48 45%,#b4862b);--ink:#1d1606;--silver:linear-gradient(180deg,#f4f5f7,#c3c7cd 55%,#9aa0a8);--red:#ff3b4d;--ok:#3ccf8e;--rad:14px;--safeT:env(safe-area-inset-top);--safeB:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 CWI,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 html,body{overscroll-behavior:none}
 body{min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -147,7 +147,7 @@ textarea.in{min-height:90px;resize:vertical}
 .pl .menu{position:absolute;right:10px;bottom:52px;min-width:210px;max-height:78%;overflow:auto;background:#26282cf2;border:1px solid #ffffff22;border-radius:14px;padding:6px;z-index:3}
 .pl .menu button{display:flex;width:100%;justify-content:space-between;gap:16px;padding:10px 12px;border-radius:9px;font-size:14px}
 .pl .menu button:hover,.pl .menu button.on{background:#ffffff14}
-.pl .menu button.on:after{content:"✓";color:var(--gold)}
+.pl .menu button.on:after{content:"";color:var(--gold)}
 .pl .menu .mh{font-size:12px;color:var(--dim);padding:8px 12px 4px;font-weight:700;text-transform:uppercase;letter-spacing:.8px}
 .pl .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#000c;z-index:2}
 .pl .spin{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;border:3px solid #ffffff33;border-top-color:var(--gold);animation:sp 1s linear infinite;pointer-events:none}
@@ -914,7 +914,7 @@ html:has(.wdock.mini,.tvdock.mini) .newv{bottom:calc(186px + var(--safeB))}html.
 @keyframes splW{30%{opacity:.55;transform:scale(.9)}65%{opacity:.9;transform:scale(1.08)}}
 .spl h1{margin:30px 0 0;font:600 clamp(28px,8.6vw,40px)/1.1 Cinzel,Georgia,serif;letter-spacing:.03em;white-space:nowrap;color:#f3d891;background:linear-gradient(100deg,#d6ad4a 0 38%,#fff7d8 50%,#d6ad4a 62% 100%) 100% 0/280% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:splN 1.25s .78s cubic-bezier(.2,.7,.2,1) both}
 @keyframes splN{0%{opacity:0;transform:translateY(14px);background-position:100% 0}35%{opacity:1;transform:none}100%{opacity:1;transform:none;background-position:0 0}}
-.spl p{margin:14px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .42em;font:500 clamp(15px,4.2vw,18px)/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6e7ea}
+.spl p{margin:14px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .42em;font:500 clamp(15px,4.2vw,18px)/1.5 CWI,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6e7ea}
 .spl p span{animation:splP .5s cubic-bezier(.2,.7,.2,1) both}
 .spl p span:nth-child(1){animation-delay:1.12s}.spl p span:nth-child(2){animation-delay:1.38s}.spl p span:nth-child(3){animation-delay:1.64s}
 .spl p b{display:inline-block;width:.5em;height:.5em;margin:0 .32em .08em .1em;border-radius:50%;background:#ff3b4d;animation:splL 1.5s 2s ease-in-out infinite}
@@ -950,6 +950,30 @@ body.pc .bt{--bc:min(33vh,330px)}body.pc .bt img{max-width:min(43vw,820px);botto
 body.pc .hsv:has(.hi.bn) .pv:after,body.pc .hh.cd:has(.hi.bn) .pv:after{background:none}
 body.pc .hh .hi.bn .bdg{display:none}
 }
+/* CCW icons: one line set (Phosphor, MIT), as letters of a small built-in font, so they work in any text */
+@font-face{font-family:CWI;src:url(data:font/woff2;base64,d09GMgABAAAAABRMAAoAAAAAKhAAABQAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAANArKTLpeATYCJANwC3AABCAFVAeDVBsDIbOiTuxVQESV6Aay/zqBG0OFPqzbSMRclbyWyj97RZCcoGjPyHenb8cZTDQc2wKgMEAscvDB+CNGSDLry89lfvPS8r8U+GgE6MSUnpyUM/aUKjjHdpGF0N+aP9A2/51YASYsOTAwQZ3DAD1Awj4DsIJQx4wFsrW6NnCBLpu50n0drsJFl7LKjzCGYyr249CmSqvU8j8nbHMI4O0gFvEXu2W7uAFtoRKQTpqmPjbGnNEzxAA41Jm+wIMdLG0TD3NlKckDBR7Zi7VKq2wHWk74gbl14n/pKlNJhxiSnbmcOckchk/dLVX/nm6vpNXdyrpZ4NkxjXkRlZ3OnEFEFBHLPDMGwvBim2OHBJkjR0FuHt5d2v7DBAORttZWaXQCBxge0DGd8W3LeQkwUcSKp0zsuWE5LboTqzMjTgJRTNLu5HffVGIJ80tCoMOJlOyHBFiIWuNDQwYuj/67rprbDvGWCiwZUGotASzTvbBhYBZE8WDvULpI7J+Jf0DxZqCoNT5giOQooM3EQAAWl+QTqlJUg2xjlQhUBq/koZgYF0n5JfaJpwKh21CWI5UNz/sIW7hMklUv1z2bFH4z3viYQSIOWw1h7TxTWIegSOb/fyuLSbv9nadLOp9rAkkmgLI/LpfHK0eqaYEwzAWHR2M7tveF2rKwmqvWTd3oyurGZqU2rjwXIpJMx9Px1ma8tbV5q2k5LgyD/bYS9pUjnnFcjniKIW+sRLlfo0WjOwVbSL1wu3hs16YvicyeI/UXVOGv8Cx/gdSfE5m9xPX0FW2L44kRtkTjFLXHlqL+RAxjsu+1awds98+YAlQIygEQnZIXKOeEMbbPHXAhjU00FiSxpPx4m6eIiU+NgQ0o+u3PRGZf72Kg975RpSqJzAHntxT+5Q6iLXFSAZIOtsNWmRbjg13DQJc2gcwWUKFJez5ljsjfGCOM8ziZpS2kZ4SYnuePDGgAo/xXvPz9x3hwgfPfFrlkJMx/VjtFudplXVTMOaldaGIKLMVURhc5L9phLGWOQeE2iGIV7XBWsMUgdR6ixbtCpJGY8Wi/7ikyX5nH//yVu/6mv0iYrxz2V6LeUogij+blTrXH7WEK9rg0urT09gScz43qizTIr+FJEVHMsEosymXVCEmlxPR9LhC2hJ0a8B9v0GL5Fk/IsZO++0W5c0T9JSTugre0Vi30AX0pcOIRxm4xEHMI7az0Sc2E1oIEuZ1ykdh8EbyFN+ykYYzT/ox7qPBDVw1JSP0JpJJOcwf1E4xmnAHHasI43pC1ARVdo/iIFBUjJCFxh/t6tjAlU8jx8VmWr1FFHpgMCCmjpatcOFzC52rD7PKVTdDZNUMSt1kJZe4veMDvKqZq3RPl/K8G9uHO1g09mjCrwSph1n/LDtgjXC4EIxl1qG/qKzSTl1nj4ZLD6yQKyEivl1rWKyQA3IaertoetJtpIGtN3XwRcRVUuxIZ3P4ImTXxT+wHHSBgg+iZfGKI0T6Y6QwZdecZM++FgCLgRNDes/Wf8SDKPnSlr5jkclD0ZIjelMDREDA0RAqybXxo+GRW3fZgZKGruOB+56vlh6KwQq2mvWrFvQuQGoYar8LlPOYper8Y5yTZrxiXJPHwRslFGimTygqoKS25GOO9Dmf3hdMPHdlLevgYYCYvdlicl+3A2xTlZsZ4d5fXmQt7LcNUqkFzThLn6DfOeGRLuRto1x3toeRjwp4akc78TUxvubuaMs8of6KHQ12deSOy7XK0d+QYCDVi+loSPYHlcqJBJgjM2gZnIdRZhTtmJuAglahXTe97WvLHRwAjNQL6C9fJ9SO2c/pySQVLvUYF+QsEKczattSJJKWeRtK69mC+WMwdFREl7pox6Nb/TCRdQnT/M+6fwIQRjwJXZ4pdOHAx77LD59wgd+l2LP9CLIaHpa3iRG3YYcIPOee2fgmhPo+Wucxa7njbA8/Ge6zpRgGrzbdQSpSCqUA0D3bvWfMyZFvqvxH2+TbanS+Uf7uH6d2vO4EhdXnboKBsPVY6c8ej6nW7ilx+9yBPlP+bquOG8m3v7BqUQp7xood6bKD+qUrUO53AUWmMYKRt45F9xAorZkRCAk1WjahaHsR+M9YeOmmvYUgxdTlullgQFiRwmc94tJeNxmP6OJJWxb4Ebie6OmbFz3FtP19EMvTUenrNjuOyYnyq2B8dx05kDCAJo7ciBikhQ/V5mBKORb+h83lUxxNjvMu8TxIl1qkmOd2cOgHHHc64n6LAUdfCklX6a0aF05zWZK7M7KehmPWK1+w5n0H5pAy21aNS5h5XORuPP4UxqAnelXZktaT+DKxDnJeNR+rpdlgtt64o5n3piYWg03igWheVAy72UT5VkQ0hZgk95cz5a2IvnIKw4DVG2pX3/JdYEclVbJMwicEh7D9yoARJ/k0cCl52wOH+KMyCp0n3WKRlMCzKSamS+Btqz7nRxBHhqoVkuA89UP/da8Sdqs7xXz0hsB70Sv+zYGgx2KdyX+X5sPtRnwGEnQppRU69OiMdNvsqvyj/4YUZyBi9acK07qSeokE+bX/EtPrDLrcwWTbfZI96WwpOe4gaHsmb6YeFNFlySTWCvYvxHvD+iPMQeOmSolajO1C/xaTaQiWF1INl0/nJTcDMWIdVrktiN7IcShP/ijiLdd0sw/rYo8Y2CV1PdLNxJ3aKBs8AwQQiaXovHGOGuAgTThNVEY4OQR+IqNU6U8CzZaY8UUmhIL+c8rXivKaub0WQHcOhcNVIP3V1RvC4hD3WQu3Z313yslMNJW84cx/cRM19chduGRENUpccKJy67si+d2GU/ejK3zSbcP6KmXnmQUZ15J5YlkKJH2HbZL4ErlCX1ZwWEjKlXQVnB8fTNJJ2h+UNKEHNGU+S5F9xfd0F348KgXMbfM+HovYaEpW/ovkSSmn9cg8zbCf/9Q7Ttz/xNn1/jfbmx0oo5NnKnbfLjJ/+gqnMvFnmCSLQXLeRzgrYpz+yZL0MkDC0OgyRZn34AGHEoi7Vi0ShIJCElAfLLvXo5swJGRdipe40UgaChh/oANpvDBV0+jTWQCJehA6VSmoAhytrIAshZgEiK+ICiNhrzlIQvKQbKi2y7zasQQwMX6vjYxoNxucbQAFfp6/TYbqgAIkkICgIALcqneCdQWUNeexoRWi8dAtz6KdPe5gTXgtQ36wnSMecETdV7noLJJKUQ2oy+q0axdHqb2j/y3PTWmcltE3UtHOkBGkHRzsmYaFNlrZFoDRG1uB9ra19uMZSfTCt/JHOTFKRcGP197wcNOtSUaqAENep5fCQ86vZ4nQGi8UQTl59PqQtujVS6bkwO5PbNnZsGzczE4HIQWZ2D+oFnHrke+/40+P3KtZQqd51Xitz+aHj5fLxoXy+QUD+gPm5Xqu8tRCavne3h2N7+sszRc0rX95Kf3Wbylz1H5xkMu+cfW1nL2dJJkyQQ4rfEoONfET6sGCpa5aHs2mGSpylHoD6AxmZYSszGFIZ2RNmsyR2MvvrC/sj71iFonX+F5aKrK8ddxdcPvJktO+pYSvPBwScv5Bx4X7GfXevIGiYiQ6go6h91AmBtrIGHYaMzFdvn8HqddqypNphK9Qh5NUqkj5Apv4kzNg1BU1NRprRRDOdPm0kkYzOTW5Tbmy41KWuSxB9jAXuF4V+3XmCNTrdGkFenkFAftF5U/0KX/hRD9JG8VP8/OQRZiQB+fQ0zWf5wby4bgqNovsUJBVJtALTOWPCy3IEy+QN2rKss6DVU9fcH57Eri8trWcnJRkE5G6orn88Mb3S9O+0F0HAe57e4c/3n/2vZ7b6GdJap30Z2nIs7lF0M14zfIxHD6sJ72VRWj7FNeGzaKMa5G3Utu0f4Td9yzhNZwnTKlEXMi6DPTO+zChE/Qz5c8xVht6PgVVJs5gwgpBzeeblQZtRxO3wwbj3xdCarquuRm5zpAMFBa9LGhsNghyojnwbqakrM71kWfjE9MzssOQNwVnx8Vs2vX7NEJDFp/gVUyNnaCdPY56eA8JEpycpVDfSkq3H1IDA3CYraWlr8bUX8E58DfOF0oZKHytmC9AFdSl+SGAQajR9eGsr3qfRv9ngnzDdBqTc5bWTkukp9E12q8Ow0ZWV9qPOsKG1bqHEvlTr40cgb3W8The/Ok8mvTTvWI/6ZCXFbIyjBDRHMxe2+yh9FfZXcg7hYlzUj10hFoZtjxTtdzGvUERuD0gj70F3hqSGpCyo2cqx6joCis6MqYsoRZQi2sGxq6WhstDDzvswoVAkitvnfDhUqse5JhPX6ocyGmqufAGXgNKh1vsKjqaJJW0RqTHTszwXVAQknc5lQaM3ZrHr47Qml1IcVyDTR2I+vj6YD1NmoOx0kwDmTY24CKR4UgtXZnCmOpxHpFI0Bb0UaqIVPm5Vcf9tq5Z/TmPRct1mqjPd4eQ8HO29cry7y4u8cYVTsz55eDCHsvUbyF/Eos0n3iXlX+w+nZtaI53nLbYV200WyapnXI/7/TnbKyjVdSPZq7vruMW1Qsnqz0eoS1x3EEeeSeWyZC0/bt3WT4sqyxGfIQD3aBlS10uh9OqQwqLFaroFTXMLEaSo3BW0gjSpQk/cpqR0j7eNHulpSfg450s4zgeENsAMQ6vmTOaS1iI2dNRcO3tOy9feu1dWpjoU1Dewoap5iV4/Rl9gMrWndnX9+Qw2hZ/OAm17pySSbcnpjoY92mnhyQPNTNszkeMRwaKyeDA+cU2FFkQWRm+2TkZbc0FEG/5Jl9Pjk7Jy0nbqdntqCoiP5NuOf1K/fvLZ68I2OXSIYnjRWNQqwua4FR8erojbTFgVhUXzYkQdDpvC1rH5+8mgmFF1vaPTum0P6B5ffvzqwprHF6asy20XJyFvAWNWS6XVTCylIbajwwQpWEaNvg4sid1UML16bG12MfaM7+/PfxbAwMBAvSGQD5+BX5ESEhs4JSurkcAoQKdPfbl4eR1ZO0eg4HIFijlaJpd3dTMdi0en37xVaiEN6TNZl/jkztAXEwuGhZPBMLGCS42ZM6wic44eyMXlhTw15D3AJizNVU3e8vjlrH6DM1kzbdYoAbFEG+lI0gTUu04ClUBVXq6iPUIH0Ee0HHXtMHp9T8/Dh6by6JK5ri4CBkBSTw7aZfF2I6uSwUHTRpqcYCOIFWIbqnvpaHpD/LWCCF4+9PH2AT52v98MXENikNSXi3IHjU5go1oNJ2IQsmOlnYN8DEnidnmI4c1qzCb1zqm7iPzMREg5lEg6Z83J8c72PrRTHC9onmloMuazyz+a+bMmIciyhdHL4GzU1m0xbcgy9qIFC/Tc5YRFo7ecA6ORdpYXu12Qb10KxqT6RskOqCRQReGwpr10j2rYyjraVA+0DT4McOxrATAIVDTRmdjYmNhZVmYQkLPK4A7r8K13W7PefXlJ2WXx1PXGa9YARaQbCh4zgKodVPO2DPkMvAeYwWTnRkTkstmAsJz9ljc6TunqWUiHWDHSHtYS9bhMoVSZ8+hLVb15O0aaTHDt6DQpYL474KsJMTLC5reJhGGE4QsYuaOFUYvoomritdl30jP70D4TakxMSujrB/ia/zFWSGGE8RVxdn+DuEYgzNgyZJ+Cw4JnpEn3QPYxby3eFBfHAE61HyxhHkOlYT3zDO0mhHvuMxjUZAVFqVIqhih92G64i9d0zVMxNPoysk9C4aR5fZVhZk9IMxnaFcPU168lJXFT1MNErs3VL0gvkQjjO0W9cFMgijei243wVNsWnUpIW8hRj5fpFSfo6zr8cLi2HTXyeZ2iAiAU7ZTw+a0tZmLRsjbFeuGR0ASc39gvRz1aia758wv73f3NYSaKznQAL4II1m8oh52gULr3fduwPrRXUr7ukVb3H1Y2xXHfxrzSn6qJlV+0Pl9qe1A1+WNqM6urzUf9MNndLRaPdcsIhL2nenFWqtohnbc/jTDrbaCZtfWbh3YQxn6bqO+BWuYkWfEErsBmsUNGhrRCMjWoCZoXc6Ccl3t4bHl4ma5cTPLg4mtvhTOvDn1QwVtp0gyCE4i76TQX6bK41JVBBfYn5zhEr3uE6i46HItZCJdHJKoHqK5ayMERrOv/isfkl89lLTqA6mkqd7dhcq89xe2pzFTWHuLWaJUSEB5r8sDAZBYP+VgTniVn1mLc8qU0H1+9rucPUitp8+dwEayGKc8Kr1nVyeJHawzdDumXVHVV9b5eNa7tYT1pr3XNddRW1akuMR8fjafJnWLbkOQ/K1RNMhLb6izvbhqajllA3aOW4/1ekY+kckHcPOYjbV1VrR+pwvgwIoJYxOr1cyb7A0bABXPqK4RCC/j0zJQlRCFEhEkLycmmCwEiUp9DxoSyRuoetuh8DLu4kLNufVkYlp+wPsEiBuvXNRjEMefvdAVLC9ABlLZe456GJ6d+3f3VBnhaEa6nEbwpavj+0YZ9kPFA3gwonAqCdQ+Rh2WakuJBfdNp/WUIecn22xej75yHoHBdLPEu3CsesvcolEpFCxw0cr6/vsNcepEL578twbJq8FW+DRc8dOL/nkA4AwAEsBgg/sULqhXQaw4ChwixioeaEQz61Y77sHZoLyyBnUBru1XjyLFlaaUW6gAP/EwTJy62ImRkpbt69SUUKnUQI7MCoisFkt3oZhvZOHlhwzmgLxZwuGdA53RLX3ztSNOrEh9YYcil8O1wyJK+kK//3POJBPKEDKV6oqZk3PzB4Z8XhHFUTeqGadmO6/H6/FZbYy2JTKHS6AymGLHixEuQKEkyBycXNw8vH78UqdKky5ApS7YcufLk5647QrwiTCjjQiptrOfiV9FihAllXEiljfVc/MyIMKGMC6m0sZ6LnwURJnQZAAAA) format("woff2");font-display:block}
+.ci,.gi{font-style:normal;font-weight:400;font-family:CWI}
+.gi{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;font-size:17px;line-height:1;margin-right:11px;vertical-align:middle;flex:none;color:#f3f3f5}
+/* liquid glass you can press: a bright rim, a soft belly, light under the finger, and it sinks */
+.gi,.opt .ic,.btn:not(.gold),.chip:not(.on),.ib,.pl .bar button{--lx:50%;--ly:0%}
+.gi,.opt .ic{background:radial-gradient(120% 90% at 50% -20%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.05))!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1.5px 1px rgba(255,255,255,.5),inset 0 -5px 9px rgba(255,255,255,.07),inset 0 -1px 1px rgba(0,0,0,.35),0 4px 11px rgba(0,0,0,.34)}
+.btn:not(.gold):not(.red){background:radial-gradient(90% 130% at 50% -45%,rgba(255,255,255,.4),rgba(255,255,255,0) 66%),linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07))!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1.5px 1px rgba(255,255,255,.48),inset 0 -6px 10px rgba(255,255,255,.07),inset 0 -1px 1px rgba(0,0,0,.32),0 5px 14px rgba(0,0,0,.32)!important}
+body #acts .btn:not(#agive):not(.on){background:radial-gradient(90% 130% at 50% -45%,rgba(255,255,255,.4),rgba(255,255,255,0) 66%),linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07))!important;border:1px solid rgba(255,255,255,.2)!important;color:#fff!important;box-shadow:inset 0 1.5px 1px rgba(255,255,255,.48),inset 0 -6px 10px rgba(255,255,255,.07),0 5px 14px rgba(0,0,0,.32)!important}
+body #acts .btn.on{background:linear-gradient(180deg,rgba(243,216,145,.34),rgba(214,173,74,.16))!important;border:1px solid #f3d891aa!important;color:#f6dfa3!important}
+body #acts #agive,.top .givebtn,.gpill.g{background:radial-gradient(90% 130% at 50% -45%,rgba(255,255,255,.75),rgba(255,255,255,0) 66%),linear-gradient(#f3d891,#c99a38)!important;box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 -5px 9px rgba(255,235,180,.45),inset 0 -1px 1px rgba(90,60,0,.4),0 5px 14px rgba(0,0,0,.34)!important}
+.top .givebtn{display:inline-flex;align-items:center;gap:7px}.top .givebtn .ci,#acts .ci{font-size:15px}
+.acts{padding-bottom:16px!important}
+.chip:not(.on){box-shadow:inset 0 1.5px 1px rgba(255,255,255,.4),inset 0 -4px 8px rgba(255,255,255,.06),0 3px 9px rgba(0,0,0,.26)}
+.opt>span:last-child:not(.tx):not(.ic){color:var(--dim)}
+.btn,.chip,.ib,.givebtn,.gpill,.opt .ic,.gi{transition:transform .16s cubic-bezier(.3,1.5,.5,1),filter .16s;-webkit-tap-highlight-color:transparent}
+.btn:active:not(:disabled),.chip:active,.ib:active,.givebtn:active,.gpill:active,.opt:active .ic,.item:active .gi{transform:scale(.94);filter:brightness(1.28)}
+@media (prefers-reduced-motion:reduce){.btn,.chip,.ib,.givebtn,.gpill,.opt .ic,.gi{transition:none}}
+svg.pi{fill:currentColor!important;stroke:none!important}svg.pi .b,.lon svg.pi .a{display:none}.lon svg.pi .b{display:inline}
+/* views, like YouTube */
+.vc .vwn,.yv .vwn,.item .vwn{display:block;white-space:nowrap}.vc .vwn:not(:empty):before,.yv .vwn:not(:empty):before,.item .vwn:not(:empty):before{content:none}
+.winfo{padding-bottom:13px!important}.winfo .vwn{white-space:nowrap}
+@media (max-width:899px){body .top .brand b{font-size:15px!important;white-space:nowrap}body .top .givebtn{padding:0 13px;gap:5px}}#acts .btn{gap:6px}
+.winfo .vwn{font-weight:700;color:#fff}
 </style>
 </head>
 <body>
@@ -999,7 +1023,7 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 const S = { name: self.CW_NAME || 'CCW Studios', user: null, uid: '', staff: '', me: null, cats: [], vids: [], grants: {}, set: {}, live: {}, ch: null, worker: '', unsub: [], q: '', stab: 'publish', vfilter: 'ok', ptList: null, ready: false };
 let AUTH, DB;
 const GIVEI = {
-  env: '<svg viewBox="0 0 32 32" fill="none" stroke="url(#gg)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="8" width="24" height="17" rx="2.5"/><path d="M4.8 9.2 16 18l11.2-8.8"/><path d="M4.8 24 12.6 15.4M27.2 24l-7.8-8.6"/></svg>',
+  env: '<svg viewBox="0 0 256 256" style="fill:url(#gg);stroke:none"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z"/></svg>',
   partner: '<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" stroke="url(#gg)" stroke-width="2"/><ellipse cx="16" cy="16" rx="5.5" ry="12" stroke="url(#gg)" stroke-width="1.5" opacity=".8"/><path d="M4.5 12h23M4.5 20h23" stroke="url(#gg)" stroke-width="1.5" opacity=".8"/><path d="M16 24.5l-5-4.6a3 3 0 014.2-4.3l.8.8.8-.8a3 3 0 014.2 4.3z" fill="url(#gg)" stroke="#0b1838" stroke-width="1.2"/></svg>',
   momo: '<svg viewBox="0 0 24 24" fill="none" stroke="#f3d891" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3M9.5 9.5l2.5 2.5 3-4"/></svg>',
   card: '<svg viewBox="0 0 24 24" fill="none" stroke="#f3d891" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19" stroke-width="2.2"/><path d="M6 15h4"/></svg>',
@@ -1025,13 +1049,24 @@ const ICON = {
   fs: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3zm11-5h5v5h-2V6h-3zM6 15v3h3v2H4v-5zm12 0h2v5h-5v-2h3z"/></svg>',
   mini: '<svg viewBox="0 0 24 24"><path d="M4 5h16a1.5 1.5 0 0 1 1.5 1.5V12h-2V7h-15v10H11v2H4a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 4 5zm10 9h7.5v5H14z"/></svg>',
   pip: '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm2 2v10h14V7zm6 5h7v4h-7z"/></svg>',
+  search: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg>',
+  back: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg>',
+  play: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>',
+  pause: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z"/></svg>',
+  fs: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M216,48V88a8,8,0,0,1-16,0V56H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,200H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-40a8,8,0,0,0-8,8v32H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM88,40H48a8,8,0,0,0-8,8V88a8,8,0,0,0,16,0V56H88a8,8,0,0,0,0-16Z"/></svg>',
+  fsx: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M152,96V48a8,8,0,0,1,16,0V88h40a8,8,0,0,1,0,16H160A8,8,0,0,1,152,96ZM96,152H48a8,8,0,0,0,0,16H88v40a8,8,0,0,0,16,0V160A8,8,0,0,0,96,152Zm112,0H160a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V168h40a8,8,0,0,0,0-16ZM96,40a8,8,0,0,0-8,8V88H48a8,8,0,0,0,0,16H96a8,8,0,0,0,8-8V48A8,8,0,0,0,96,40Z"/></svg>',
+  gearp: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></svg>',
+  pip: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M216,48H40A16,16,0,0,0,24,64V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V64A16,16,0,0,0,216,48ZM40,64H216v56H136a8,8,0,0,0-8,8v64H40ZM216,192H144V136h72v56Z"/></svg>',
+  mini: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M213.66,53.66,163.31,104H192a8,8,0,0,1,0,16H144a8,8,0,0,1-8-8V64a8,8,0,0,1,16,0V92.69l50.34-50.35a8,8,0,0,1,11.32,11.32ZM112,136H64a8,8,0,0,0,0,16H92.69L42.34,202.34a8,8,0,0,0,11.32,11.32L104,163.31V192a8,8,0,0,0,16,0V144A8,8,0,0,0,112,136Z"/></svg>',
+  rw: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"/><text x="128" y="156" text-anchor="middle" font-size="76" font-weight="700" fill="currentColor">10</text></svg>',
+  ff: '<svg viewBox="0 0 256 256" style="fill:currentColor;stroke:none"><path d="M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z"/><text x="128" y="156" text-anchor="middle" font-size="76" font-weight="700" fill="currentColor">10</text></svg>',
 };
 /* putting the app on the home screen: Android asks with one tap; iPhone needs Share → Add to Home Screen (Apple allows no other way) */
 const INST = { ev: null };
 const isInstalled = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true || !!self.CW_DESKTOP;
 const isIOSdev = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.ev = e; setTimeout(instAsk, 3000); });
-addEventListener('appinstalled', () => { INST.ev = null; toast('CCW Studios is on your home screen ✓'); });
+addEventListener('appinstalled', () => { INST.ev = null; toast('CCW Studios is on your home screen '); });
 async function doInstall() { const e = INST.ev; if (!e) return; INST.ev = null; try { e.prompt(); await e.userChoice; } catch (x) {} closeSheet(); if (route()[0] === 'me') render(); }
 /* Add to Home Screen: on iPhone a step-by-step guide (Safari has no install button for web apps); on Android and computers the phone's own Install button */
 const HSG = '<style>.hsg{text-align:center;padding:4px 2px 0}.hsg h3{margin:10px 0 4px;font-size:19px}.hsg .st{font-size:12px;color:var(--gold2);letter-spacing:.02em;margin-top:2px}.hsg .tx{color:var(--mut);font-size:15px;line-height:1.55;margin:8px 4px 14px;min-height:46px}.hsg .tx b{color:var(--tx)}' +
@@ -1056,8 +1091,8 @@ function hsSteps() {
   const st = [];
   if (!isSafariI()) st.push({ t: 'Open this page in Safari', x: 'Adding to the Home Screen works best from <b>Safari</b>. Copy the link, open Safari, paste it in the address bar and go.', f: '<div class="page"><div class="ln" style="width:50%"></div><div class="ln"></div></div><div class="sbar"><span class="u hi" style="border-radius:16px;padding:8px 0">' + SITE() + '</span></div>', b: '<button class="btn gold full" id="hscopy">Copy the link</button>' });
   st.push({ t: 'Tap the ••• button', x: 'At the bottom of Safari, tap the <b>•••</b> button next to the address bar. <span style="font-size:13px">(On older iPhones, tap the <b>Share</b> button ' + share + ' and skip to step ' + (st.length + 3) + '.)</span>', f: bar(true) });
-  st.push({ t: 'Tap Share', x: 'A small menu opens. Tap <b>Share</b>.', f: bar(false).replace('<div class="sbar">', '<div class="sbar" style="opacity:.35">') + '<div class="menu"><div>Add Bookmark <span>☆</span></div><div class="hi">Share <span>' + share + '</span></div><div>Find on Page <span>⌕</span></div></div>' });
-  st.push({ t: 'Tap Add to Home Screen', x: 'Scroll down the list and tap <b>Add to Home Screen</b>.', f: '<div class="menu" style="left:12px;right:12px;width:auto;top:12px;bottom:auto"><div>Copy <span>⧉</span></div><div>Add to Reading List <span>◯</span></div><div>Add to Favourites <span>☆</span></div><div class="hi">Add to Home Screen <span>⊞</span></div></div>' });
+  st.push({ t: 'Tap Share', x: 'A small menu opens. Tap <b>Share</b>.', f: bar(false).replace('<div class="sbar">', '<div class="sbar" style="opacity:.35">') + '<div class="menu"><div>Add Bookmark <span></span></div><div class="hi">Share <span>' + share + '</span></div><div>Find on Page <span></span></div></div>' });
+  st.push({ t: 'Tap Add to Home Screen', x: 'Scroll down the list and tap <b>Add to Home Screen</b>.', f: '<div class="menu" style="left:12px;right:12px;width:auto;top:12px;bottom:auto"><div>Copy <span>⧉</span></div><div>Add to Reading List <span></span></div><div>Add to Favourites <span></span></div><div class="hi">Add to Home Screen <span>⊞</span></div></div>' });
   st.push({ t: 'Tap Add', x: 'Leave <b>Open as Web App</b> switched on, then tap <b>Add</b> at the top right.', f: '<div class="add"><div class="tp"><span>Cancel</span><span style="color:#e7e7ea">Add to Home Screen</span><b class="hi">Add</b></div><div style="display:flex;gap:10px;align-items:center"><img class="ic" src="' + ICO() + '" alt=""><div><b>' + nm + '</b><div style="color:#9da1a8;font-size:11.5px">' + SITE() + '</div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff14">Open as Web App <span class="tg"></span></div></div>' });
   st.push({ t: 'Done', x: 'The <b>' + nm + '</b> icon is now on your Home Screen. Open the app from there each time.', f: '<div class="home">' + '<span></span>'.repeat(5) + '<div class="me"><img src="' + ICO() + '" alt="">' + nm + '</div>' + '<span></span>'.repeat(2) + '</div>', last: 1 });
   return st;
@@ -1141,11 +1176,11 @@ function igSheet(first) {
   const go = () => { last = L[i][0]; out = Date.now(); igOpen(last); };
   const draw = auto => { const [h, t] = L[i];
     d.innerHTML = '<div class="igx"><button type="button" class="shx" id="igb">‹ Back</button><b>Follow us on Instagram</b><span></span></div><div class="igm">' + (L.length > 1 ? '<div class="igd">' + L.map((_, k) => '<i class="' + (k < i ? 'ok' : k === i ? 'on' : '') + '"></i>').join('') + '</div>' : '') +
-      '<div class="iga"><img src="logo.png" alt=""></div><h2>' + esc(t) + '</h2><p class="igu">@' + esc(h) + '</p>' + (i ? '<p class="igt">✓ Thank you. One more to go.</p>' : '') +
+      '<div class="iga"><img src="logo.png" alt=""></div><h2>' + esc(t) + '</h2><p class="igu">@' + esc(h) + '</p>' + (i ? '<p class="igt"> Thank you. One more to go.</p>' : '') +
       '<button type="button" class="btn gold igf" id="igf">' + (auto ? 'Opening Instagram…' : 'Follow @' + esc(h)) + '</button><button type="button" class="igl" id="iga2">I already follow this one</button></div>';
     $('#igb', d).onclick = end; $('#igf', d).onclick = go; $('#iga2', d).onclick = () => { igMark(h); next(false); };
     if (auto) { go(); setTimeout(() => { const b = $('#igf', d); if (b && !document.hidden) b.textContent = 'Follow @' + h; }, 1800); } };
-  const next = auto => { if (++i < L.length) return draw(auto); off(); d.innerHTML = '<div class="igm"><div class="igk">✓</div><h2>Thank you</h2><p class="igu">You are following both accounts.</p></div>'; setTimeout(end, 1500); };
+  const next = auto => { if (++i < L.length) return draw(auto); off(); d.innerHTML = '<div class="igm"><div class="igk"></div><h2>Thank you</h2><p class="igu">You are following both accounts.</p></div>'; setTimeout(end, 1500); };
   const back = () => { if (document.hidden || !last || !out) return; const away = Date.now() - out; if (away < 2500) return; const h = last; last = ''; out = 0; igMark(h); next(true); };
   const vis = () => { if (!document.hidden) back(); }, off = () => { document.removeEventListener('visibilitychange', vis); removeEventListener('focus', back); };
   document.addEventListener('visibilitychange', vis); addEventListener('focus', back); draw(false); requestAnimationFrame(() => d.classList.add('igon'));
@@ -1153,7 +1188,7 @@ function igSheet(first) {
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-ig]'); if (!a) return; e.preventDefault(); igSheet(a.dataset.ig); }, true);
 function followCard() {
   const L = igLeft(); if (!L.length) return; const d = document.createElement('div'); d.id = 'fwc'; d.className = 'fwc gl'; document.body.appendChild(d);
-  d.innerHTML = '<button class="fwx" aria-label="Close">✕</button><div class="fwt"><b>Follow us on Instagram</b><small>' + esc(L.map(x => x[1]).join(' & ')) + '</small></div><button type="button" class="btn gold" data-ig="' + esc(L[0][0]) + '">+ Follow' + (L.length > 1 ? ' both' : '') + '</button>';
+  d.innerHTML = '<button class="fwx" aria-label="Close"></button><div class="fwt"><b>Follow us on Instagram</b><small>' + esc(L.map(x => x[1]).join(' & ')) + '</small></div><button type="button" class="btn gold" data-ig="' + esc(L[0][0]) + '">+ Follow' + (L.length > 1 ? ' both' : '') + '</button>';
   $('.fwx', d).onclick = () => d.remove();
 }
 function toast(t, ms = 2600) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
@@ -1191,7 +1226,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v57';
+  const APPV = 'v58';
   // the app looks for a newer version every minute, when it comes back on screen and when the internet returns.
   // It changes over by itself at a quiet moment; it never cuts off a message, a meeting, an upload or something being typed.
   let next = '', lastTouch = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => addEventListener(k, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
@@ -1265,7 +1300,7 @@ function may(cat) {
   if (st === 'blocked') return false; if (cat.lvl === 'open') return true; if (st !== 'ok') return false;
   if (cat.lvl === 'member') return true; return !!S.grants[cat.id];
 }
-const lockText = cat => cat.lvl === 'key' ? '🔒 Key needed' : '🔒 Members';
+const lockText = cat => cat.lvl === 'key' ? ' Key needed' : ' Members';
 
 /* ---------- live ---------- */
 let liveTimer = null;
@@ -1285,9 +1320,9 @@ function cwLiveSync() {
 }
 function drawCwState() {
   const b = $('#cwst'); if (!b) return; const c = S.cwl || {}, cut = c.cut === true, on = Number(c.on) === 1;
-  b.innerHTML = (cut ? '<p class="sm" style="margin:0 0 8px;color:#ff8a8a"><b>⛔ Live is cut.</b> Viewers see “The live service has ended”. It comes back by itself the next time CW Studio starts streaming.</p><button class="btn gold full" id="cwback">▶ Allow live again now</button>'
+  b.innerHTML = (cut ? '<p class="sm" style="margin:0 0 8px;color:#ff8a8a"><b> Live is cut.</b> Viewers see “The live service has ended”. It comes back by itself the next time CW Studio starts streaming.</p><button class="btn gold full" id="cwback"> Allow live again now</button>'
     : (on ? '<p class="sm" style="margin:0 0 8px"><b style="color:var(--red)">● LIVE now</b> from CW Studio</p>' : '<p class="muted sm" style="margin:0 0 8px">Not live right now.</p>') +
-      '<button class="btn full" id="cwcut" style="background:#b3261e;color:#fff;border-color:#b3261e">⛔ Cut the live stream now</button>');
+      '<button class="btn full" id="cwcut" style="background:#b3261e;color:#fff;border-color:#b3261e"> Cut the live stream now</button>');
   const set = cut => DB.collection('tv_settings').doc('live').set({ cut, cutAt: firebase.firestore.FieldValue.serverTimestamp(), cutBy: S.user.email || '' }, { merge: true }).then(() => toast(cut ? 'Cut. Viewers no longer see the live stream.' : 'Live is allowed again.')).catch(() => toast('Could not save. Check your internet.'));
   const x = $('#cwcut'); if (x) x.onclick = () => set(true);
   const y = $('#cwback'); if (y) y.onclick = () => set(false);
@@ -1297,7 +1332,7 @@ function cwEnded(v) {
   P.el = null; P.hls = null; clearTimeout(P.poll);
   const box = $('#pl'); if (!box) return;
   $$('.ui, .art, .spin', box).forEach(x => x.remove()); const m = $('.msg', box); if (m) m.remove();
-  box.insertAdjacentHTML('beforeend', '<div class="msg"><div>🔴 <b>' + esc(v.t) + '</b><br><span class="muted">The live service has ended.<br>It will start playing here again when it goes live.</span></div></div>');
+  box.insertAdjacentHTML('beforeend', '<div class="msg"><div><i class="ci" style="color:#ff4d42"></i> <b>' + esc(v.t) + '</b><br><span class="muted">The live service has ended.<br>It will start playing here again when it goes live.</span></div></div>');
 }
 async function cwStart(v) {
   if (P.starting) return; P.starting = true;
@@ -1356,7 +1391,7 @@ function keepTabs() {
   tabsX = t.scrollLeft; t.addEventListener('scroll', () => { tabsX = t.scrollLeft; }, { passive: true });
 }
 function tabsHTML(r, a) {
-  const tabs = [['home', 'Home'], ['tv', 'TV'], ['live', 'Live']].concat(S.cats.map(c => ['cat/' + c.id, (c.lvl === 'key' ? '🔒 ' : '') + c.name]));
+  const tabs = [['home', 'Home'], ['tv', 'TV'], ['live', 'Live']].concat(S.cats.map(c => ['cat/' + c.id, (c.lvl === 'key' ? ' ' : '') + c.name]));
   const cur = r === 'cat' ? 'cat/' + a : r;
   return '<nav class="ytabs">' + tabs.map(([k, t]) => '<a href="#' + esc(k) + '" class="' + (k === cur ? 'on' : '') + '">' + esc(t) + '</a>').join('') + '</nav>';
 }
@@ -1367,18 +1402,18 @@ function sideHTML(r, a) {
   const it = [['home', 'Home', ICON.home], ['tv', 'TV', ICON.tv], ['live', 'Live', ICON.tv], ['search', 'Search', ICON.search], ['cats', 'Studio', ICON.studio], ['testimonies', 'Testimonies', ICON.chat], ['rooms', 'Rooms', ICON.rooms]];
   return '<aside class="side"><a class="brand" href="#home"><img src="icons/icon-192.png" alt=""><b>' + esc(S.name) + '</b></a>' +
     it.map(([k, t, i]) => '<a class="si' + (k === cur || (k === 'home' && !cur) ? ' on' : '') + '" href="#' + k + '">' + i + t + '</a>').join('') +
-    (S.cats.length ? '<div class="sh">CATEGORIES</div>' + S.cats.map(c => '<a class="sc' + ('cat/' + c.id === cur ? ' on' : '') + '" href="#cat/' + esc(c.id) + '">' + (c.lvl === 'key' ? '🔒 ' : '') + esc(c.name) + '</a>').join('') : '') +
-    '<a class="sgive" href="#give" data-give="1">✉ Give</a></aside>';
+    (S.cats.length ? '<div class="sh">CATEGORIES</div>' + S.cats.map(c => '<a class="sc' + ('cat/' + c.id === cur ? ' on' : '') + '" href="#cat/' + esc(c.id) + '">' + (c.lvl === 'key' ? ' ' : '') + esc(c.name) + '</a>').join('') : '') +
+    '<a class="sgive" href="#give" data-give="1"> Give</a></aside>';
 }
 // the menu across the top on computers
 function pcNavHTML() {
   const [r, a] = route(), cur = r === 'cat' ? 'cat/' + a : r === 'watch' ? 'cat/' + ((S.vids.find(v => v.id === a) || {}).c || '') : r || 'home', cats = S.cats.filter(c => c.lvl !== 'key').slice(0, 2);
   const it = [['home', 'Home'], ['tv', 'TV'], ['live', 'Live']].concat(cats.map(c => ['cat/' + c.id, c.name]), [['testimonies', 'Testimonies'], ['rooms', 'Rooms'], ['cats', 'More']]);
-  return '<i class="pcsep"></i><nav class="pcn">' + it.map(([k, t]) => '<a href="#' + esc(k) + '" class="' + (k === cur ? 'on' : '') + '">' + esc(t) + (k === 'cats' ? ' ▾' : '') + '</a>').join('') + '</nav><i class="pcsep"></i>';
+  return '<i class="pcsep"></i><nav class="pcn">' + it.map(([k, t]) => '<a href="#' + esc(k) + '" class="' + (k === cur ? 'on' : '') + '">' + esc(t) + (k === 'cats' ? ' ' : '') + '</a>').join('') + '</nav><i class="pcsep"></i>';
 }
 function topHTML() {
   return '<header class="top"><a class="brand gl" href="#home" style="text-decoration:none;color:inherit"><img src="icons/' + (HOST ? 'host-' : '') + 'icon-192.png" alt=""><b>' + esc(S.name) + (HOST ? ' Host' : '') + '</b></a>' + (HOST ? '' : pcNavHTML()) + '<div class="sp"></div>' +
-    (HOST ? '' : '<a class="psearch" href="#search">' + ICON.search + 'Search messages, services, speakers…</a><a class="givebtn" href="#give" data-give="1">Give</a><a class="ib gl" href="#search" aria-label="Search">' + ICON.search + '</a>') + '<a href="#me" class="av" aria-label="Me" style="text-decoration:none">' + esc(initials(S.me ? S.me.name : (S.user.email || 'S'))) + '</a></header><div class="tsp"></div>';
+    (HOST ? '' : '<a class="psearch" href="#search">' + ICON.search + 'Search messages, services, speakers…</a><a class="givebtn" href="#give" data-give="1"><i class="ci"></i>Give</a><a class="ib gl" href="#search" aria-label="Search">' + ICON.search + '</a>') + '<a href="#me" class="av" aria-label="Me" style="text-decoration:none">' + esc(initials(S.me ? S.me.name : (S.user.email || 'S'))) + '</a></header><div class="tsp"></div>';
 }
 function navHTML(r) {
   if (HOST) {
@@ -1392,7 +1427,7 @@ function navHTML(r) {
 function thumb(v, big) {
   const cat = catOf(v.c), ok = may(cat), p = ls.get('cwp:' + v.id, null), on = v.live && S.live[v.id];
   return '<div class="th">' + (v.th ? '<img loading="lazy" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '') + (v.th ? '' : '<div class="ph"><img src="logo.png" alt=""></div>') +
-    (v.au ? '<span class="offbadge">🎧 Audio</span>' : '') + (on ? '<span class="livebadge"><i></i>LIVE</span>' : v.live ? '<span class="offbadge">Live channel</span>' : (v.dur ? '<span class="dur">' + fmtT(v.kdur || v.dur) + '</span>' : '')) +
+    (v.au ? '<span class="offbadge"> Audio</span>' : '') + (on ? '<span class="livebadge"><i></i>LIVE</span>' : v.live ? '<span class="offbadge">Live channel</span>' : (v.dur ? '<span class="dur">' + fmtT(v.kdur || v.dur) + '</span>' : '')) +
     (!ok ? '<div class="lock"><span>' + lockText(cat) + '</span></div>' : '') + (p && p.d && !v.live ? '<div class="prog"><i style="width:' + Math.min(100, p.t / p.d * 100) + '%"></i></div>' : '') + '</div>';
 }
 function card(v) { return '<a class="vc" href="#watch/' + esc(v.id) + '" style="text-decoration:none;color:inherit">' + thumb(v) + '<div class="vx"><div class="vt">' + esc(v.t) + '</div><div class="vm">' + esc(catOf(v.c).name) + ' · ' + esc(fmtD(v.at)) + vwS(v) + '</div></div></a>'; }
@@ -1413,11 +1448,11 @@ function homeHTML() {
   let hero;
   if (onAir.length) {
     const v = onAir[0];
-    hero = '<section class="hh"><div class="pv">' + (v.th ? '<img class="pvi" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '</div><div class="hi"><div class="tg"><span class="lv"><i></i>LIVE</span>' + esc(catOf(v.c).name) + '</div><div class="ht">' + esc(v.t) + '</div><div class="hm">On air now</div><div class="hb"><a class="w" href="#watch/' + esc(v.id) + '">▶ Watch live</a></div></div></section>';
+    hero = '<section class="hh"><div class="pv">' + (v.th ? '<img class="pvi" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '</div><div class="hi"><div class="tg"><span class="lv"><i></i>LIVE</span>' + esc(catOf(v.c).name) + '</div><div class="ht">' + esc(v.t) + '</div><div class="hm">On air now</div><div class="hb"><a class="w" href="#watch/' + esc(v.id) + '"> Watch live</a></div></div></section>';
   } else if (feats.length) {
     const v = feats[0], all = SV.length + feats.length;
     hero = '<section class="hh' + (heroLook(v) === 'dark' ? ' dark' : '') + '"><div class="pv" data-hero="1">' + (v.th ? '<img class="pvb" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '') + (v.th ? '<img class="pvi" src="' + esc(v.th) + '" alt="" onerror="this.remove()">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '<span class="now" hidden></span></div>' + mut +
-      '<div class="hi"><div class="tg" id="htg">' + dual(esc(catOf(v.c).name), 'Featured message') + '</div><div class="ht" id="htt">' + heroT(v.t) + '</div><div class="hm" id="htm">' + esc(heroSub(v)) + '</div><div class="hd" id="hds">' + esc(heroDesc(v)) + '</div><div class="hb"><a class="w" id="hgo" href="#watch/' + esc(v.id) + '">' + dual('▶ Watch', '▶&ensp;Play') + '</a><a class="gl" id="hmore" href="#cats">' + dual('All services', 'Explore') + '</a></div><div class="bdg htp" id="hbg">' + heroBdg(v) + '</div>' +
+      '<div class="hi"><div class="tg" id="htg">' + dual(esc(catOf(v.c).name), 'Featured message') + '</div><div class="ht" id="htt">' + heroT(v.t) + '</div><div class="hm" id="htm">' + esc(heroSub(v)) + '</div><div class="hd" id="hds">' + esc(heroDesc(v)) + '</div><div class="hb"><a class="w" id="hgo" href="#watch/' + esc(v.id) + '">' + dual(' Watch', ' Play') + '</a><a class="gl" id="hmore" href="#cats">' + dual('All services', 'Explore') + '</a></div><div class="bdg htp" id="hbg">' + heroBdg(v) + '</div>' +
       (all > 1 ? '<div class="dts">' + Array.from({ length: all }, (_, k) => '<i class="' + (k === SV.length ? 'on' : '') + '"></i>').join('') + '</div>' : '') + '</div>' + (SV.length ? '<div class="hsv now0 on" id="hsv">' + svcInner(SV[0], 0, all, 0) + '</div>' : '') + '</section>';
   } else {
     hero = '<section class="hh cd">' + svcInner(SV[0] || nextSvc(), 0, SV.length) + '</section>';
@@ -1443,7 +1478,7 @@ const BELLI = '<svg class="bell" viewBox="0 0 24 24" fill="none" stroke="current
 const dual = (m, p) => '<span class="htm">' + m + '</span><span class="htp">' + p + '</span>';
 const DAYF = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const SACRED = { id: 'sacred', name: 'Sacred Service', rep: 'week', days: [6], time: '09:00', place: 'TPN Sanctuary, Oyarifa', on: true };
-// the services the media team lists in Host → Publish (before that list existed, one "next" service was kept)
+// the services the media team lists in Host  Publish (before that list existed, one "next" service was kept)
 function svcList() { if (S.ch && Array.isArray(S.ch.ups)) return S.ch.ups; return [Object.assign({}, SACRED, (S.ch && S.ch.next) || {})]; }
 // when one service next happens: a weekly service on its days, or a one-off on its date (Ghana time); shown until 3 hours after it starts
 function svcAt(n) {
@@ -1520,12 +1555,12 @@ function remindIcs(svc) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'CCW-' + n.name.replace(/[^a-z0-9]+/gi, '-') + '.ics'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
   toast('Open the file to add it to your calendar');
 }
-/* top and bottom bars: smaller while scrolling down, back when scrolling up */
-let sbY = 0, sbOn = false;
+/* top and bottom bars: smaller while scrolling down; the bottom bar is back as soon as the scrolling stops */
+let sbY = 0, sbOn = false, sbT = 0;
 function scrollBars() {
   const b = document.body; b.classList.toggle('scd', scrollY > 30); b.classList.remove('dn'); sbY = scrollY;
   if (sbOn) return; sbOn = true;
-  addEventListener('scroll', () => { const y = scrollY; b.classList.toggle('scd', y > 30); if (Math.abs(y - sbY) > 12) { b.classList.toggle('dn', y > sbY && y > 120); sbY = y; } }, { passive: true });
+  addEventListener('scroll', () => { const y = scrollY; clearTimeout(sbT); sbT = setTimeout(() => { b.classList.remove('dn'); sbY = scrollY; }, 180); b.classList.toggle('scd', y > 30); if (Math.abs(y - sbY) > 12) { b.classList.toggle('dn', y > sbY && y > 120); sbY = y; } }, { passive: true });
 }
 /* ---------- Give ---------- */
 function giveCardsHTML() {
@@ -1543,7 +1578,7 @@ function gpTick() {
   GP.last = now; gpShow();
 }
 function gpShow() {
-  const d = document.createElement('div'); d.id = 'gpop'; d.innerHTML = '<button class="gpx" aria-label="Close">✕</button>' + giveCardsHTML();
+  const d = document.createElement('div'); d.id = 'gpop'; d.innerHTML = '<button class="gpx" aria-label="Close"></button>' + giveCardsHTML();
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
   const bye = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 400); };
   $('.gpx', d).onclick = bye; d.addEventListener('click', e => { if (e.target.closest('[data-give],[data-partner]')) bye(); });
@@ -1622,7 +1657,7 @@ function giveSheet(purpose) {
       const b = $('#gsent', s); b.disabled = true; b.textContent = 'Sending…';
       try { const r = await api('/tv/give/sent', { purpose: what, amount: amt, channel: how }); if (!r.ok) throw new Error(); }
       catch (e) { b.disabled = false; b.textContent = 'I\'ve sent it'; $('#gerr', s).textContent = 'Could not reach the church. Check your internet and tap again.'; return; }
-      $('#gbody', s).innerHTML = '<div style="text-align:center;padding:18px 6px"><div style="font-size:44px;color:var(--ok)">✓</div><b style="font-size:19px">Thank you!</b><p class="muted">The treasury has been told about your ' + esc(fmtMoney(amt, 'GHS')) + ' ' + esc(what.toLowerCase()) + '.</p><button class="btn full" id="gdone">Done</button></div>';
+      $('#gbody', s).innerHTML = '<div style="text-align:center;padding:18px 6px"><div style="font-size:44px;color:var(--ok)"></div><b style="font-size:19px">Thank you!</b><p class="muted">The treasury has been told about your ' + esc(fmtMoney(amt, 'GHS')) + ' ' + esc(what.toLowerCase()) + '.</p><button class="btn full" id="gdone">Done</button></div>';
       $('#gdone', s).onclick = closeSheet;
     };
   };
@@ -1681,13 +1716,13 @@ function drawRooms() {
   const L = RM.list.filter(r => HOST || r.on !== false);
   box.innerHTML = L.map(r => {
     const n = RM.n[r.id] || 0, ok = may(roomLock(r)), here = RC && RC.room === r.id, live = roomLive(r), at = autoText(r);
-    const lock = r.lvl === 'key' ? ' · ' + esc(roomWho(r)) + ' 🔒' : r.lvl === 'open' ? ' · Everyone' : '';
+    const lock = r.lvl === 'key' ? ' · ' + esc(roomWho(r)) + ' ' : r.lvl === 'open' ? ' · Everyone' : '';
     const sub = here ? '<small style="color:var(--ok)">You are in this room</small>' : live ? '<small style="color:var(--ok)">Live now' + (n ? ' · ' + n + ' inside' : '') + lock + '</small>' : '<small>' + (r.on === false ? 'Closed' : HOST ? 'Not started' : 'Not started yet') + lock + '</small>';
     const tx = '<i class="rdot"></i><div class="tx"><b>' + esc(r.name) + '</b>' + sub + (r.about ? '<small class="dim">' + esc(r.about) + '</small>' : '') + (at && !live ? '<small class="dim">' + esc(at) + '</small>' : '') + '</div>';
     if (HOST) return '<div class="rrow' + (live ? ' on' : '') + '" style="flex-wrap:wrap">' + tx + '<div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;padding-left:21px">' +
       (live ? '<button class="btn sm" data-rend="' + esc(r.id) + '" style="background:var(--red)!important;color:#fff!important">End meeting</button><button class="btn sm gold" data-rjoin="' + esc(r.id) + '">' + (here ? 'Open' : 'Join') + '</button>' : r.on === false ? '' : '<button class="btn sm gold" data-rstart="' + esc(r.id) + '">Start meeting</button>') +
       '<button class="btn sm" data-redit="' + esc(r.id) + '">Edit</button></div></div>';
-    return '<div class="rrow' + (live ? ' on' : '') + '">' + tx + (live ? '<button class="btn sm gold" data-rjoin="' + esc(r.id) + '">' + (here ? 'Open' : ok ? 'Join' : '🔒 Unlock') + '</button>' : '<button class="btn sm" disabled style="opacity:.5">Not started</button>') + '</div>';
+    return '<div class="rrow' + (live ? ' on' : '') + '">' + tx + (live ? '<button class="btn sm gold" data-rjoin="' + esc(r.id) + '">' + (here ? 'Open' : ok ? 'Join' : ' Unlock') + '</button>' : '<button class="btn sm" disabled style="opacity:.5">Not started</button>') + '</div>';
   }).join('') || '<div class="empty muted">No rooms yet.' + (HOST ? ' Tap “+ New room” to make one.' : '') + '</div>';
   $$('[data-rjoin]', box).forEach(b => b.onclick = () => joinRoom(b.dataset.rjoin));
   $$('[data-redit]', box).forEach(b => b.onclick = () => editRoom(RM.list.find(r => r.id === b.dataset.redit)));
@@ -1864,7 +1899,7 @@ function rcPeople(q) {
     seen.add(d.id); let p = C.peers.get(d.id);
     if (p && p.sid !== x.sid) { rcDrop(d.id); p = null; }
     if (!p) { p = { uid: d.id, sid: x.sid, aGot: '', vGot: '', joined: Date.now() }; C.peers.set(d.id, p); if (C.ready) rcPing(x.name + ' joined'); }
-    if (x.hand && !p.hand && C.staffHere && C.ready) rcPing('✋ ' + x.name + ' raised a hand');
+    if (x.hand && !p.hand && C.staffHere && C.ready) rcPing(' ' + x.name + ' raised a hand');
     Object.assign(p, { g: x.g || '', name: x.name, mu: x.mu || '', a: x.a || '', v: x.v || '', mic: !!x.mic, cam: !!x.cam, hand: !!x.hand });
   });
   [...C.peers.keys()].forEach(uid => { if (!seen.has(uid)) rcDrop(uid); });
@@ -1929,7 +1964,7 @@ function rcShow(big) { const d = rcEl(); if (!d) return; d.classList.toggle('min
 function rcStatus(t) { const e = $('#rcst'); if (e) { e.textContent = t; e.classList.toggle('on', !!t); } }
 function rcTile(uid, name, o) {
   return '<div class="rt' + (o.hand ? ' hand' : '') + '" data-ru="' + esc(uid) + '">' + (o.video ? '<video autoplay playsinline muted' + (o.me && RC.front ? ' class="mirror"' : '') + '></video>' : '<span class="rav">' + esc(initials(name)) + '</span>') +
-    '<span class="rn">' + (o.hand ? '✋ ' : '') + esc(o.me ? 'You' : name) + (o.mic ? '' : ' <i class="rmut">' + RI.micoff + '</i>') + '</span></div>';
+    '<span class="rn">' + (o.hand ? ' ' : '') + esc(o.me ? 'You' : name) + (o.mic ? '' : ' <i class="rmut">' + RI.micoff + '</i>') + '</span></div>';
 }
 function rcDraw() {
   const C = RC, g = $('#rcgrid'); if (!C || !g) return;
@@ -1967,8 +2002,8 @@ function rcMusicPanel(el, head) {
   const C = RC, M = C.mus || {}, aud = S.vids.filter(v => v.st !== 'deleted' && v.au && !v.live).slice(0, 80);
   el.innerHTML = head('Background music') + '<div class="rpl"><p class="dim sm" style="margin:8px 0">Plays softly under the prayer for everyone in the room. Choose an instrumental from the Library, or a file from this computer.</p>' +
     '<label class="f">Instrumental</label><select class="in" id="rcms"><option value="">Choose…</option>' + aud.map(v => '<option value="' + esc(v.id) + '"' + (M.id === v.id ? ' selected' : '') + '>' + esc(v.t) + '</option>').join('') + '</select>' +
-    '<button class="btn sm" id="rcmf" style="margin-top:8px">📁 Use a file from this computer</button>' + (M.name ? '<p class="sm" style="margin:10px 0 0">Now: <b>' + esc(M.name) + '</b></p>' : '') +
-    '<div style="display:flex;gap:8px;margin-top:12px">' + (M.on ? '<button class="btn sm" id="rcmp">⏸ Pause music</button>' : '<button class="btn gold sm" id="rcmp"' + (M.el ? '' : ' disabled') + '>▶ Play music</button>') + '</div>' +
+    '<button class="btn sm" id="rcmf" style="margin-top:8px"> Use a file from this computer</button>' + (M.name ? '<p class="sm" style="margin:10px 0 0">Now: <b>' + esc(M.name) + '</b></p>' : '') +
+    '<div style="display:flex;gap:8px;margin-top:12px">' + (M.on ? '<button class="btn sm" id="rcmp"> Pause music</button>' : '<button class="btn gold sm" id="rcmp"' + (M.el ? '' : ' disabled') + '> Play music</button>') + '</div>' +
     '<label class="f" style="margin-top:14px">Volume for everyone <span id="rcmvl">' + (C.mv == null ? 40 : C.mv) + '%</span></label><input type="range" id="rcmv" min="0" max="100" step="1" value="' + (C.mv == null ? 40 : C.mv) + '" style="width:100%"></div>';
   $('#rcpx', el).onclick = () => rcPanel(C.panel);
   $('#rcms', el).onchange = async e => { const v = S.vids.find(x => x.id === e.target.value); if (!v) return; try { const j = await api('/tv/play', { id: v.id }); const u = (j.mp4 && j.mp4[0] && j.mp4[0].url) || j.hls; if (!u) throw 0; await rcMusLoad(u, v.t, v.id, !!j.hls && !(j.mp4 && j.mp4[0])); } catch (x) { toast('Could not open that music.'); } };
@@ -1994,15 +2029,15 @@ function rcPanel(k) { const C = RC; C.panel = C.panel === k ? '' : k; if (C.pane
 function rcPanelDraw() {
   const C = RC, el = $('#rcpanel'); if (!el) return; el.classList.toggle('on', !!C.panel); const rc = rcEl(); if (rc) rc.classList.toggle('side', !!C.panel);
   if (!C.panel) { el.innerHTML = ''; return; }
-  const head = t => '<div class="rph"><b>' + t + '</b><button class="rcb sm" id="rcpx" aria-label="Close">✕</button></div>';
+  const head = t => '<div class="rph"><b>' + t + '</b><button class="rcb sm" id="rcpx" aria-label="Close"></button></div>';
   if (C.panel === 'music') { rcMusicPanel(el, head); return; }
   if (C.panel === 'people') {
     const ps = [{ uid: S.uid, name: 'You', mic: C.mic, hand: C.hand, me: 1 }].concat([...C.peers.values()].sort((a, b) => (b.hand - a.hand) || String(a.name).localeCompare(b.name)));
     const mods = (C.rd && C.rd.mods) || [];
-    el.innerHTML = head('People (' + ps.length + ')') + '<div class="rpl">' + ps.map(p => '<div class="rpi"><span class="tav">' + esc(initials(p.name)) + '</span><div class="tx"><b>' + (p.hand ? '✋ ' : '') + esc(p.name) + '</b><small>' + (p.mic ? 'Speaking on' : 'Muted') + (mods.includes(p.me ? S.uid : p.uid) ? ' · Helper' : '') + '</small></div>' +
-      (C.staffHere && !p.me ? (p.hand ? '<button class="btn sm" data-rlow="' + esc(p.uid) + '">Lower hand</button>' : '') + (p.mic ? '<button class="btn sm" data-rmute="' + esc(p.uid) + '">Mute</button>' : '') + (p.g ? '<button class="btn sm" data-rgo="' + esc(p.g) + '">Remove</button>' : '<button class="btn sm' + (mods.includes(p.uid) ? ' gold' : '') + '" data-rmod="' + esc(p.uid) + '">' + (mods.includes(p.uid) ? 'Helper ✓' : 'Make helper') + '</button>') : '') + '</div>').join('') + '</div>' +
-      (C.staffHere ? '<p class="dim sm" style="margin:10px 0">Helpers can end the meeting and play music, until you tap Helper ✓ to take it away.</p>' : '');
-    $$('[data-rmod]', el).forEach(b => b.onclick = () => { const u = b.dataset.rmod, on = mods.includes(u), F = firebase.firestore.FieldValue; DB.collection('tv_rooms').doc(C.room).update({ mods: on ? F.arrayRemove(u) : F.arrayUnion(u) }).then(() => toast(on ? 'No longer a helper' : 'Made a helper ✓')).catch(() => toast('Could not change it.')); });
+    el.innerHTML = head('People (' + ps.length + ')') + '<div class="rpl">' + ps.map(p => '<div class="rpi"><span class="tav">' + esc(initials(p.name)) + '</span><div class="tx"><b>' + (p.hand ? ' ' : '') + esc(p.name) + '</b><small>' + (p.mic ? 'Speaking on' : 'Muted') + (mods.includes(p.me ? S.uid : p.uid) ? ' · Helper' : '') + '</small></div>' +
+      (C.staffHere && !p.me ? (p.hand ? '<button class="btn sm" data-rlow="' + esc(p.uid) + '">Lower hand</button>' : '') + (p.mic ? '<button class="btn sm" data-rmute="' + esc(p.uid) + '">Mute</button>' : '') + (p.g ? '<button class="btn sm" data-rgo="' + esc(p.g) + '">Remove</button>' : '<button class="btn sm' + (mods.includes(p.uid) ? ' gold' : '') + '" data-rmod="' + esc(p.uid) + '">' + (mods.includes(p.uid) ? 'Helper ' : 'Make helper') + '</button>') : '') + '</div>').join('') + '</div>' +
+      (C.staffHere ? '<p class="dim sm" style="margin:10px 0">Helpers can end the meeting and play music, until you tap Helper  to take it away.</p>' : '');
+    $$('[data-rmod]', el).forEach(b => b.onclick = () => { const u = b.dataset.rmod, on = mods.includes(u), F = firebase.firestore.FieldValue; DB.collection('tv_rooms').doc(C.room).update({ mods: on ? F.arrayRemove(u) : F.arrayUnion(u) }).then(() => toast(on ? 'No longer a helper' : 'Made a helper ')).catch(() => toast('Could not change it.')); });
     $$('[data-rgo]', el).forEach(b => b.onclick = async () => { const g = b.dataset.rgo; if (!confirm('Remove this guest? Their link will stop working.')) return; b.disabled = true; try { const j = await api('/tv/ev/remove', { id: g.replace(/_[0-9a-f]+$/, ''), g }); if (!j.ok) throw 0; toast('Guest removed'); } catch (e) { b.disabled = false; toast('Could not remove them. Check your internet.'); } });
     const P = uid => DB.collection('tv_rooms').doc(C.room).collection('p').doc(uid);
     $$('[data-rmute]', el).forEach(b => b.onclick = () => P(b.dataset.rmute).update({ mm: Date.now() }).then(() => toast('Muted')).catch(() => toast('Could not mute.')));
@@ -2019,7 +2054,7 @@ function rcPanelDraw() {
 function rcChat(q) {
   const C = RC; if (!C) return; const before = C.msgs.length;
   C.msgs = q.docs.map(d => d.data()).reverse();
-  if (C.chatReady && C.msgs.length > before && C.panel !== 'chat') { const last = C.msgs[C.msgs.length - 1]; if (last.u !== S.uid) { C.unread += C.msgs.length - before; rcPing('💬 ' + last.n + ': ' + last.m.slice(0, 60)); } }
+  if (C.chatReady && C.msgs.length > before && C.panel !== 'chat') { const last = C.msgs[C.msgs.length - 1]; if (last.u !== S.uid) { C.unread += C.msgs.length - before; rcPing(' ' + last.n + ': ' + last.m.slice(0, 60)); } }
   C.chatReady = true;
   if (C.panel === 'chat') { const keep = $('#rctx'), v = keep ? keep.value : '', foc = document.activeElement === keep; rcPanelDraw(); const k = $('#rctx'); if (k) { k.value = v; if (foc) k.focus(); } } else rcDraw();
 }
@@ -2111,9 +2146,9 @@ let psLoad = null;
 function loadPaystack() { if (window.PaystackPop) return Promise.resolve(); if (!psLoad) psLoad = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://js.paystack.co/v2/inline.js'; sc.onload = res; sc.onerror = () => { psLoad = null; rej(new Error('paystack')); }; document.head.appendChild(sc); }); return psLoad; }
 function unlockHTML(cat) {
   const st = S.me && S.me.st;
-  if (cat.lvl === 'key' && st === 'ok') return '<div class="unlock card pad"><div class="big">🔒</div><h3>' + esc(cat.name) + '</h3><p class="muted">Type the key you were given to open this category on this account.</p><input class="in" id="ukey" autocomplete="off" autocapitalize="characters" placeholder="Category key" style="text-align:center;letter-spacing:2px"><div class="err" id="uerr"></div><button class="btn gold full" id="ubtn" data-cat="' + esc(cat.id) + '">Unlock</button></div>';
-  if (st === 'blocked') return '<div class="unlock card pad"><div class="big">⏸️</div><p class="muted">This account has been paused. Please speak to the media team.</p></div>';
-  return '<div class="unlock card pad"><div class="big">👋</div><h3>' + esc(cat.name) + '</h3><p class="muted">Finish joining first: go to Home and add your name.</p></div>';
+  if (cat.lvl === 'key' && st === 'ok') return '<div class="unlock card pad"><div class="big"></div><h3>' + esc(cat.name) + '</h3><p class="muted">Type the key you were given to open this category on this account.</p><input class="in" id="ukey" autocomplete="off" autocapitalize="characters" placeholder="Category key" style="text-align:center;letter-spacing:2px"><div class="err" id="uerr"></div><button class="btn gold full" id="ubtn" data-cat="' + esc(cat.id) + '">Unlock</button></div>';
+  if (st === 'blocked') return '<div class="unlock card pad"><div class="big"></div><p class="muted">This account has been paused. Please speak to the media team.</p></div>';
+  return '<div class="unlock card pad"><div class="big"></div><h3>' + esc(cat.name) + '</h3><p class="muted">Finish joining first: go to Home and add your name.</p></div>';
 }
 function catHTML(id) {
   const c = catOf(id), vs = vidSort(S.vids.filter(v => v.st === 'pub' && v.c === id));
@@ -2124,7 +2159,7 @@ function bindCat() { const b = $('#ubtn'); if (!b) return; b.onclick = () => unl
 async function unlock(catId, after) {
   const k = normKey($('#ukey').value), err = $('#uerr'); if (!k) { err.textContent = 'Type the key first.'; return; }
   const b = $('#ubtn'); b.disabled = true; err.textContent = '';
-  try { await DB.collection('tv_grants').doc(S.uid + '_' + catId).set({ u: S.uid, c: catId, k, at: firebase.firestore.FieldValue.serverTimestamp() }); S.grants[catId] = 1; toast('Unlocked ✓'); after ? after() : render(); }
+  try { await DB.collection('tv_grants').doc(S.uid + '_' + catId).set({ u: S.uid, c: catId, k, at: firebase.firestore.FieldValue.serverTimestamp() }); S.grants[catId] = 1; toast('Unlocked '); after ? after() : render(); }
   catch (e) { err.textContent = 'That key is not right. Check it and try again.'; b.disabled = false; }
 }
 function liveHTML() {
@@ -2146,28 +2181,28 @@ function bindSearch() {
 const remOn = () => { try { return Notification.permission === 'granted' && localStorage.getItem('cwRem') === '1'; } catch (e) { return false; } };
 async function remTurnOn() {
   try {
-    if (!('Notification' in window) || !navigator.serviceWorker) { toast(isIOSdev() && !isInstalled() ? 'First put the app on your home screen (Share → Add to Home Screen), then open it from there.' : 'This phone or browser cannot show reminders.', 5000); return; }
+    if (!('Notification' in window) || !navigator.serviceWorker) { toast(isIOSdev() && !isInstalled() ? 'First put the app on your home screen (Share  Add to Home Screen), then open it from there.' : 'This phone or browser cannot show reminders.', 5000); return; }
     const p = await Notification.requestPermission(); if (p !== 'granted') { toast('Reminders are blocked. Allow notifications for this app in your phone settings.', 4500); return; }
     const a = await DB.collection('settings').doc('app').get(), key = a.exists && a.data().pushKey; if (!key) { toast('Reminders are not ready yet.'); return; }
     const reg = await navigator.serviceWorker.ready, token = await firebase.messaging().getToken({ vapidKey: key, serviceWorkerRegistration: reg });
     const j = await api('/tv/push/reg', { token }); if (!j.ok) throw 0;
-    localStorage.setItem('cwRem', '1'); toast('Reminders are on ✓'); softRender();
+    localStorage.setItem('cwRem', '1'); toast('Reminders are on '); softRender();
   } catch (e) { toast('Could not turn reminders on. Try again.'); }
 }
 const FOLLOW = [['theophilus_newman', 'Sir Theophilus Newman'], ['the_priestnation_', 'The PriestNation']];
-function meList(k, t, empty) { const vs = (S[k] || []).map(id => S.vids.find(v => v.id === id && v.st === 'pub')).filter(Boolean); return '<h2 class="rowt" style="margin:18px 2px 8px">' + t + '</h2>' + (vs.length ? '<div class="row" style="margin:0 -16px">' + vs.map(v => { const h = card(v); return k === 'later' && OFF.ids.has(v.id) ? h.replace('<div class="vm">', '<div class="vm"><span class="offtag">⬇ Offline</span> ') : h; }).join('') + '</div>' : '<p class="dim sm" style="margin:0 2px">' + empty + '</p>'); }
+function meList(k, t, empty) { const vs = (S[k] || []).map(id => S.vids.find(v => v.id === id && v.st === 'pub')).filter(Boolean); return '<h2 class="rowt" style="margin:18px 2px 8px">' + t + '</h2>' + (vs.length ? '<div class="row" style="margin:0 -16px">' + vs.map(v => { const h = card(v); return k === 'later' && OFF.ids.has(v.id) ? h.replace('<div class="vm">', '<div class="vm"><span class="offtag"> Offline</span> ') : h; }).join('') + '</div>' : '<p class="dim sm" style="margin:0 2px">' + empty + '</p>'); }
 function meHTML() {
   const me = S.me || {}, st = me.st, unlocked = S.cats.filter(c => c.lvl === 'key' && S.grants[c.id]);
   return '<div class="pad" style="margin-top:8px"><div class="card" style="display:flex;gap:14px;align-items:center"><div class="av" style="width:56px;height:56px;font-size:20px">' + esc(initials(me.name || S.user.email)) + '</div><div><b style="font-size:17px">' + esc(me.name || S.user.email) + '</b><div class="muted sm">' + (me.phone ? '+' + esc(me.phone) : esc(S.user.email || '')) + '</div>' +
     (S.staff ? '<span class="tag y">' + (S.staff === 'owner' ? 'Owner' : 'Media team') + '</span>' : st === 'blocked' ? '<span class="tag r">Paused</span>' : '<span class="tag g">Member</span>') + '</div></div>' +
-    (S.staff ? '' : '<div class="card" style="margin-top:14px"><b>Unlocked categories</b><div class="muted sm" style="margin-top:6px">' + (unlocked.length ? unlocked.map(c => '🔓 ' + esc(c.name)).join('<br>') : 'None yet. Open a locked category and type its key.') + '</div></div>' +
+    (S.staff ? '' : '<div class="card" style="margin-top:14px"><b>Unlocked categories</b><div class="muted sm" style="margin-top:6px">' + (unlocked.length ? unlocked.map(c => ' ' + esc(c.name)).join('<br>') : 'None yet. Open a locked category and type its key.') + '</div></div>' +
       '<div class="card" style="margin-top:14px"><label class="f" style="margin:0">Your name</label><input class="in" id="myname" value="' + esc(me.name || '') + '"><button class="btn sm" id="savename" style="margin-top:10px">Save name</button></div><div class="card" style="margin-top:14px"><b>Email for resetting your PIN</b><p class="muted sm" id="myml" style="margin:6px 0 10px">Loading…</p><button class="btn sm" id="mymb">Add my email</button></div>') +
     (HOST ? '' : meList('later', 'Saved for later', 'Tap the bookmark on any message to keep it here.') + meList('fav', 'Favourites', 'Tap the heart on any message to keep it here.') +
-      '<div class="card" style="margin-top:14px"><b>🔔 Reminders</b><p class="muted sm" style="margin:6px 0 10px">Get a notification before services and TV programmes.</p>' + (remOn() ? '<span class="tag g">Reminders are on</span>' : '<button class="btn gold sm" id="remon">Turn on reminders</button>') + '</div>' +
+      '<div class="card" style="margin-top:14px"><b> Reminders</b><p class="muted sm" style="margin:6px 0 10px">Get a notification before services and TV programmes.</p>' + (remOn() ? '<span class="tag g">Reminders are on</span>' : '<button class="btn gold sm" id="remon">Turn on reminders</button>') + '</div>' +
       (igLeft().length ? '<div class="card" data-igc="1" style="margin-top:14px"><b>Follow us on Instagram</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + igLeft().map(([h, t]) => '<button type="button" class="btn gold sm" data-ig="' + h + '">+ Follow ' + esc(t) + '</button>').join('') + '</div></div>' : '')) +
     (!self.CW_DESKTOP ? '<div class="card" style="margin-top:14px"><b>' + (HOST ? 'CCW Studios Host' : 'CCW Studios') + ' for Windows</b><p class="muted sm" style="margin:6px 0 10px">The app in its own window on your computer: opens fast, with its own icon on the desktop and taskbar.' + (HOST ? ' Closing the window keeps uploads going; open it again from the icon by the clock.' : '') + '</p><a class="btn gold sm" href="https://github.com/christworld-tpn/cw-studio/raw/' + (HOST ? 'cw-host-desktop-bin/CCW-Studios-Host-Setup.exe' : 'cw-desktop-bin/CCW-Studios-Setup.exe') + '" style="text-decoration:none">Download for Windows</a></div>' : '') +
-    (isInstalled() ? '' : '<div class="card" style="margin-top:14px"><b>Put the app on your phone</b>' + (INST.ev ? '<p class="muted sm" style="margin:6px 0 10px">One tap adds it to your home screen like any other app.</p><button class="btn gold sm" id="instb">Install the app</button>' : isIOSdev() ? '<p class="muted sm" style="margin:6px 0 0">In Safari, tap the <b>Share</b> button <span style="font-size:16px">⎋</span> at the bottom, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>' : '<p class="muted sm" style="margin:6px 0 0"><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.<br><b>iPhone:</b> Safari → Share → <i>Add to Home Screen</i>.</p>') + '</div>') +
-    (S.staff && !HOST ? '<a class="btn gold full" href="https://host.thepriestnation.org/" style="margin-top:14px;text-decoration:none">🎬 Open CCW Studios Host (media team)</a>' : '') +
+    (isInstalled() ? '' : '<div class="card" style="margin-top:14px"><b>Put the app on your phone</b>' + (INST.ev ? '<p class="muted sm" style="margin:6px 0 10px">One tap adds it to your home screen like any other app.</p><button class="btn gold sm" id="instb">Install the app</button>' : isIOSdev() ? '<p class="muted sm" style="margin:6px 0 0">In Safari, tap the <b>Share</b> button <span style="font-size:16px"></span> at the bottom, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>' : '<p class="muted sm" style="margin:6px 0 0"><b>Android:</b> Chrome menu ⋮  <i>Install app</i>.<br><b>iPhone:</b> Safari  Share  <i>Add to Home Screen</i>.</p>') + '</div>') +
+    (S.staff && !HOST ? '<a class="btn gold full" href="https://host.thepriestnation.org/" style="margin-top:14px;text-decoration:none"> Open CCW Studios Host (media team)</a>' : '') +
     (!HOST ? '<button class="btn full" id="guideagain" style="margin-top:14px">Show the quick guide again</button>' : '') +
     '<button class="btn full" id="signout" style="margin-top:18px">Sign out</button></div>';
 }
@@ -2249,7 +2284,7 @@ async function mailAsk() {
 function mailSheet(first) {
   const s = sheet('<h3>' + (MB.m ? 'Change your email' : 'Add your email') + '</h3><p class="muted sm" style="margin:0 0 6px">If you ever forget your PIN, we will send you a link to reset it.</p><label class="f" for="mbe">Email</label><input class="in" id="mbe" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="name@email.com"><div class="err" id="mber" role="alert"></div><button class="btn gold full" id="mbs" style="margin-top:8px;min-height:52px">Save my email</button><button class="btn full" id="mbn" style="margin-top:10px;min-height:52px">' + (first ? 'Not now' : 'Cancel') + '</button>'); if (first) ls.set('cwMailAsk', 1);
   $('#mbn', s).onclick = () => { closeSheet(); if (first) toast('You can add it later in your account page.', 3500); }; $('#mbe', s).onkeydown = e => { if (e.key === 'Enter') $('#mbs', s).click(); };
-  $('#mbs', s).onclick = async () => { const m = $('#mbe', s).value.trim().toLowerCase(), b = $('#mbs', s), er = $('#mber', s); if (!MAILOK.test(m)) { er.textContent = 'Check your email address.'; return $('#mbe', s).focus(); } b.disabled = true; er.textContent = ''; try { await mailSend(m); ls.set('cwMailAsk', 1); closeSheet(); toast('Your email is saved ✓'); mailLine(); } catch (e) { b.disabled = false; er.textContent = e.message === 'email' ? 'Check your email address.' : RSNET; } };
+  $('#mbs', s).onclick = async () => { const m = $('#mbe', s).value.trim().toLowerCase(), b = $('#mbs', s), er = $('#mber', s); if (!MAILOK.test(m)) { er.textContent = 'Check your email address.'; return $('#mbe', s).focus(); } b.disabled = true; er.textContent = ''; try { await mailSend(m); ls.set('cwMailAsk', 1); closeSheet(); toast('Your email is saved '); mailLine(); } catch (e) { b.disabled = false; er.textContent = e.message === 'email' ? 'Check your email address.' : RSNET; } };
 }
 async function mailLine() { const e = $('#myml'); if (!e) return; if (MB.m === null) { try { const j = await api('/tv/pin/mail', {}); if (j.ok) MB.m = j.mail; } catch (x) {} } const f = $('#myml'), b = $('#mymb'); if (f) f.textContent = MB.m ? MB.m : MB.m === null ? '' : 'No email yet'; if (b) { b.textContent = MB.m ? 'Change my email' : 'Add my email'; b.onclick = () => mailSheet(false); } }
 function bindAuth() {
@@ -2310,7 +2345,7 @@ function wDock(v) {
   const d = document.createElement('div'); d.className = 'wdock'; d.id = 'wdock';
   d.innerHTML = '<div class="pl paused" id="pl"><button class="ib wback" style="position:absolute;left:8px;top:8px;z-index:4;background:#0007" aria-label="Back">' + ICON.back + '</button>' +
     '<div class="msg" id="plmsg"><div><div class="spin" style="position:static;margin:0 auto 12px"></div>Loading…</div></div></div>' +
-    '<a class="wmi" href="#watch/' + esc(v.id) + '"><b>' + esc(v.t) + '</b><small>' + dual('Still playing · tap to open', 'Click to open') + '</small></a><button class="wmpp" aria-label="Play or pause">❚❚</button><button class="wmx" aria-label="Stop">✕</button>';
+    '<a class="wmi" href="#watch/' + esc(v.id) + '"><b>' + esc(v.t) + '</b><small>' + dual('Still playing · tap to open', 'Click to open') + '</small></a><button class="wmpp" aria-label="Play or pause"></button><button class="wmx" aria-label="Stop"></button>';
   document.body.appendChild(d); WD.dock = d; WD.id = v.id;
   $('.wback', d).onclick = e => { e.stopPropagation(); goBack(); };
   $('.wmx', d).onclick = e => { e.preventDefault(); leavePlayer(); };
@@ -2353,7 +2388,7 @@ function wPlace() {
   const d = WD.dock; if (!d) return; const slot = $('#wslot'), [r, a] = route();
   if (slot && r === 'watch' && a === WD.id) { d.classList.remove('mini'); const b = slot.getBoundingClientRect(); d.style.left = b.left + 'px'; d.style.width = b.width + 'px'; if (isWide()) { d.style.position = 'absolute'; d.style.top = (b.top + scrollY) + 'px'; } else { d.style.position = ''; d.style.top = ''; } }
   else { d.classList.add('mini'); d.style.left = ''; d.style.width = ''; d.style.position = ''; d.style.top = ''; }
-  const mp = $('.wmpp', d); if (mp) mp.textContent = P.el && !P.el.paused ? '❚❚' : '▶';
+  const mp = $('.wmpp', d); if (mp) mp.textContent = P.el && !P.el.paused ? '' : '';
 }
 addEventListener('resize', () => wPlace());
 const BG = { a: null, hls: null, on: false };
@@ -2396,10 +2431,10 @@ function offBadge() { const b = $('#bsv'); if (b) b.classList.toggle('off', OFF.
 function offChoices(j, v) { const L = (j.downloads || []).slice(); if (!L.length && j.mp4 && j.mp4.length) L.push({ label: v.au ? 'Sound' : 'Video', url: j.mp4[j.mp4.length - 1].url, audio: !!v.au }); return L; }
 async function offAsk(v, fromDl) {
   let j = P.id === v.id && P.data && P.data.ok ? P.data : null; if (!j || j.offline) { try { j = await api('/tv/play', { id: v.id }); } catch (e) { j = { ok: false }; } }
-  const L = j.ok ? offChoices(j, v) : []; if (!L.length) { toast(fromDl ? 'This message cannot be downloaded.' : 'Saved for later ✓'); return; }
+  const L = j.ok ? offChoices(j, v) : []; if (!L.length) { toast(fromDl ? 'This message cannot be downloaded.' : 'Saved for later '); return; }
   if (!L.every(d => d.size) && v.size && L[0]) L[0].size = L[0].size || v.size; const best = L.filter(d => d.audio).sort((a, b) => (a.size || 9e12) - (b.size || 9e12))[0];
-  sheet('<h3>' + (fromDl ? 'Download in the app' : 'Saved ✓') + '</h3><p class="muted sm" style="margin:0 0 10px">' + (fromDl ? 'It stays in Saved for later and plays without internet.' : 'Download it to play later without internet?') + '</p>' +
-    L.map((d, i) => '<button class="opt" data-i="' + i + '"><span class="ic">' + (d.audio ? '🎧' : '🎬') + '</span><span class="tx"><b>' + esc(d.audio ? 'Sound only' : d.label) + (d === best ? ' · recommended' : '') + '</b><small>' + (d.size ? 'About ' + fmtMB(d.size) : '') + '</small></span><span>⬇️</span></button>').join('') +
+  sheet('<h3>' + (fromDl ? 'Download in the app' : 'Saved ') + '</h3><p class="muted sm" style="margin:0 0 10px">' + (fromDl ? 'It stays in Saved for later and plays without internet.' : 'Download it to play later without internet?') + '</p>' +
+    L.map((d, i) => '<button class="opt" data-i="' + i + '"><span class="ic">' + (d.audio ? '' : '') + '</span><span class="tx"><b>' + esc(d.audio ? 'Sound only' : d.label) + (d === best ? ' · recommended' : '') + '</b><small>' + (d.size ? 'About ' + fmtMB(d.size) : '') + '</small></span><span></span></button>').join('') +
     (fromDl ? '' : '<button class="btn full" id="offno" style="margin-top:10px">Not now</button>'), s => {
       $$('.opt', s).forEach(b => b.onclick = () => { closeSheet(); offSave(v, L[+b.dataset.i]); });
       const n = $('#offno', s); if (n) n.onclick = closeSheet; });
@@ -2414,7 +2449,7 @@ async function offSave(v, d) {
     if (rd) { for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (tot) $('u', tk).style.width = Math.min(100, got / tot * 100) + '%'; } }
     const blob = rd ? new Blob(parts, { type: r.headers.get('content-type') || (d.audio ? 'audio/mp4' : 'video/mp4') }) : await r.blob();
     await offTx('readwrite', st => st.put({ id: v.id, blob, audio: !!d.audio, size: blob.size, at: Date.now(), t: v.t }));
-    OFF.ids.add(v.id); offBadge(); toast('Downloaded ✓ It is in Saved for later and plays without internet.');
+    OFF.ids.add(v.id); offBadge(); toast('Downloaded  It is in Saved for later and plays without internet.');
     if (route()[0] === 'me') render();
   } catch (e) { toast(/quota|space/i.test(String(e)) ? 'Not enough space on this phone to download it.' : 'The download stopped. Check your internet and try again.'); }
   finally { delete OFF.busy[v.id]; tk.classList.add('done'); setTimeout(() => tk.remove(), 600); }
@@ -2427,14 +2462,14 @@ async function offPlay(id, soundOk) { // the copy on this phone, if there is one
 }
 const playInfo = async id => (await offPlay(id)) || api('/tv/play', { id });
 /* Save for later and Favourites: two small buttons on the player; the lists are on the Me page */
-const SVI = { later: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>', fav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-8-5.2-8-11A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.5c0 5.8-8 11-8 11z"/></svg>' };
+const SVI = { later: '<svg class="pi" viewBox="0 0 256 256"><path class="a" d="M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z"/><path class="b" d="M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Z"/></svg>', fav: '<svg class="pi" viewBox="0 0 256 256"><path class="a" d="M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z"/><path class="b" d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg>' };
 function lsBtns() { ['later', 'fav'].forEach(k => { const b = document.getElementById(k === 'later' ? 'bsv' : 'bfv'); if (!b) return; const on = (S[k] || []).includes(P.id); b.classList.toggle('lon', on); b.setAttribute('aria-label', k === 'later' ? (on ? 'Saved for later' : 'Save for later') : (on ? 'In favourites' : 'Add to favourites')); }); offBadge(); }
 async function lsToggle(k, quiet) {
   const id = P.id; if (!id || !S.uid) return; const on = (S[k] || []).includes(id), F = firebase.firestore.FieldValue;
   if (k === 'later' && on && OFF.ids.has(id)) offDel(id);
   if (k === 'later' && !on && !quiet) { const v = S.vids.find(x => x.id === id); if (v && !(P.data && (P.data.live || P.data.tv))) setTimeout(() => offAsk(v, false), 50); }
   S[k] = on ? S[k].filter(x => x !== id) : [id].concat(S[k] || []); lsBtns();
-  if (!quiet && !(k === 'later' && !on)) toast(k === 'later' ? 'Removed from Saved for later' : (on ? 'Removed from Favourites' : 'Added to Favourites ♥'));
+  if (!quiet && !(k === 'later' && !on)) toast(k === 'later' ? 'Removed from Saved for later' : (on ? 'Removed from Favourites' : 'Added to Favourites '));
   try { await DB.collection('tv_lists').doc(S.uid).set({ [k]: on ? F.arrayRemove(id) : F.arrayUnion(id) }, { merge: true }); } catch (e) { toast('Could not save. Check your internet.'); }
 }
 setInterval(() => { const el = P.el, j = P.data; const on = (el && !el.paused) || BG.on; if (!S.uid || !j || !on || !(j.tv || j.live)) return;
@@ -2476,10 +2511,10 @@ function chatStart(v) {
     const ms = q.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
     if (!v.live) { // comments: the newest at the top
       const L = ms.slice().reverse(), n = $('#cmn'); if (n) n.textContent = L.length ? (L.length >= 80 ? '80+' : L.length) : '';
-      box.innerHTML = L.length ? L.map(m => '<div class="cmr"><span class="ca">' + esc(initials(m.n || 'S')) + '</span><div class="ct"><b>' + esc(m.n || 'Someone') + '</b><small>' + (m.at && m.at.toMillis ? ago(m.at.toMillis()) : 'just now') + '</small><p>' + esc(m.m || '') + '</p></div>' + (S.staff || m.u === S.uid ? '<button class="cx" type="button" data-cx="' + esc(m.id) + '" aria-label="Delete this comment">✕</button>' : '') + '</div>').join('') : '<p class="dim sm" style="margin:12px 2px">No comments yet. Be the first to share what blessed you.</p>';
+      box.innerHTML = L.length ? L.map(m => '<div class="cmr"><span class="ca">' + esc(initials(m.n || 'S')) + '</span><div class="ct"><b>' + esc(m.n || 'Someone') + '</b><small>' + (m.at && m.at.toMillis ? ago(m.at.toMillis()) : 'just now') + '</small><p>' + esc(m.m || '') + '</p></div>' + (S.staff || m.u === S.uid ? '<button class="cx" type="button" data-cx="' + esc(m.id) + '" aria-label="Delete this comment"></button>' : '') + '</div>').join('') : '<p class="dim sm" style="margin:12px 2px">No comments yet. Be the first to share what blessed you.</p>';
       $$('[data-cx]', box).forEach(b => b.onclick = () => { if (confirm('Delete this comment?')) col.doc(b.dataset.cx).delete().catch(() => toast('Could not delete.')); }); return;
     }
-    box.innerHTML = ms.length ? ms.map(m => '<div class="cmsg' + (m.u === S.uid ? ' me' : '') + '"><b>' + esc(m.n || 'Someone') + '</b>' + esc(m.m || '') + (S.staff || m.u === S.uid ? '<button class="cx" type="button" data-cx="' + esc(m.id) + '" aria-label="Delete">✕</button>' : '') + '</div>').join('') : '<p class="dim sm" style="margin:auto;text-align:center">No messages yet. Say hello 👋</p>';
+    box.innerHTML = ms.length ? ms.map(m => '<div class="cmsg' + (m.u === S.uid ? ' me' : '') + '"><b>' + esc(m.n || 'Someone') + '</b>' + esc(m.m || '') + (S.staff || m.u === S.uid ? '<button class="cx" type="button" data-cx="' + esc(m.id) + '" aria-label="Delete"></button>' : '') + '</div>').join('') : '<p class="dim sm" style="margin:auto;text-align:center">No messages yet. Say hello </p>';
     if (near || first) box.scrollTop = box.scrollHeight; first = false;
     $$('[data-cx]', box).forEach(b => b.onclick = () => { if (confirm('Delete this chat message?')) col.doc(b.dataset.cx).delete().catch(() => toast('Could not delete.')); });
   }, () => { const box = $('#cl'); if (box) box.innerHTML = '<p class="dim sm" style="margin:auto;text-align:center">' + (v.live ? 'The chat' : 'The comments') + ' could not load.</p>'; });
@@ -2517,23 +2552,23 @@ async function bindWatch(id) {
   if (j) { if (j.sound && !v.au) P.mode = 'audio'; }
   else { try { j = await api('/tv/play', { id }); } catch (e) { j = { ok: false, error: e.message }; } }
   if (P.id !== id) return;
-  if (!j.ok) { $('#plmsg').innerHTML = '<div>' + (j.error === 'locked' ? '🔒 This message is locked for your account.' : j.status === 404 ? 'This message is not available right now.' : 'Could not load the video. Check your internet and try again.<br><br><button class="btn sm" onclick="render()">Try again</button>') + '</div>'; return; }
+  if (!j.ok) { $('#plmsg').innerHTML = '<div>' + (j.error === 'locked' ? ' This message is locked for your account.' : j.status === 404 ? 'This message is not available right now.' : 'Could not load the video. Check your internet and try again.<br><br><button class="btn sm" onclick="render()">Try again</button>') + '</div>'; return; }
   P.data = j; drawActs(v); startPlayer(v, true);
 }
 const AIC = (p => ({ dl: p('M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14'), sh: p('M14 5h5v5M19 5l-8 8M17 14v4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V9a1.5 1.5 0 0 1 1.5-1.5H10'), hp: p('M4 15v-2a8 8 0 0 1 16 0v2M4 15h3v5H5.5A1.5 1.5 0 0 1 4 18.500zM20 15h-3v5h1.500a1.500 1.500 0 0 0 1.500-1.500z') }))(d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>');
 function drawActs(v) {
   const j = P.data, a = $('#acts'); if (!a) return;
-  a.innerHTML = '<button class="btn sm" id="agive" style="background:linear-gradient(#f3d891,#c99a38)!important;color:#1d1606!important;border:0!important;font-weight:800">Give</button>' + (v.au ? '' : '<button class="btn silver sm ' + (P.mode === 'audio' ? 'on' : '') + '" id="aaud">' + dual('🎧 ', AIC.hp) + (P.mode === 'audio' ? 'Listening' : 'Listen only') + '</button>') +
-    (!j.offline && ((j.downloads && j.downloads.length) || (j.mp4 && j.mp4.length && !j.live && !j.tv)) ? '<button class="btn sm" id="adl">' + dual('⬇️ ', AIC.dl) + 'Download</button>' : '') + '<button class="btn sm" id="ashare">' + dual('↗️ ', AIC.sh) + 'Share</button>';
+  a.innerHTML = '<button class="btn sm" id="agive" style="background:linear-gradient(#f3d891,#c99a38)!important;color:#1d1606!important;border:0!important;font-weight:800"><i class="ci"></i>Give</button>' + (v.au ? '' : '<button class="btn silver sm ' + (P.mode === 'audio' ? 'on' : '') + '" id="aaud">' + '<i class="ci"></i>' + (P.mode === 'audio' ? 'Listening' : 'Listen only') + '</button>') +
+    (!j.offline && ((j.downloads && j.downloads.length) || (j.mp4 && j.mp4.length && !j.live && !j.tv)) ? '<button class="btn sm" id="adl">' + '<i class="ci"></i>' + 'Download</button>' : '') + '<button class="btn sm" id="ashare">' + '<i class="ci"></i>' + 'Share</button>';
   $('#agive').onclick = () => giveSheet();
   if ($('#aaud')) $('#aaud').onclick = () => { P.mode = P.mode === 'audio' ? 'video' : 'audio'; ls.set('cwMode', P.mode); drawActs(v); startPlayer(v, false); };
-  const dl = $('#adl'); if (dl) dl.onclick = () => sheet('<h3>Download</h3><p class="muted sm" style="margin:0 0 10px">Where do you want it?</p><button class="opt" id="dlapp"><span class="ic">📲</span><span class="tx"><b>In CCW Studios</b><small>Plays without internet, from Saved for later</small></span><span>›</span></button><button class="opt" id="dlphone"><span class="ic">📁</span><span class="tx"><b>On my phone</b><small>Saved to Files or Gallery</small></span><span>›</span></button>', s => { $('#dlapp', s).onclick = () => { closeSheet(); offAsk(v, true); }; $('#dlphone', s).onclick = () => { closeSheet(); setTimeout(() => dlSheet(v), 250); }; });
+  const dl = $('#adl'); if (dl) dl.onclick = () => sheet('<h3>Download</h3><p class="muted sm" style="margin:0 0 10px">Where do you want it?</p><button class="opt" id="dlapp"><span class="ic"></span><span class="tx"><b>In CCW Studios</b><small>Plays without internet, from Saved for later</small></span><span class="ci"></span></button><button class="opt" id="dlphone"><span class="ic"></span><span class="tx"><b>On my phone</b><small>Saved to Files or Gallery</small></span><span class="ci"></span></button>', s => { $('#dlapp', s).onclick = () => { closeSheet(); offAsk(v, true); }; $('#dlphone', s).onclick = () => { closeSheet(); setTimeout(() => dlSheet(v), 250); }; });
   $('#ashare').onclick = async () => { const url = location.href.split('#')[0] + '#watch/' + v.id, t = v.t + ' · ' + S.name; try { if (navigator.share) await navigator.share({ title: t, text: t, url }); else { await navigator.clipboard.writeText(url); toast('Link copied. Only people with an account can watch.'); } } catch (e) {} };
 }
 function dlSheet(v) {
   const list = P.data.downloads || [];
   sheet('<h3>Download</h3><p class="muted sm" style="margin:0 0 6px">Choose a quality. Smaller files are faster and use less data.</p>' + list.map((d, i) =>
-    '<button class="opt" data-i="' + i + '"><span class="ic">' + (d.audio ? '🎧' : '🎬') + '</span><span class="tx"><b>' + esc(d.label) + '</b><small>' + (d.size ? 'About ' + fmtMB(d.size) : '') + (d.audio ? ' · sound only' : '') + '</small></span><span>⬇️</span></button>').join('') +
+    '<button class="opt" data-i="' + i + '"><span class="ic">' + (d.audio ? '' : '') + '</span><span class="tx"><b>' + esc(d.label) + '</b><small>' + (d.size ? 'About ' + fmtMB(d.size) : '') + (d.audio ? ' · sound only' : '') + '</small></span><span></span></button>').join('') +
     '<p class="dim sm" style="margin:14px 0 0"><b>iPhone:</b> the file goes to the <i>Files</i> app (Downloads). Open it, tap Share, then <i>Save Video</i> to put it in Photos.<br><b>Android:</b> it goes to Downloads and shows in your Gallery.</p>', s => {
       $$('.opt', s).forEach(b => b.onclick = () => { const d = list[+b.dataset.i]; const a = document.createElement('a'); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; a.download = (v.t || 'message').replace(/[^\w\- ]+/g, '').slice(0, 60) + (d.audio ? '.m4a' : '.mp4'); document.body.appendChild(a); a.click(); a.remove(); closeSheet(); toast('Download started'); });
     });
@@ -2548,7 +2583,7 @@ function auViz(box, el, v) {
   const hook = () => { if (an || iOS) return; try { const AC = window.AudioContext || window.webkitAudioContext; const ac = auViz.ac || (auViz.ac = new AC()); if (ac.state === 'suspended') ac.resume(); const src = ac.createMediaElementSource(el); an = ac.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .8; src.connect(an); an.connect(ac.destination); data = new Uint8Array(an.frequencyBinCount); } catch (e) { an = null; } };
   el.addEventListener('play', hook);
   let fx = !!ls.get('cwFx', 1);
-  if (fxb) fxb.onclick = e => { e.stopPropagation(); fx = !fx; ls.set('cwFx', fx ? 1 : 0); fxb.textContent = fx ? '✨ Effects on' : 'Effects off'; };
+  if (fxb) fxb.onclick = e => { e.stopPropagation(); fx = !fx; ls.set('cwFx', fx ? 1 : 0); fxb.textContent = fx ? ' Effects on' : 'Effects off'; };
   const P2 = []; for (let i = 0; i < 110; i++) P2.push({ a: Math.random() * 7, d: .3 + Math.random() * .7, s: .2 + Math.random() * .8, z: Math.random() });
   const MODES = ['wave', 'bars', 'sparks', 'frame', 'dots', 'ribbon'], SPAN = 15, FADE = 1.6;
   const GOLD = 'rgba(255,224,138,', AMB = 'rgba(224,169,59,', BLU = 'rgba(143,176,255,';
@@ -2595,7 +2630,7 @@ function auViz(box, el, v) {
   };
   requestAnimationFrame(draw);
 }
-const auArt = (v, j) => '<div class="art au' + (v.th ? '' : ' nth') + '">' + (v.th ? '<img class="abg" src="' + esc(v.th) + '" alt="" onerror="this.remove()"><img class="afg" src="' + esc(v.th) + '" alt="" onerror="this.closest(\'.art\').classList.add(\'nth\');this.remove()">' : '') + '<img class="alogo" src="logo.png" alt=""><canvas class="viz"></canvas>' + (j.loop ? '<video class="loopv" muted playsinline loop autoplay preload="auto" src="' + esc(j.loop) + '"></video>' : '') + '<button class="fxb" type="button">' + (ls.get('cwFx', 1) ? '✨ Effects on' : 'Effects off') + '</button></div>';
+const auArt = (v, j) => '<div class="art au' + (v.th ? '' : ' nth') + '">' + (v.th ? '<img class="abg" src="' + esc(v.th) + '" alt="" onerror="this.remove()"><img class="afg" src="' + esc(v.th) + '" alt="" onerror="this.closest(\'.art\').classList.add(\'nth\');this.remove()">' : '') + '<img class="alogo" src="logo.png" alt=""><canvas class="viz"></canvas>' + (j.loop ? '<video class="loopv" muted playsinline loop autoplay preload="auto" src="' + esc(j.loop) + '"></video>' : '') + '<button class="fxb" type="button">' + (ls.get('cwFx', 1) ? ' Effects on' : 'Effects off') + '</button></div>';
 // logos that came with a video: the media team marks them once in CCW Host, and every viewer sees them blurred
 function lgBlur(box, el, L) {
   const w = document.createElement('div'); w.className = 'lgb'; w.innerHTML = L.map(b => '<i style="left:' + (+b.x) + '%;top:' + (+b.y) + '%;width:' + (+b.w) + '%;height:' + (+b.h) + '%"></i>').join(''); el.after(w);
@@ -2607,18 +2642,18 @@ function startPlayer(v, first) {
   const was = P.el ? { t: P.el.currentTime, play: !P.el.paused } : null;
   if (P.hls) { try { P.hls.destroy(); } catch (e) {} P.hls = null; } if (P.el) { try { P.el.pause(); } catch (e) {} P.el.remove(); P.el = null; }
   $$('.art,.ui,.spin,.msg,.flash,.lgb,.cwbug,.tvfsb', box).forEach(x => x.remove());
-  if (j.live && j.state !== 1) { box.insertAdjacentHTML('beforeend', '<div class="msg"><div>🔴 <b>' + esc(v.t) + '</b><br><span class="muted">The live service has not started yet.<br>It will start playing here as soon as it does.</span></div></div>'); const wait = async () => { if (P.id !== v.id || P.el) return; try { const k = await api('/tv/play', { id: v.id }); if (k.ok && k.state === 1 && P.id === v.id && !P.el) { P.data = k; const m = $('#pl .msg'); if (m) m.remove(); return startPlayer(v, false); } } catch (e) {} P.poll = setTimeout(wait, v.src === 'cw' ? 60000 : 20000); };
+  if (j.live && j.state !== 1) { box.insertAdjacentHTML('beforeend', '<div class="msg"><div><i class="ci" style="color:#ff4d42"></i> <b>' + esc(v.t) + '</b><br><span class="muted">The live service has not started yet.<br>It will start playing here as soon as it does.</span></div></div>'); const wait = async () => { if (P.id !== v.id || P.el) return; try { const k = await api('/tv/play', { id: v.id }); if (k.ok && k.state === 1 && P.id === v.id && !P.el) { P.data = k; const m = $('#pl .msg'); if (m) m.remove(); return startPlayer(v, false); } } catch (e) {} P.poll = setTimeout(wait, v.src === 'cw' ? 60000 : 20000); };
     P.poll = setTimeout(wait, v.src === 'cw' ? 60000 : 20000); return; }
   const audio = P.mode === 'audio' || !!v.au, el = document.createElement(audio ? 'audio' : 'video');
   el.setAttribute('playsinline', ''); el.setAttribute('webkit-playsinline', ''); el.preload = 'auto'; if (!audio && v.th) el.poster = v.th;
   if (audio && v.au) { el.crossOrigin = 'anonymous'; box.insertAdjacentHTML('afterbegin', auArt(v, j)); }
-  else if (audio) box.insertAdjacentHTML('afterbegin', '<div class="art">' + (v.th ? '<img class="a1" src="' + esc(v.th) + '" alt="">' : '') + '<div class="a2">🎧 Listening · keeps playing with the screen off</div><div class="eq"><i></i><i></i><i></i><i></i></div></div>');
+  else if (audio) box.insertAdjacentHTML('afterbegin', '<div class="art">' + (v.th ? '<img class="a1" src="' + esc(v.th) + '" alt="">' : '') + '<div class="a2"> Listening · keeps playing with the screen off</div><div class="eq"><i></i><i></i><i></i><i></i></div></div>');
   box.insertBefore(el, box.firstChild); P.el = el; el.playbackRate = P.rate; if (audio && v.au) { if (j.loop) auLoop(box, el); auViz(box, el, v); }
   box.insertAdjacentHTML('beforeend', '<div class="spin" id="plspin"></div><div class="flash l" id="fl">« 10s</div><div class="flash r" id="fr">10s »</div><div class="ui">' +
     '<div class="tl" style="left:' + (TV.on ? 10 : 56) + 'px">' + (j.live ? '<span class="livetag" id="lvt">LIVE</span>' : j.tv ? '<span class="livetag tvtag" id="tvt">ON Commonwealth TV</span>' : '') + '</div>' +
     '<div class="mid">' + (j.live || j.tv ? '' : '<button id="brw" aria-label="Back 10 seconds">' + ICON.rw + '</button>') + '<button class="big" id="bpp" aria-label="Play"' + (j.tv ? ' hidden' : '') + '>' + ICON.play + '</button>' + (j.live || j.tv ? '' : '<button id="bff" aria-label="Forward 10 seconds">' + ICON.ff + '</button>') + '</div>' +
     '<div class="bar">' + (j.live || j.tv ? '' : '<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek">') + '<div class="l1"><span id="tm">' + (j.live || j.tv ? '' : '0:00 / ' + fmtT(j.dur)) + '</span><span class="sp"></span>' +
-    (j.live || j.tv ? '' : '<button id="bsv" class="lsb" aria-label="Save for later">' + SVI.later + '</button><button id="bfv" class="lsb" aria-label="Add to favourites">' + SVI.fav + '</button>') + '<button id="bset" aria-label="Settings">' + ICON.gear + '</button>' + (!audio && document.pictureInPictureEnabled ? '<button id="bpip" aria-label="Picture in picture">' + ICON.pip + '</button>' : '') + (HOST ? '' : '<button id="bmini" class="bmini" aria-label="Small player" title="Small player">' + ICON.mini + '</button>') + (j.tv ? '' : '<button id="bfs" aria-label="Full screen">' + (document.fullscreenElement || document.webkitFullscreenElement || $('.dock-full') ? ICON.fsx : ICON.fs) + '</button>') + '</div></div></div>' + (j.tv ? '<button class="tvfsb" id="bfs" aria-label="Full screen">' + (document.fullscreenElement || document.webkitFullscreenElement || $('.dock-full') ? ICON.fsx : ICON.fs) + '</button>' : ''));
+    (j.live || j.tv ? '' : '<button id="bsv" class="lsb" aria-label="Save for later">' + SVI.later + '</button><button id="bfv" class="lsb" aria-label="Add to favourites">' + SVI.fav + '</button>') + '<button id="bset" aria-label="Settings">' + ICON.gearp + '</button>' + (!audio && document.pictureInPictureEnabled ? '<button id="bpip" aria-label="Picture in picture">' + ICON.pip + '</button>' : '') + (HOST ? '' : '<button id="bmini" class="bmini" aria-label="Small player" title="Small player">' + ICON.mini + '</button>') + (j.tv ? '' : '<button id="bfs" aria-label="Full screen">' + (document.fullscreenElement || document.webkitFullscreenElement || $('.dock-full') ? ICON.fsx : ICON.fs) + '</button>') + '</div></div></div>' + (j.tv ? '<button class="tvfsb" id="bfs" aria-label="Full screen">' + (document.fullscreenElement || document.webkitFullscreenElement || $('.dock-full') ? ICON.fsx : ICON.fs) + '</button>' : ''));
   if (j.hls && !window.Hls && !canNative()) { hlsReady().then(() => { if (P.el === el && window.Hls) startPlayer(v, first); }); }
   // source
   const qi = j.mp4 && j.mp4.length ? Math.min(P.qi || 0, j.mp4.length - 1) : 0; // the original, unless the viewer chose a smaller copy
@@ -2667,7 +2702,7 @@ function bindPlayer(v, box, el) {
   const pp = $('#bpp', box), seek = $('#seek', box), tm = $('#tm', box), spin = $('#plspin', box), live = P.data.live || P.data.tv;
   let dragging = false;
   const showUI = () => { box.classList.remove('hideui'); clearTimeout(P.hideT); if (!el.paused && !$('.menu', box)) P.hideT = setTimeout(() => box.classList.add('hideui'), 3200); };
-  const setPP = () => { pp.innerHTML = el.paused ? ICON.play : ICON.pause; box.classList.toggle('paused', el.paused); showUI(); const mp = WD.dock && $('.wmpp', WD.dock); if (mp) mp.textContent = el.paused ? '▶' : '❚❚'; };
+  const setPP = () => { pp.innerHTML = el.paused ? ICON.play : ICON.pause; box.classList.toggle('paused', el.paused); showUI(); const mp = WD.dock && $('.wmpp', WD.dock); if (mp) mp.textContent = el.paused ? '' : ''; };
   el.addEventListener('play', setPP); el.addEventListener('pause', setPP); el.addEventListener('pause', () => { P.pauseAt = Date.now(); if (document.hidden && P.el === el && !byUser()) { P.bgStop = 1; bgKeep(); } }); el.addEventListener('play', bgSess);
   // Commonwealth TV is a real channel: it is never paused and never behind; if anything pauses it, it carries on at the right minute
   if (P.data.tv) el.addEventListener('seeked', () => { const it = TV.item; if (P.el === el && TV.on && it && it.s && Math.abs(el.currentTime - (Date.now() - it.s) / 1000) > 20 && Date.now() - (P.fixT || 0) > 4000) { P.fixT = Date.now(); el.currentTime = (Date.now() - it.s) / 1000; } });
@@ -2713,11 +2748,11 @@ function bindPlayer(v, box, el) {
   const pip = $('#bpip', box); if (pip) pip.onclick = async e => { e.stopPropagation(); try { document.pictureInPictureElement ? await document.exitPictureInPicture() : await el.requestPictureInPicture(); } catch (x) { toast('Picture-in-picture is not available here.'); } };
   setPP();
 }
-['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $$('#bfs').forEach(b => { b.innerHTML = on ? ICON.fsx : ICON.fs; b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); }); const t = $('#tvfs'); if (t) t.textContent = on ? 'Leave full screen' : '▶ Watch full screen'; const pl = document.fullscreenElement || document.webkitFullscreenElement; if (pl && pl.classList) pl.classList.remove('hideui'); }));
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $$('#bfs').forEach(b => { b.innerHTML = on ? ICON.fsx : ICON.fs; b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); }); const t = $('#tvfs'); if (t) t.textContent = on ? 'Leave full screen' : ' Watch full screen'; const pl = document.fullscreenElement || document.webkitFullscreenElement; if (pl && pl.classList) pl.classList.remove('hideui'); }));
 // a full screen of our own: iPhone's full screen turns the channel into an ordinary video (pause, skip, no channel logo)
 function cwFull(on) {
   const d = $('.dock-full'); if (on === undefined) on = !d; const t = on ? (TV.on ? TV.dock : WD.dock) : d; if (!t) return; t.classList.toggle('dock-full', on); document.documentElement.classList.toggle('cwfull', on);
-  $$('#bfs').forEach(b => { b.innerHTML = on ? ICON.fsx : ICON.fs; b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); }); const w = $('#tvfs'); if (w) w.textContent = on ? 'Leave full screen' : '▶ Watch full screen';
+  $$('#bfs').forEach(b => { b.innerHTML = on ? ICON.fsx : ICON.fs; b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); }); const w = $('#tvfs'); if (w) w.textContent = on ? 'Leave full screen' : ' Watch full screen';
   const pl = $('.pl', t); if (pl) pl.classList.remove('hideui'); if (!on) { tvPlace(); wPlace(); }
 }
 addEventListener('hashchange', () => { if ($('.dock-full')) cwFull(false); });
@@ -2853,7 +2888,7 @@ function tvInfoHTML(live, it) {
     '<div class="note" style="margin:12px 0 0">The channel switched to the live service by itself. When it ends, the TV programme carries on.</div>';
   else if (it && !it.gap) { const pn = progName(it.seg); h += '<span class="onnow">ON NOW · ' + clock(it.seg.s0 || it.s) + ' – ' + clock(it.seg.s1 || it.e) + '</span><h2 class="tvt">' + esc(pn || it.v.t) + '</h2><div class="muted sm">' + (pn ? 'Now playing: ' + esc(it.v.t) : esc(catOf(it.v.c).name)) + '</div>'; }
   else h += '<span class="onnow">OFF AIR</span><h2 class="tvt">Nothing is scheduled right now</h2>';
-  h += '<div class="acts" style="padding:12px 0 4px;margin:0"><button class="btn gold sm" id="tvfs">▶ Watch full screen</button><button class="btn silver sm" id="tvaud">🎧 ' + (P.mode === 'audio' && TV.on ? 'Listening' : 'Listen only') + '</button></div>';
+  h += '<div class="acts" style="padding:12px 0 4px;margin:0"><button class="btn gold sm" id="tvfs"> Watch full screen</button><button class="btn silver sm" id="tvaud"> ' + (P.mode === 'audio' && TV.on ? 'Listening' : 'Listen only') + '</button></div>';
   const nx = tvNextProgs(Date.now(), 6);
   h += '<h2 class="rowt" style="margin:18px 0 6px">' + (live ? 'After the service' : 'Up next') + '</h2>' + (nx.length ? nx.map(x =>
     '<div class="tvrow"><span class="tvtime">' + esc(x.when) + '</span>' + (x.v ? thumb(x.v).replace('class="th"', 'class="th tvth"') : '') + '<div class="tx"><b>' + esc(x.name) + '</b><small>' + clock(x.s) + ' – ' + clock(x.e) + ' · ' + Math.max(1, Math.round((x.e - x.s) / 60000)) + ' min</small></div></div>').join('') : '<p class="muted sm" style="margin:4px 2px">No more programmes are scheduled this week.</p>');
@@ -2862,7 +2897,7 @@ function tvInfoHTML(live, it) {
 function tvDock() {
   if (TV.dock) return TV.dock;
   const d = document.createElement('div'); d.className = 'tvdock'; d.id = 'tvdock';
-  d.innerHTML = '<div class="pl paused" id="pl"></div><a class="tvminiinfo" href="#tv"><b id="tvmt"></b><small>Commonwealth TV · tap to open</small></a><button class="tvminiclose" id="tvmx" aria-label="Stop">✕</button>';
+  d.innerHTML = '<div class="pl paused" id="pl"></div><a class="tvminiinfo" href="#tv"><b id="tvmt"></b><small>Commonwealth TV · tap to open</small></a><button class="tvminiclose" id="tvmx" aria-label="Stop"></button>';
   document.body.appendChild(d); TV.dock = d; dragDown(d); miniSwipe(d, () => tvStop());
   $('#tvmx', d).onclick = e => { e.preventDefault(); tvStop(); };
   return d;
@@ -2947,7 +2982,7 @@ function bindTVInfo() {
   const fs = $('#tvfs'), au = $('#tvaud');
   if (fs) fs.onclick = () => { const box = $('#pl', TV.dock); if (box && P.el) fullScreen(box, P.el); };
   const off = $('#tvoff'); if (off) off.onclick = () => { tvStop(); location.hash = 'home'; };
-  if (au) au.onclick = () => { P.mode = P.mode === 'audio' ? 'video' : 'audio'; ls.set('cwMode', P.mode); tvPlay(true); au.textContent = '🎧 ' + (P.mode === 'audio' ? 'Listening' : 'Listen only'); };
+  if (au) au.onclick = () => { P.mode = P.mode === 'audio' ? 'video' : 'audio'; ls.set('cwMode', P.mode); tvPlay(true); au.textContent = ' ' + (P.mode === 'audio' ? 'Listening' : 'Listen only'); };
 }
 function bindTV() { tvStart(); bindTVInfo(); requestAnimationFrame(tvPlace); }
 addEventListener('resize', () => tvPlace());
@@ -2961,10 +2996,10 @@ function stTV(box) {
   const today = chDay(Date.now()).key, fd = k => { const [y, m, d] = k.split('-').map(Number); return d + ' ' + MONS[m - 1].slice(0, 3) + (y !== +today.slice(0, 4) ? ' ' + y : ''); };
   const season = b => !b.d0 && !b.d1 ? '' : ' · ' + (b.d0 ? fd(b.d0) : 'now') + ' – ' + (b.d1 ? fd(b.d1) : 'no end') + (b.d1 && b.d1 < today ? ' <span class="tag">Ended</span>' : b.d0 && b.d0 > today ? ' <span class="tag">Not yet</span>' : '');
   box.innerHTML = '<div class="pad"><div class="chips" style="padding:0 0 10px"><button class="chip ' + (tvDayTab === 'all' ? 'on' : '') + '" data-d="all">Every day</button>' + [6, 0, 1, 2, 3, 4, 5].map(d => '<button class="chip ' + (tvDayTab === String(d) ? 'on' : '') + '" data-d="' + d + '">' + DAYS[d] + '</button>').join('') + '</div>' +
-    (shown.length ? shown.map(b => '<button class="tvblk" data-b="' + esc(b.id) + '"><span class="tm">' + esc(b.from) + ' – ' + esc(b.to) + '</span><span class="tx"><b>' + esc(b.name || 'Programme') + '</b><small>' + what(b) + season(b) + (b.days && b.days.length && tvDayTab === 'all' ? '' : b.days && b.days.length ? ' · ' + b.days.map(d => DAYS[d]).join(', ') : '') + '</small></span><span class="k">✎</span></button><button class="btn sm" data-rb="' + esc(b.id) + '" style="margin:-4px 0 10px auto;display:block">🔔 Remind people</button>').join('')
+    (shown.length ? shown.map(b => '<button class="tvblk" data-b="' + esc(b.id) + '"><span class="tm">' + esc(b.from) + ' – ' + esc(b.to) + '</span><span class="tx"><b>' + esc(b.name || 'Programme') + '</b><small>' + what(b) + season(b) + (b.days && b.days.length && tvDayTab === 'all' ? '' : b.days && b.days.length ? ' · ' + b.days.map(d => DAYS[d]).join(', ') : '') + '</small></span><span class="k"></span></button><button class="btn sm" data-rb="' + esc(b.id) + '" style="margin:-4px 0 10px auto;display:block"> Remind people</button>').join('')
       : '<p class="muted" style="margin:6px 2px 12px">' + (tvDayTab === 'all' ? 'No programmes for every day yet.' : 'Nothing extra on ' + DAYS[+tvDayTab] + ' yet.') + '</p>') +
     '<button class="tvadd" id="tvadd">+ Add a time block</button>' +
-    '<div class="card" style="margin:14px 0 0" id="rems"><b>🔔 Reminders</b><p class="muted sm" style="margin:6px 0 8px">Send a notification to everyone who turned reminders on: now, or at a time you choose. Tap 🔔 on a programme to remind people about it.</p><div id="reml"></div><button class="btn gold sm" id="remnew" style="margin-top:8px">+ New reminder</button></div>' +
+    '<div class="card" style="margin:14px 0 0" id="rems"><b> Reminders</b><p class="muted sm" style="margin:6px 0 8px">Send a notification to everyone who turned reminders on: now, or at a time you choose. Tap  on a programme to remind people about it.</p><div id="reml"></div><button class="btn gold sm" id="remnew" style="margin-top:8px">+ New reminder</button></div>' +
     '<label class="tvtog"><input type="checkbox" id="tvfill" ' + (ch.fill !== false ? 'checked' : '') + '><span><b>Fill empty times</b><small>Plays open messages shuffled, so the channel never goes quiet.</small></span></label>' +
     '<label class="tvtog"><input type="checkbox" id="tvlive" ' + (ch.autoLive !== false ? 'checked' : '') + '><span><b>Switch everyone to Live when CW Studio goes live</b><small>The TV goes back to the schedule when the service ends.</small></span></label>' +
     '<p class="dim sm" style="margin:14px 2px 0">Times are church time (Ghana). Only messages with a length are played. Categories that need a key are never put on the TV; they stay in the app, locked, for people with the key.</p></div>';
@@ -2976,7 +3011,7 @@ function stTV(box) {
   $('#tvfill').onchange = e => saveCh({ fill: e.target.checked });
   $('#tvlive').onchange = e => saveCh({ autoLive: e.target.checked });
 }
-function saveCh(patch) { return DB.collection('tv_settings').doc('channel').set(patch, { merge: true }).then(() => toast('Saved ✓')).catch(() => toast('Could not save. Check your internet.')); }
+function saveCh(patch) { return DB.collection('tv_settings').doc('channel').set(patch, { merge: true }).then(() => toast('Saved ')).catch(() => toast('Could not save. Check your internet.')); }
 const ORDN = { shuffle: 'shuffled', new: 'newest first', old: 'oldest first', pick: 'in list order' };
 // when a programme next starts (church time)
 function blockNext(b) { const now = Date.now(), today = chDay(now); for (let k = 0; k < 8; k++) { const day = chDay(today.start + k * 864e5 + 36e5); if (!tvBlocks(day.dow, day.key).some(x => x.id === b.id)) continue; const t = day.start + hm(b.from) * 60000; if (t > now) return t; } return 0; }
@@ -3000,9 +3035,9 @@ function remSheet(o) {
     const title = $('#rmt', s).value.trim(), body = $('#rmb', s).value.trim(); if (!title) { $('#rmerr', s).textContent = 'Type a title.'; return; }
     const b = $('#rmgo', s); b.disabled = true;
     try {
-      if (w.value === 'now') { const j = await api('/tv/notify', { title, body, url: o.url }); if (!j.ok) throw 0; toast('Reminder sent ✓'); }
+      if (w.value === 'now') { const j = await api('/tv/notify', { title, body, url: o.url }); if (!j.ok) throw 0; toast('Reminder sent '); }
       else { const at = w.value === 'at' ? new Date($('#rma', s).value).getTime() : nextAt - (+w.value) * 60000; if (!at || at < Date.now() - 60000) { b.disabled = false; $('#rmerr', s).textContent = 'Choose a time that is still to come.'; return; }
-        await DB.collection('tv_notes').add({ title: title.slice(0, 80), body: body.slice(0, 240), url: o.url || '#home', at: new Date(at), by: S.user.email || '' }); toast('Reminder set ✓'); }
+        await DB.collection('tv_notes').add({ title: title.slice(0, 80), body: body.slice(0, 240), url: o.url || '#home', at: new Date(at), by: S.user.email || '' }); toast('Reminder set '); }
       closeSheet(); remList();
     } catch (e) { b.disabled = false; $('#rmerr', s).textContent = 'Could not send. Check your internet.'; }
   };
@@ -3068,13 +3103,13 @@ async function openCutEditor(v, opt) {
   CE.v = v; CE.local = opt.local || ''; CE.onDone = opt.onDone || null; CE.store = !!opt.local || v.src === 'store';
   CE.sel = -1; CE.undo = []; CE.redo = []; CE.zoom = 1; CE.dur = v.dur || 0; CE.segs = CE.dur ? (v.keep ? keepToSegs(v.keep, CE.dur) : [[0, CE.dur, false]]) : [];
   const ov = document.createElement('div'); ov.className = 'ce'; ov.id = 'ce';
-  ov.innerHTML = '<div class="ce-top"><button class="btn sm" id="cex">✕</button><b>Edit · ' + esc(v.t) + '</b><button class="btn gold sm" id="cesave">Save</button></div>' +
+  ov.innerHTML = '<div class="ce-top"><button class="btn sm" id="cex"></button><b>Edit · ' + esc(v.t) + '</b><button class="btn gold sm" id="cesave">Save</button></div>' +
     '<div class="ce-pl" id="cepl"><div class="msg"><div><div class="spin" style="position:static;margin:0 auto 12px"></div>Loading…</div></div></div>' +
-    '<div class="ce-ctl"><span id="cet">0:00 / ' + fmtT(CE.dur) + '</span><button id="cepp" aria-label="Play">▶</button><span id="cen"></span></div>' +
+    '<div class="ce-ctl"><span id="cet">0:00 / ' + fmtT(CE.dur) + '</span><button id="cepp" aria-label="Play"></button><span id="cen"></span></div>' +
     '<div class="ce-zoom"><button id="cezo">−</button><span class="dim sm">Zoom</span><button id="cezi">+</button></div>' +
     '<div class="ce-tlw" id="cetlw"><div class="ce-tl" id="cetl"><div class="ce-ruler" id="ceru"></div><div class="ce-segs" id="cesg"></div><div class="ce-wave"></div><div class="ce-head" id="ceh"><i></i></div></div></div>' +
     '<p class="dim sm ce-tip" id="cetip">Move the white line, tap Split. Tap a piece to choose it, then Delete.</p><div style="flex:1"></div>' +
-    '<div class="ce-bar"><button id="cesp"><span>✂️</span>Split</button><button id="cedl"><span>🗑</span>Delete</button><button id="ceun"><span>↶</span>Undo</button><button id="cere"><span>↷</span>Redo</button><button id="cets"><span>⇤</span>Trim start</button><button id="cete"><span>⇥</span>Trim end</button></div>';
+    '<div class="ce-bar"><button id="cesp"><span></span>Split</button><button id="cedl"><span></span>Delete</button><button id="ceun"><span></span>Undo</button><button id="cere"><span></span>Redo</button><button id="cets"><span></span>Trim start</button><button id="cete"><span></span>Trim end</button></div>';
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   $('#cex').onclick = () => { if (CE.undo.length && !confirm('Close without saving your cuts?')) return; ceClose(); };
   $('#cesave').onclick = ceSave;
@@ -3102,7 +3137,7 @@ async function openCutEditor(v, opt) {
   const src = j.hls || j.mp4[0].url;
   if (j.hls && window.Hls && Hls.isSupported()) { CE.hls = new Hls({ maxBufferLength: 20 }); CE.hls.loadSource(src); CE.hls.attachMedia(el); } else el.src = src;
   el.addEventListener('loadedmetadata', () => { if (!CE.dur || Math.abs(CE.dur - el.duration) > 2) { CE.dur = el.duration; if (!CE.undo.length) CE.segs = CE.v.keep ? keepToSegs(CE.v.keep, CE.dur) : [[0, CE.dur, false]]; ceDraw(true); } });
-  el.addEventListener('play', () => $('#cepp').textContent = '❚❚'); el.addEventListener('pause', () => $('#cepp').textContent = '▶');
+  el.addEventListener('play', () => $('#cepp').textContent = ''); el.addEventListener('pause', () => $('#cepp').textContent = '');
   el.addEventListener('timeupdate', () => {
     // playing skips the deleted pieces, so you hear the message as it will be
     const t = el.currentTime, s = CE.segs.find(x => t >= x[0] && t < x[1]);
@@ -3127,7 +3162,7 @@ function ceHead() {
 function ceDraw(keepScroll) {
   const sg = $('#cesg'); if (!sg) return; const D = CE.dur || 1;
   $('#cetl').style.width = (CE.zoom * 100) + '%';
-  sg.innerHTML = CE.segs.map((s, i) => '<div class="ce-seg' + (s[2] ? ' del' : '') + (i === CE.sel ? ' sel' : '') + '" data-i="' + i + '" style="left:' + (s[0] / D * 100) + '%;width:' + ((s[1] - s[0]) / D * 100) + '%;' + (CE.v.th ? 'background-image:url(&quot;' + esc(CE.v.th) + '&quot;)' : '') + '">' + (s[2] ? '<span>🗑</span>' : '') + '</div>').join('');
+  sg.innerHTML = CE.segs.map((s, i) => '<div class="ce-seg' + (s[2] ? ' del' : '') + (i === CE.sel ? ' sel' : '') + '" data-i="' + i + '" style="left:' + (s[0] / D * 100) + '%;width:' + ((s[1] - s[0]) / D * 100) + '%;' + (CE.v.th ? 'background-image:url(&quot;' + esc(CE.v.th) + '&quot;)' : '') + '">' + (s[2] ? '<span></span>' : '') + '</div>').join('');
   // ruler: about 5 labels across the screen
   const step = [60, 120, 300, 600, 900, 1200, 1800, 3600].find(x => D / x <= 5 * CE.zoom) || 3600; let ru = '';
   for (let t = 0; t <= D; t += step) ru += '<span' + (t > D - step / 2 ? ' class="end"' : '') + ' style="left:' + (t / D * 100) + '%">' + fmtT(t) + '</span>';
@@ -3135,7 +3170,7 @@ function ceDraw(keepScroll) {
   const n = CE.segs.length, kept = ceKeptLen();
   $('#cen').textContent = n > 1 || kept < D - 0.5 ? (n + (n === 1 ? ' piece' : ' pieces') + ' · new length ' + fmtT(kept)) : '';
   $('#cedl').disabled = CE.sel < 0; $('#ceun').disabled = !CE.undo.length; $('#cere').disabled = !CE.redo.length;
-  $('#cedl').innerHTML = CE.sel >= 0 && CE.segs[CE.sel] && CE.segs[CE.sel][2] ? '<span>♻️</span>Restore' : '<span>🗑</span>Delete';
+  $('#cedl').innerHTML = CE.sel >= 0 && CE.segs[CE.sel] && CE.segs[CE.sel][2] ? '<span></span>Restore' : '<span></span>Delete';
   ceHead();
 }
 function ceSplit() {
@@ -3164,15 +3199,15 @@ async function ceSave() {
   const whole = keep.length === 1 && keep[0][0] < 0.5 && keep[0][1] > CE.dur - 0.5;
   if (CE.store) { // uploaded files: the cut is kept as the pieces to play; viewers skip the rest at once
     const k = whole ? null : keep.map(x => ({ s: x[0], e: x[1] })), kd = Math.round(ceKeptLen());
-    if (CE.local) { const f = CE.onDone; ceClose(); if (f) f(k, kd); toast(whole ? 'Nothing is cut.' : 'Cut ✓ It will be saved when you publish.'); return; }
-    try { await DB.collection('tv_videos').doc(CE.v.id).update(k ? { keep: k, kdur: kd } : { keep: firebase.firestore.FieldValue.delete(), kdur: firebase.firestore.FieldValue.delete() }); ceClose(); toast(k ? 'Cut saved ✓ Viewers see the cut version now.' : 'Nothing is cut now.'); }
+    if (CE.local) { const f = CE.onDone; ceClose(); if (f) f(k, kd); toast(whole ? 'Nothing is cut.' : 'Cut  It will be saved when you publish.'); return; }
+    try { await DB.collection('tv_videos').doc(CE.v.id).update(k ? { keep: k, kdur: kd } : { keep: firebase.firestore.FieldValue.delete(), kdur: firebase.firestore.FieldValue.delete() }); ceClose(); toast(k ? 'Cut saved  Viewers see the cut version now.' : 'Nothing is cut now.'); }
     catch (e) { toast('Could not save. Check your internet and try again.'); }
     return;
   }
   if (whole) { toast('Nothing was cut.'); return; }
   const s = sheet('<h3>Save the edit?</h3><p class="muted">New length <b>' + fmtT(ceKeptLen()) + '</b> (was ' + fmtT(CE.dur) + '). The date stays <b>' + esc(fmtD(CE.v.at)) + '</b>.</p>' +
     '<label class="tvtog"><input type="checkbox" id="cekc" checked><span><b>Keep a copy of the full, uncut message</b><small>Only the media team can see the copy.</small></span></label>' +
-    '<div class="err" id="ceerr"></div><button class="btn gold full" id="cego">✂️ Save the edit</button><p class="dim sm" style="margin:10px 0 0">The video server joins the kept pieces. It takes a few minutes. Viewers keep seeing the old one until the new one is ready.</p>');
+    '<div class="err" id="ceerr"></div><button class="btn gold full" id="cego"> Save the edit</button><p class="dim sm" style="margin:10px 0 0">The video server joins the kept pieces. It takes a few minutes. Viewers keep seeing the old one until the new one is ready.</p>');
   $('#cego', s).onclick = async () => {
     $('#cego', s).disabled = true;
     try {
@@ -3240,7 +3275,7 @@ function pvCard(card, cid, o) {
     if (!on || PV.away || !vs.length) return; const k = i % vs.length, v = vs[k];
     quiet(); const my = run, began = Date.now(); left = 0;
     segs.forEach((s, n) => s.className = n < k ? 'd' : ''); if (k === 0 && i) segs.forEach(s => s.className = '');
-    if (now) now.textContent = '▶ ' + v.t; if (img && v.th) img.src = v.th; if (back && v.th) back.src = v.th; if (o.onShow) o.onShow(v, k);
+    if (now) now.textContent = ' ' + v.t; if (img && v.th) img.src = v.th; if (back && v.th) back.src = v.th; if (o.onShow) o.onShow(v, k);
     if (my !== run || !on) return;
     let j = PV.cache[v.id]; if (!j) { try { j = await playInfo(v.id); } catch (e) { j = { ok: false }; } if (j.ok) PV.cache[v.id] = j; }
     if (!on || my !== run) return;
@@ -3284,7 +3319,7 @@ function guideMaybe(force) {
     ['Welcome to ' + esc(S.name), 'Messages, worship and prayer from The PriestNation, all in one place. Here is a quick look around.', '<img src="logo.png" alt="" style="position:absolute;inset:0;margin:auto;width:120px;height:120px">'],
     ['Home', 'The newest messages are always at the top. The red line shows where you stopped, so you can carry on later.', img(th(0), 'width:100%;height:150px;object-fit:cover;display:block') + '<i style="position:absolute;left:0;top:147px;height:4px;width:45%;background:var(--red)"></i><div style="padding:10px 12px;font-weight:700">' + esc(vs[0] ? vs[0].t : 'Latest message') + '</div>'],
     ['TV', 'Commonwealth TV plays all day by itself, like a real channel. When a service goes live, it switches to it automatically.', img(th(1), 'width:100%;height:100%;object-fit:cover;opacity:.85') + '<span style="position:absolute;left:12px;top:12px;background:var(--gold);color:#111;font-weight:800;font-size:12px;padding:4px 9px;border-radius:8px">ON NOW</span>'],
-    ['Studio', 'Tap Studio at the bottom to see every category. Some are locked 🔒. If you were given a key, open the category and type it to unlock.', '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;height:100%">' + [0, 1, 2].map(k => img(th(k + 2), 'width:100%;height:100%;object-fit:cover;border-radius:12px')).join('') + '<div style="border-radius:12px;background:#000;display:grid;place-items:center;font-weight:800">🔒 Key</div></div>']];
+    ['Studio', 'Tap Studio at the bottom to see every category. Some are locked . If you were given a key, open the category and type it to unlock.', '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;height:100%">' + [0, 1, 2].map(k => img(th(k + 2), 'width:100%;height:100%;object-fit:cover;border-radius:12px')).join('') + '<div style="border-radius:12px;background:#000;display:grid;place-items:center;font-weight:800"> Key</div></div>']];
   let i = 0; const o = document.createElement('div'); o.className = 'gd'; o.id = 'guide';
   const done = () => { ls.set('cwGuide', 1); o.remove(); };
   const draw = () => {
@@ -3312,13 +3347,13 @@ function bindStudio() {
 }
 function lookHTML() {
   const cur = (S.ch && S.ch.pvl) || 'clear';
-  return '<div class="card" style="margin:0 0 12px"><b>🖥 Big preview on computers</b><p class="muted sm" style="margin:6px 0 0">How featured messages show at the top of Home. You can also set it for one message, under Edit message.</p><div class="lookp">' + [['clear', 'Full picture'], ['dark', 'Dark left side']].map(([k, t]) => '<button type="button" data-look="' + k + '" class="' + (k === cur ? 'on' : '') + '" aria-pressed="' + (k === cur) + '"><i></i>' + t + '</button>').join('') + '</div></div>';
+  return '<div class="card" style="margin:0 0 12px"><b><i class="gi"></i>Big preview on computers</b><p class="muted sm" style="margin:6px 0 0">How featured messages show at the top of Home. You can also set it for one message, under Edit message.</p><div class="lookp">' + [['clear', 'Full picture'], ['dark', 'Dark left side']].map(([k, t]) => '<button type="button" data-look="' + k + '" class="' + (k === cur ? 'on' : '') + '" aria-pressed="' + (k === cur) + '"><i></i>' + t + '</button>').join('') + '</div></div>';
 }
 function bindLook() { $$('[data-look]').forEach(b => b.onclick = () => { $$('[data-look]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (S.ch) S.ch.pvl = b.dataset.look; saveCh({ pvl: b.dataset.look }); }); }
 function nextFormHTML() {
   const L = svcList();
-  return '<div class="card" style="margin:0 0 12px"><b>⏰ Upcoming services (shown on Home)</b><p class="muted sm" style="margin:6px 0 4px">Each one shows as a big slide on Home with a countdown, between the videos. Ghana time.</p><div id="svl">' +
-    L.map((n, k) => { const a = svcAt(n); const bi = HOST ? banImg(n) : ''; return '<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)">' + (HOST ? '<div style="flex:none;width:62px;height:78px;border-radius:10px;background:#2b2d35 ' + (bi ? 'url(&quot;' + esc(bi) + '&quot;) center/cover' : '') + '"></div>' : '') + '<div style="flex:1;min-width:0"><b style="display:block">' + esc(n.name) + (n.on === false ? ' <span class="tag">Hidden</span>' : '') + '</b><small class="muted">' + esc(svcRule(n)) + '</small>' + (n.place ? '<small class="dim" style="display:block">' + esc(n.place) + '</small>' : '') + (!a && n.on !== false ? '<small class="dim" style="display:block">Already past</small>' : '') + (HOST ? '<div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap"><button class="btn sm gold" data-svb="' + k + '">Edit banner</button><button class="btn sm" data-sve="' + k + '">Edit</button><button class="btn sm" data-svr="' + k + '" aria-label="Remind people">🔔</button></div></div>' : '</div><button class="btn sm" data-svr="' + k + '" aria-label="Remind people">🔔</button><button class="btn sm" data-sve="' + k + '">Edit</button>') + '</div>'; }).join('') +
+  return '<div class="card" style="margin:0 0 12px"><b><i class="gi"></i>Upcoming services (shown on Home)</b><p class="muted sm" style="margin:6px 0 4px">Each one shows as a big slide on Home with a countdown, between the videos. Ghana time.</p><div id="svl">' +
+    L.map((n, k) => { const a = svcAt(n); const bi = HOST ? banImg(n) : ''; return '<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)">' + (HOST ? '<div style="flex:none;width:62px;height:78px;border-radius:10px;background:#2b2d35 ' + (bi ? 'url(&quot;' + esc(bi) + '&quot;) center/cover' : '') + '"></div>' : '') + '<div style="flex:1;min-width:0"><b style="display:block">' + esc(n.name) + (n.on === false ? ' <span class="tag">Hidden</span>' : '') + '</b><small class="muted">' + esc(svcRule(n)) + '</small>' + (n.place ? '<small class="dim" style="display:block">' + esc(n.place) + '</small>' : '') + (!a && n.on !== false ? '<small class="dim" style="display:block">Already past</small>' : '') + (HOST ? '<div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap"><button class="btn sm gold" data-svb="' + k + '">Edit banner</button><button class="btn sm" data-sve="' + k + '">Edit</button><button class="btn sm" data-svr="' + k + '" aria-label="Remind people"></button></div></div>' : '</div><button class="btn sm" data-svr="' + k + '" aria-label="Remind people"></button><button class="btn sm" data-sve="' + k + '">Edit</button>') + '</div>'; }).join('') +
     '</div><button class="btn gold sm" id="svadd" style="margin-top:10px">+ Add a service</button></div>';
 }
 function svcRule(n) {
@@ -3336,13 +3371,13 @@ function editSvc(k) {
     '<div id="svdt"><label class="f">Date</label><input class="in" type="date" id="svdate" value="' + esc(n.date || '') + '"></div>' +
     '<div id="svfr"><label class="f">Starts again on <span class="dim">(optional, after a break)</span></label><input class="in" type="date" id="svfrom" value="' + esc(n.from || '') + '"></div>' +
     '<label class="f">Time <span class="dim">(Ghana time)</span></label><input class="in" type="time" id="svt" value="' + esc(n.time || '09:00') + '">' +
-    '<label class="f">Background <span class="dim">(when there is no banner)</span></label><div id="svbg" style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;align-items:center">' + Object.keys(SVBG).map(k => '<button type="button" data-bg="' + k + '" aria-label="' + k + '" style="width:44px;height:44px;border-radius:12px;padding:0;cursor:pointer;background:' + (SVBG[k] || 'radial-gradient(90% 70% at 50% 25%,#2c4a8a,#0c1630)') + '"></button>').join('') + '<button type="button" class="btn sm" id="svpic" style="height:44px">🖼 Picture</button></div><div id="svpicw" class="dim sm" style="margin-top:6px"></div>' +
+    '<label class="f">Background <span class="dim">(when there is no banner)</span></label><div id="svbg" style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;align-items:center">' + Object.keys(SVBG).map(k => '<button type="button" data-bg="' + k + '" aria-label="' + k + '" style="width:44px;height:44px;border-radius:12px;padding:0;cursor:pointer;background:' + (SVBG[k] || 'radial-gradient(90% 70% at 50% 25%,#2c4a8a,#0c1630)') + '"></button>').join('') + '<button type="button" class="btn sm" id="svpic" style="height:44px"> Picture</button></div><div id="svpicw" class="dim sm" style="margin-top:6px"></div>' +
     '<label class="f">Place</label><input class="in" id="svp" maxlength="80" value="' + esc(n.place || '') + '">' +
     '<label class="tvtog"><input type="checkbox" id="svo"' + (n.on !== false ? ' checked' : '') + '><span><b>Show on Home</b><small>Turn off to hide it without deleting it.</small></span></label>' +
     '<div class="err" id="sverr"></div><button class="btn gold full" id="svs" style="margin-top:12px">Save</button>' + (isNew ? '' : '<button class="btn full" id="svx" style="margin-top:8px;color:#ffadb6">Delete this service</button>'));
   const sw = () => { const d = $('#svr', s).value === 'date'; $('#svwk', s).hidden = d; $('#svfr', s).hidden = d; $('#svdt', s).hidden = !d; }; $('#svr', s).onchange = sw; sw();
   let bg = n.img ? '' : (n.bg || 'navy'), img = n.img || '';
-  const drawBg = () => { $$('#svbg [data-bg]', s).forEach(b => b.style.outline = !img && b.dataset.bg === bg ? '3px solid var(--gold2)' : '1px solid #ffffff22'); $('#svpicw', s).innerHTML = img ? 'Picture chosen ✓ <a href="#" id="svpx" style="color:var(--gold2)">Remove</a>' : ''; const x = $('#svpx', s); if (x) x.onclick = e => { e.preventDefault(); img = ''; drawBg(); }; };
+  const drawBg = () => { $$('#svbg [data-bg]', s).forEach(b => b.style.outline = !img && b.dataset.bg === bg ? '3px solid var(--gold2)' : '1px solid #ffffff22'); $('#svpicw', s).innerHTML = img ? 'Picture chosen  <a href="#" id="svpx" style="color:var(--gold2)">Remove</a>' : ''; const x = $('#svpx', s); if (x) x.onclick = e => { e.preventDefault(); img = ''; drawBg(); }; };
   $$('#svbg [data-bg]', s).forEach(b => b.onclick = () => { bg = b.dataset.bg; img = ''; drawBg(); }); drawBg();
   $('#svpic', s).onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { const f = i.files[0]; if (!f) return; $('#svpicw', s).textContent = 'Uploading the picture…'; try { const t = await upFile(f, 'jpg', (f.name.split('.').pop() || 'jpg')); img = S.worker + '/tv/t/' + t.store + '/' + t.key; } catch (e) { toast('Could not upload the picture.'); } drawBg(); }; i.click(); };
   const save = list => DB.collection('tv_settings').doc('channel').set({ ups: list }, { merge: true });
@@ -3351,7 +3386,7 @@ function editSvc(k) {
     if (!name) { $('#sverr', s).textContent = 'Type the service name.'; return; } if (rep === 'date' && !date) { $('#sverr', s).textContent = 'Choose the date.'; return; }
     const it = { id: n.id || ('s' + Date.now().toString(36)), name: name.slice(0, 60), rep, days: [+$('#svd', s).value], date: rep === 'date' ? date : '', from: rep === 'date' ? '' : $('#svfrom', s).value || '', bg: img ? '' : bg, img, time: $('#svt', s).value || '09:00', place: $('#svp', s).value.trim().slice(0, 80), on: $('#svo', s).checked, ...(n.ban ? { ban: n.ban } : {}) };
     if (isNew) L.push(it); else L[k] = it;
-    $('#svs', s).disabled = true; try { await save(L); closeSheet(); toast('Saved ✓'); } catch (e) { $('#svs', s).disabled = false; $('#sverr', s).textContent = 'Could not save. Check your internet.'; }
+    $('#svs', s).disabled = true; try { await save(L); closeSheet(); toast('Saved '); } catch (e) { $('#svs', s).disabled = false; $('#sverr', s).textContent = 'Could not save. Check your internet.'; }
   };
   const x = $('#svx', s); if (x) x.onclick = async () => { if (!confirm('Delete “' + n.name + '”?')) return; L.splice(k, 1); try { await save(L); closeSheet(); toast('Deleted'); } catch (e) { toast('Could not delete.'); } };
 }
@@ -3377,22 +3412,22 @@ function bindNextForm() { bindLook(); banRenew(); const go = $('#glopen'); if (g
 // the chat room (a free Jitsi video call): the media team opens or closes it; viewers see a Join banner
 const roomOn = () => S.set && S.set.room && S.set.room.on && S.set.room.name;
 const roomUrl = () => 'https://meet.jit.si/' + encodeURIComponent(S.set.room.name);
-function roomBanner() { return roomOn() ? '<a class="roomb" href="' + esc(roomUrl()) + '" target="_blank" rel="noopener"><div><b>🎥 ' + esc(S.set.room.t || 'Chat room') + ' is open</b><span>Join the video chat with the church. It opens in a new window.</span></div><span class="gpill g">Join</span></a>' : ''; }
+function roomBanner() { return roomOn() ? '<a class="roomb" href="' + esc(roomUrl()) + '" target="_blank" rel="noopener"><div><b><i class="gi"></i>' + esc(S.set.room.t || 'Chat room') + ' is open</b><span>Join the video chat with the church. It opens in a new window.</span></div><span class="gpill g">Join</span></a>' : ''; }
 function roomCardHTML() {
-  return '<div class="card" style="margin:0 0 12px"><b>🎥 Rooms (video and voice meetings)</b><p class="muted sm" style="margin:6px 0 10px">Rooms are now inside CCW Studios, in the Rooms tab. Sign in to CCW Studios with this media-team account to make rooms, close them, or choose who may come in.</p>' +
+  return '<div class="card" style="margin:0 0 12px"><b><i class="gi"></i>Rooms (video and voice meetings)</b><p class="muted sm" style="margin:6px 0 10px">Rooms are now inside CCW Studios, in the Rooms tab. Sign in to CCW Studios with this media-team account to make rooms, close them, or choose who may come in.</p>' +
     (roomOn() ? '<p class="sm" style="margin:0 0 10px">An old Jitsi room is still open: <b>' + esc(S.set.room.t || 'Chat room') + '</b></p><button class="btn sm" id="rmend" style="color:#ffadb6">Close the old room</button>' : '<a class="btn gold sm" href="' + (HOST ? 'https://tv.thepriestnation.org/#rooms' : '#rooms') + '"' + (HOST ? ' target="_blank" rel="noopener"' : '') + '>Open Rooms</a>') + '</div>';
 }
 function bindRoomCard(box, again) {
-  const go = $('#rmgo', box); if (go) go.onclick = () => { const t = ($('#rmt', box).value.trim() || 'Chat room').slice(0, 60), name = 'CWStudios-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8); DB.collection('tv_settings').doc('main').set({ room: { on: true, name, t, at: new Date().toISOString() } }, { merge: true }).then(() => { toast('Chat room open ✓'); S.set.room = { on: true, name, t }; again(); }).catch(() => toast('Could not save.')); };
+  const go = $('#rmgo', box); if (go) go.onclick = () => { const t = ($('#rmt', box).value.trim() || 'Chat room').slice(0, 60), name = 'CWStudios-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8); DB.collection('tv_settings').doc('main').set({ room: { on: true, name, t, at: new Date().toISOString() } }, { merge: true }).then(() => { toast('Chat room open '); S.set.room = { on: true, name, t }; again(); }).catch(() => toast('Could not save.')); };
   const end = $('#rmend', box); if (end) end.onclick = () => { if (!confirm('Close the chat room for everyone?')) return; DB.collection('tv_settings').doc('main').set({ room: { on: false } }, { merge: true }).then(() => { toast('Closed'); S.set.room = { on: false }; again(); }).catch(() => toast('Could not save.')); };
 }
 async function stPublish(box, more) {
   const cwl = S.vids.find(v => v.src === 'cw');
-  box.innerHTML = (roomOn() ? roomCardHTML() : '') + '<div class="card" style="margin:0 0 12px" id="wnow"><b>👀 Watching now</b><div class="dim sm" style="margin-top:6px">Loading…</div></div>' + '<div class="card" style="margin:0 0 12px"><b>⬆ Upload videos or audio</b><p class="muted sm" style="margin:6px 0 10px">Choose one or many at once from this phone or computer. It is kept in the church\'s free video storage and shows in ' + esc(S.name) + ' when the upload finishes.</p><button class="btn gold sm" id="upbtn">Choose files</button><div id="upq"></div><p class="dim sm" id="upspace" style="margin:10px 0 0">Checking the space…</p></div>' +
-    '<div class="card" style="margin:0 0 12px"><b>📡 Live from CW Studio</b><p class="muted sm" style="margin:6px 0 10px">Services streamed from CW Studio go straight to the app, in the quality CW Studio sends, with smaller copies for weak data. No outside video service is needed.</p>' +
+  box.innerHTML = (roomOn() ? roomCardHTML() : '') + '<div class="card" style="margin:0 0 12px" id="wnow"><b><i class="gi"></i>Watching now</b><div class="dim sm" style="margin-top:6px">Loading…</div></div>' + '<div class="card" style="margin:0 0 12px"><b><i class="gi"></i>Upload videos or audio</b><p class="muted sm" style="margin:6px 0 10px">Choose one or many at once from this phone or computer. It is kept in the church\'s free video storage and shows in ' + esc(S.name) + ' when the upload finishes.</p><button class="btn gold sm" id="upbtn">Choose files</button><div id="upq"></div><p class="dim sm" id="upspace" style="margin:10px 0 0">Checking the space…</p></div>' +
+    '<div class="card" style="margin:0 0 12px"><b><i class="gi"></i>Live from CW Studio</b><p class="muted sm" style="margin:6px 0 10px">Services streamed from CW Studio go straight to the app, in the quality CW Studio sends, with smaller copies for weak data. No outside video service is needed.</p>' +
     (cwl ? '<div id="cwst"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="cwle">Edit “' + esc(cwl.t) + '”</button></div>' : '<button class="btn gold sm" id="cwla">Add the live channel to the app</button>') + '</div>' +
-    nextFormHTML() + (HOST ? '<div class="card" style="margin:0 0 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:190px"><b>🔗 Guest links</b><p class="muted sm" style="margin:6px 0 0">Let people outside the church watch a live service or join a room meeting.</p></div><button class="btn sm gold" id="glopen">Open</button></div>' : '') + lookHTML() +
-    '<div class="note" style="margin-top:0">Upload or go live on <b>PeerTube</b> (your studio server), then publish it here: choose the title, category and whether people may download it.</div><div class="pad" style="display:flex;gap:8px;margin-bottom:12px"><button class="btn sm gold" id="ptre">↻ Refresh list</button></div><div id="ptl"><div class="empty">Loading your PeerTube videos…</div></div>';
+    nextFormHTML() + (HOST ? '<div class="card" style="margin:0 0 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:190px"><b><i class="gi"></i>Guest links</b><p class="muted sm" style="margin:6px 0 0">Let people outside the church watch a live service or join a room meeting.</p></div><button class="btn sm gold" id="glopen">Open</button></div>' : '') + lookHTML() +
+    '<div class="note" style="margin-top:0">Upload or go live on <b>PeerTube</b> (your studio server), then publish it here: choose the title, category and whether people may download it.</div><div class="pad" style="display:flex;gap:8px;margin-bottom:12px"><button class="btn sm gold" id="ptre"> Refresh list</button></div><div id="ptl"><div class="empty">Loading your PeerTube videos…</div></div>';
   bindRoomCard(box, () => stPublish(box));
   $('#ptre').onclick = () => { S.ptList = null; stPublish(box); };
   const cwa = $('#cwla'); if (cwa) cwa.onclick = () => editVideo({ src: 'cw', pt: '', t: 'Sacred Service (live)', live: true, dl: false, st: 'pub', at: new Date().toISOString(), c: (S.cats.find(c => c.id === 'sacred') || S.cats[0] || {}).id });
@@ -3446,7 +3481,7 @@ const gbs = b => (b / 1024 ** 3).toFixed(1).replace(/\.0$/, '') + ' GB';
 async function drawSpace() {
   const e = $('#upspace'); if (!e) return;
   try { const j = await api('/tv/space', {}); const used = j.stores.reduce((a, x) => a + x.used, 0), cap = j.stores.reduce((a, x) => a + x.cap, 0);
-    e.textContent = j.stores.length ? 'Free space used: ' + gbs(used) + ' of ' + gbs(cap) + ' (' + j.stores.map(x => x.label + ' ' + gbs(x.used) + '/' + gbs(x.cap) + (x.works === false ? ' ⚠ not connected' : ' ✓')).join(', ') + ')' : 'Video storage is not switched on yet.'; }
+    e.textContent = j.stores.length ? 'Free space used: ' + gbs(used) + ' of ' + gbs(cap) + ' (' + j.stores.map(x => x.label + ' ' + gbs(x.used) + '/' + gbs(x.cap) + (x.works === false ? '  not connected' : ' ')).join(', ') + ')' : 'Video storage is not switched on yet.'; }
   catch (x) { e.textContent = 'Could not check the space.'; }
 }
 /* the host sees who is watching Live and Commonwealth TV right now (each viewer's app reports every 45 seconds) */
@@ -3456,11 +3491,11 @@ function bindWatchNow() {
   wnStop(); const draw = () => {
     const b = $('#wnow'); if (!b) return; const now = Date.now(), L = WN.docs.filter(x => x.at && x.at.toMillis && now - x.at.toMillis() < 100000).sort((a, c) => String(a.n).localeCompare(String(c.n)));
     const nl = L.filter(x => x.w === 'live').length, nt = L.filter(x => x.w === 'tv').length, show = WN.all ? L : L.slice(0, 5);
-    b.innerHTML = '<b>👀 Watching now</b><div style="display:flex;gap:10px;margin:10px 0 6px"><div style="flex:1;text-align:center;padding:10px;border-radius:14px;background:#ff3b4d22;border:1px solid #ff3b4d55"><b style="font-size:24px;display:block">' + nl + '</b><small>on Live</small></div><div style="flex:1;text-align:center;padding:10px;border-radius:14px;background:#d6ad4a22;border:1px solid #d6ad4a55"><b style="font-size:24px;display:block">' + nt + '</b><small>on Commonwealth TV</small></div></div>' +
+    b.innerHTML = '<b><i class="gi"></i>Watching now</b><div style="display:flex;gap:10px;margin:10px 0 6px"><div style="flex:1;text-align:center;padding:10px;border-radius:14px;background:#ff3b4d22;border:1px solid #ff3b4d55"><b style="font-size:24px;display:block">' + nl + '</b><small>on Live</small></div><div style="flex:1;text-align:center;padding:10px;border-radius:14px;background:#d6ad4a22;border:1px solid #d6ad4a55"><b style="font-size:24px;display:block">' + nt + '</b><small>on Commonwealth TV</small></div></div>' +
       (L.length ? show.map(x => '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)"><span class="tav" style="width:30px;height:30px;font-size:12px">' + esc(initials(x.n)) + '</span><b style="flex:1;font-size:14px">' + esc(x.n) + '</b><small class="dim">' + (x.w === 'tv' ? 'TV' : 'Live') + '</small></div>').join('') + (L.length > 5 ? '<button class="btn sm" id="wnall" style="margin-top:8px">' + (WN.all ? 'Show fewer' : 'See all ' + L.length) + '</button>' : '') : '<p class="dim sm" style="margin:4px 0 0">Nobody is watching Live or Commonwealth TV right now.</p>');
     const a = $('#wnall'); if (a) a.onclick = () => { WN.all = !WN.all; draw(); };
   };
-  WN.un = DB.collection('tv_watch').onSnapshot(q => { WN.docs = q.docs.map(d => d.data()); draw(); }, () => { const b = $('#wnow'); if (b) b.innerHTML = '<b>👀 Watching now</b><p class="dim sm">Could not load.</p>'; });
+  WN.un = DB.collection('tv_watch').onSnapshot(q => { WN.docs = q.docs.map(d => d.data()); draw(); }, () => { const b = $('#wnow'); if (b) b.innerHTML = '<b><i class="gi"></i>Watching now</b><p class="dim sm">Could not load.</p>'; });
   const tick = setInterval(() => { if (!$('#wnow')) return clearInterval(tick); draw(); }, 30000);
 }
 function pickUpload() {
@@ -3473,17 +3508,17 @@ const niceName = f => f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slic
 /* many files at once: they upload one after another; each is published with its file name as title (change titles later in Library) */
 const UPQ = [];
 function batchUpload(fs) {
-  const s = sheet('<h3>Upload ' + fs.length + ' files</h3><div class="muted sm" style="margin:4px 0 6px;max-height:150px;overflow:auto">' + fs.map(f => '📁 ' + esc(f.name) + ' · ' + gbs(f.size)).join('<br>') + '</div>' +
+  const s = sheet('<h3>Upload ' + fs.length + ' files</h3><div class="muted sm" style="margin:4px 0 6px;max-height:150px;overflow:auto">' + fs.map(f => ' ' + esc(f.name) + ' · ' + gbs(f.size)).join('<br>') + '</div>' +
     '<label class="f">Category</label><select class="in" id="bqc">' + S.cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === 'sacred' ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>' +
     '<div class="tog" style="margin-top:12px"><div><b>Visible to viewers</b><small>Turn off to keep them as drafts</small></div><label class="sw"><input type="checkbox" id="bqv" checked><i></i></label></div>' +
     '<div class="tog"><div><b>Feature on the home screen</b><small>Shows big at the top</small></div><label class="sw"><input type="checkbox" id="bqf"><i></i></label></div>' +
-    '<p class="dim sm">Each one uses its file name as the title. You can change titles and pictures later in Library.</p><button class="btn gold full" id="bqgo">⬆ Upload all ' + fs.length + '</button>');
+    '<p class="dim sm">Each one uses its file name as the title. You can change titles and pictures later in Library.</p><button class="btn gold full" id="bqgo"> Upload all ' + fs.length + '</button>');
   $('#bqgo', s).onclick = () => { const c = $('#bqc', s).value, st = $('#bqv', s).checked ? 'pub' : 'draft', feat = $('#bqf', s).checked; fs.forEach(f => UPQ.push({ f, c, st, feat, p: 0, s: 'wait' })); closeSheet(); drawUpq(); runUpq(); };
 }
 function drawUpq() {
   const b = $('#upq'); if (!b) return; if (!UPQ.length) { b.innerHTML = ''; return; }
   b.innerHTML = '<div style="margin-top:12px;font-size:13px">' + UPQ.map(q => '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(q.f.name) + '</span>' +
-    (q.s === 'done' ? '<b style="color:var(--ok)">Done ✓</b>' : q.s === 'err' ? '<b style="color:#ff8a95">' + esc(q.e || 'Failed') + '</b>' : q.s === 'up' ? '<b>' + Math.round(q.p * 100) + '%</b>' : '<span class="dim">Waiting</span>') + '</div>' +
+    (q.s === 'done' ? '<b style="color:var(--ok)">Done </b>' : q.s === 'err' ? '<b style="color:#ff8a95">' + esc(q.e || 'Failed') + '</b>' : q.s === 'up' ? '<b>' + Math.round(q.p * 100) + '%</b>' : '<span class="dim">Waiting</span>') + '</div>' +
     (q.s === 'up' ? '<div style="height:4px;background:#ffffff1a;border-radius:4px"><i style="display:block;height:100%;width:' + (q.p * 100).toFixed(1) + '%;background:var(--gold);border-radius:4px"></i></div>' : '')).join('') +
     (UPQ.every(q => q.s === 'done' || q.s === 'err') ? '<button class="btn sm" id="upqx" style="margin-top:8px">Clear the list</button>' : '') + '</div>';
   const x = $('#upqx'); if (x) x.onclick = () => { UPQ.length = 0; drawUpq(); };
@@ -3505,12 +3540,12 @@ async function runUpq() {
     drawUpq();
   }
   upqRun = false; UP.busy = false; if (wl) wl.release().catch(() => {});
-  const ok = UPQ.filter(q => q.s === 'done').length; toast(ok + ' of ' + UPQ.length + ' uploaded ✓', 4000);
+  const ok = UPQ.filter(q => q.s === 'done').length; toast(ok + ' of ' + UPQ.length + ' uploaded ', 4000);
 }
 function editVideo(v) {
   const isNew = !v.id;
-  sheet('<h3>' + (isNew ? 'Publish to ' + esc(S.name) : 'Edit message') + '</h3>' + (v.upload ? '<p class="muted sm" style="margin:4px 0 0">📁 ' + esc(v.upload.name) + ' · ' + gbs(v.upload.size) + '</p>' : '') + '<label class="f">Picture <span class="dim">(thumbnail)</span></label><div class="th" id="ethb" style="margin:6px 0 0">' + (v.th ? '<img src="' + esc(v.th) + '" alt="">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '</div>' +
-    '<div class="thpick"><button class="btn sm" type="button" id="ethc">🖼 Choose a picture</button><button class="btn sm" type="button" id="eloop"' + (v.au || v.src === 'store' ? '' : ' hidden') + '>🎞 Moving picture (video)</button>' + (v.upload ? '<span class="dim sm" style="align-self:center">' + (v.au ? 'Audio: choose a picture to show while it plays.' : 'Or leave it: a picture is taken from the video.') + '</span>' : '') + '</div>' +
+  sheet('<h3>' + (isNew ? 'Publish to ' + esc(S.name) : 'Edit message') + '</h3>' + (v.upload ? '<p class="muted sm" style="margin:4px 0 0"> ' + esc(v.upload.name) + ' · ' + gbs(v.upload.size) + '</p>' : '') + '<label class="f">Picture <span class="dim">(thumbnail)</span></label><div class="th" id="ethb" style="margin:6px 0 0">' + (v.th ? '<img src="' + esc(v.th) + '" alt="">' : '<div class="ph"><img src="logo.png" alt=""></div>') + '</div>' +
+    '<div class="thpick"><button class="btn sm" type="button" id="ethc"> Choose a picture</button><button class="btn sm" type="button" id="eloop"' + (v.au || v.src === 'store' ? '' : ' hidden') + '> Moving picture (video)</button>' + (v.upload ? '<span class="dim sm" style="align-self:center">' + (v.au ? 'Audio: choose a picture to show while it plays.' : 'Or leave it: a picture is taken from the video.') + '</span>' : '') + '</div>' +
     '<label class="f">Title</label><input class="in" id="et" value="' + esc(v.t || '') + '" maxlength="140">' +
     '<label class="f">Category</label><select class="in" id="ec">' + S.cats.map(c => '<option value="' + esc(c.id) + '"' + (c.id === v.c ? ' selected' : '') + '>' + esc(c.name) + ' — ' + esc(LVL[c.lvl] || '') + '</option>').join('') + '</select>' +
     '<label class="f">Date and time of the message <span class="dim">(kept even after cutting)</span></label><input class="in" type="datetime-local" id="ea" value="' + toLocalInput(v.at) + '">' +
@@ -3522,19 +3557,19 @@ function editVideo(v) {
     '<div class="tog"><div><b>Comments</b><small>Viewers can write under it. For a live service this is the live chat.</small></div><label class="sw"><input type="checkbox" id="ech"' + (v.chat || (isNew && v.chat !== false) ? ' checked' : '') + '><i></i></label></div>' +
     '<div class="tog"><div><b>This is a live channel</b><small>Shows LIVE while you stream to it</small></div><label class="sw"><input type="checkbox" id="elv"' + (v.live ? ' checked' : '') + '><i></i></label></div>' +
     '<div class="tog"><div><b>Visible to viewers</b><small>Turn off to keep it as a draft</small></div><label class="sw"><input type="checkbox" id="est"' + (v.st !== 'draft' ? ' checked' : '') + '><i></i></label></div>' +
-    '<div class="err" id="eerr"></div>' + (v.upload ? '<div id="eprog" hidden style="margin:10px 0"><div style="height:8px;border-radius:4px;background:#ffffff22;overflow:hidden"><i id="ebar" style="display:block;height:100%;width:0;background:var(--gold)"></i></div><p class="sm muted" id="ept" style="margin:6px 0 0">Starting…</p></div>' : '') + (v.upload && isNew ? '<button class="btn full" type="button" id="ecutn" style="margin-bottom:10px">✂️ Cut or trim before uploading</button>' : '') +
+    '<div class="err" id="eerr"></div>' + (v.upload ? '<div id="eprog" hidden style="margin:10px 0"><div style="height:8px;border-radius:4px;background:#ffffff22;overflow:hidden"><i id="ebar" style="display:block;height:100%;width:0;background:var(--gold)"></i></div><p class="sm muted" id="ept" style="margin:6px 0 0">Starting…</p></div>' : '') + (v.upload && isNew ? '<button class="btn full" type="button" id="ecutn" style="margin-bottom:10px"> Cut or trim before uploading</button>' : '') +
     (!isNew && v.src === 'store' && !v.live ? '<div class="tog" style="display:block"><b>Download copies</b><small style="display:block;margin-bottom:8px">Add smaller copies so viewers can choose a quality (or audio only). Turn on “Allow downloads” too.</small><div id="ealt">' + (v.alt || []).map(a => '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="tag" style="margin:0">' + esc(a.l) + '</span><span class="dim sm">' + gbs(a.size || 0) + '</span><span style="flex:1"></span><button class="btn sm" type="button" data-altx="' + esc(a.key) + '" style="color:#ffadb6">Remove</button></div>').join('') + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px"><select class="in" id="eall" style="margin:0;flex:1"><option>720p</option><option>480p</option><option>360p</option><option>1080p</option><option>Audio only</option></select><button class="btn sm" type="button" id="ealb">＋ Add copy</button></div><p class="sm muted" id="ealp" style="margin:6px 0 0"></p></div>' : '') +
-    '<button class="btn gold full" id="esave">' + (isNew ? (v.upload ? (v.au ? '⬆ Upload audio and publish' : '⬆ Upload and publish') : 'Publish') : 'Save changes') + '</button>' +
-    (isNew ? '' : (v.live || v.au ? '' : '<button class="btn full" id="eblur" style="margin-top:10px">🌫 Blur a logo' + ((v.blur || []).length ? ' · ' + v.blur.length + ' blurred ✓' : '') + '</button>') + (v.live ? '' : '<button class="btn full" id="ecut" style="margin-top:10px">✂️ Cut and edit (split, delete pieces)' + (v.keep ? ' · cut ✓' : '') + '</button>' + (v.editing ? '<p class="dim sm" style="margin:6px 0 0">An edit is being made on the server…</p>' : '')) + '<div style="display:flex;gap:8px;margin-top:10px"><a class="btn full" href="#watch/' + esc(v.id) + '" onclick="closeSheet()">▶ Preview</a><button class="btn full" id="edel" style="color:#ffadb6">Remove</button></div><p class="dim sm">' + (v.src === 'cw' ? 'Remove takes the live channel off the app; CW Studio is not changed.' : v.src === 'store' ? 'Remove deletes the video file too, freeing its space.' : 'Remove takes it off ' + esc(S.name) + ' only; the video stays on PeerTube.') + '</p>'), s => {
+    '<button class="btn gold full" id="esave">' + (isNew ? (v.upload ? (v.au ? ' Upload audio and publish' : ' Upload and publish') : 'Publish') : 'Save changes') + '</button>' +
+    (isNew ? '' : (v.live || v.au ? '' : '<button class="btn full" id="eblur" style="margin-top:10px"> Blur a logo' + ((v.blur || []).length ? ' · ' + v.blur.length + ' blurred ' : '') + '</button>') + (v.live ? '' : '<button class="btn full" id="ecut" style="margin-top:10px"> Cut and edit (split, delete pieces)' + (v.keep ? ' · cut ' : '') + '</button>' + (v.editing ? '<p class="dim sm" style="margin:6px 0 0">An edit is being made on the server…</p>' : '')) + '<div style="display:flex;gap:8px;margin-top:10px"><a class="btn full" href="#watch/' + esc(v.id) + '" onclick="closeSheet()"> Preview</a><button class="btn full" id="edel" style="color:#ffadb6">Remove</button></div><p class="dim sm">' + (v.src === 'cw' ? 'Remove takes the live channel off the app; CW Studio is not changed.' : v.src === 'store' ? 'Remove deletes the video file too, freeing its space.' : 'Remove takes it off ' + esc(S.name) + ' only; the video stays on PeerTube.') + '</p>'), s => {
       let newTh = null, newLoop = null, pendKeep = null, pendKdur = 0, upUrl = '';
-      const cn = $('#ecutn', s); if (cn) cn.onclick = () => { if (!upUrl) upUrl = URL.createObjectURL(v.upload); openCutEditor({ t: $('#et', s).value || v.upload.name, keep: pendKeep, dur: pendKdur ? 0 : (v.dur || 0) }, { local: upUrl, onDone: (k, kd) => { pendKeep = k; pendKdur = k ? kd : 0; cn.textContent = k ? '✂️ Cut ✓ (' + fmtT(kd) + ' kept) — change' : '✂️ Cut or trim before uploading'; } }); };
+      const cn = $('#ecutn', s); if (cn) cn.onclick = () => { if (!upUrl) upUrl = URL.createObjectURL(v.upload); openCutEditor({ t: $('#et', s).value || v.upload.name, keep: pendKeep, dur: pendKdur ? 0 : (v.dur || 0) }, { local: upUrl, onDone: (k, kd) => { pendKeep = k; pendKdur = k ? kd : 0; cn.textContent = k ? ' Cut  (' + fmtT(kd) + ' kept) — change' : ' Cut or trim before uploading'; } }); };
       const alb = $('#ealb', s); if (alb) alb.onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*,audio/*'; i.onchange = async () => { const f = i.files[0]; if (!f) return; const l = $('#eall', s).value, pp = $('#ealp', s); alb.disabled = true; UP.busy = true; UP.stop = false;
-        try { const r = await upFile(f, 'mp4', (f.name.split('.').pop() || 'mp4'), q => { pp.textContent = 'Uploading the ' + l + ' copy… ' + Math.round(q * 100) + '%'; }); const a = { l, store: r.store, key: r.key, size: r.size }; await DB.collection('tv_videos').doc(v.id).update({ alt: firebase.firestore.FieldValue.arrayUnion(a) }); v.alt = (v.alt || []).concat([a]); pp.textContent = l + ' copy added ✓'; $('#ealt', s).insertAdjacentHTML('beforeend', '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="tag" style="margin:0">' + esc(l) + '</span><span class="dim sm">' + gbs(r.size) + '</span></div>'); }
+        try { const r = await upFile(f, 'mp4', (f.name.split('.').pop() || 'mp4'), q => { pp.textContent = 'Uploading the ' + l + ' copy… ' + Math.round(q * 100) + '%'; }); const a = { l, store: r.store, key: r.key, size: r.size }; await DB.collection('tv_videos').doc(v.id).update({ alt: firebase.firestore.FieldValue.arrayUnion(a) }); v.alt = (v.alt || []).concat([a]); pp.textContent = l + ' copy added '; $('#ealt', s).insertAdjacentHTML('beforeend', '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="tag" style="margin:0">' + esc(l) + '</span><span class="dim sm">' + gbs(r.size) + '</span></div>'); }
         catch (e) { pp.textContent = e.message === 'full' ? 'The free space is full.' : 'The copy did not upload. Check your internet and try again.'; }
         UP.busy = false; alb.disabled = false; }; i.click(); };
       $$('[data-altx]', s).forEach(b => b.onclick = async () => { const a = (v.alt || []).find(x => x.key === b.dataset.altx); if (!a || !confirm('Remove the ' + a.l + ' copy?')) return; b.disabled = true; try { await api('/tv/delalt', { id: v.id, key: a.key }); await DB.collection('tv_videos').doc(v.id).update({ alt: firebase.firestore.FieldValue.arrayRemove(a) }); v.alt = v.alt.filter(x => x !== a); b.parentNode.remove(); toast('Removed'); } catch (e) { b.disabled = false; toast('Could not remove.'); } });
-      const lb = $('#eloop', s); if (lb) { if (v.lk) lb.textContent = '🎞 Change moving picture'; lb.onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.onchange = () => { const f = i.files[0]; if (!f) return; if (f.size > 300 * 1024 * 1024) return toast('Choose a shorter video (under 300 MB).'); newLoop = f; lb.textContent = '🎞 ' + f.name.slice(0, 28) + ' ✓'; const e2 = $('#eau', s); if (e2) e2.checked = true; }; i.click(); }; }
+      const lb = $('#eloop', s); if (lb) { if (v.lk) lb.textContent = ' Change moving picture'; lb.onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; i.onchange = () => { const f = i.files[0]; if (!f) return; if (f.size > 300 * 1024 * 1024) return toast('Choose a shorter video (under 300 MB).'); newLoop = f; lb.textContent = ' ' + f.name.slice(0, 28) + ' '; const e2 = $('#eau', s); if (e2) e2.checked = true; }; i.click(); }; }
       $('#ethc', s).onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { newTh = await shrinkPic(f); const u = URL.createObjectURL(newTh); $('#ethb', s).innerHTML = '<img src="' + u + '" alt="">'; } catch (e) { toast('Could not read that picture.'); } }; i.click(); };
       $('#esave', s).onclick = async () => {
         const t = $('#et', s).value.trim(), at = new Date($('#ea', s).value); if (!t) { $('#eerr', s).textContent = 'Type a title.'; return; }
@@ -3557,7 +3592,7 @@ function editVideo(v) {
             const t0 = Date.now();
             const r = await upFile(f, 'mp4', (f.name.split('.').pop() || 'mp4'), p => { bar.style.width = (p * 100).toFixed(1) + '%'; const left = (Date.now() - t0) / p * (1 - p) / 60000; pt.textContent = 'Uploading ' + Math.round(p * 100) + '% · about ' + (left < 1 ? 'less than a minute' : Math.round(left) + ' min') + ' left. Keep this screen open.'; });
             Object.assign(d, { store: r.store, key: r.key, size: r.size });
-            pt.textContent = 'Uploaded ✓ Publishing…';
+            pt.textContent = 'Uploaded  Publishing…';
           } catch (e) {
             UP.busy = false; if (wl) wl.release().catch(() => {});
             $('#eerr', s).textContent = e.message === 'full' ? 'The free video space is full. Remove old videos, or add more storage.' : e.message === 'stopped' ? 'Upload stopped.' : 'The upload did not finish (' + e.message + '). Check your internet and try again.';
@@ -3565,7 +3600,7 @@ function editVideo(v) {
           }
           UP.busy = false; if (wl) wl.release().catch(() => {});
         }
-        try { if (isNew) { d.by = S.user.email || ''; d.cr = firebase.firestore.FieldValue.serverTimestamp(); await DB.collection('tv_videos').add(d); } else await DB.collection('tv_videos').doc(v.id).update(d); closeSheet(); toast(isNew ? 'Published ✓' : 'Saved ✓'); render(); }
+        try { if (isNew) { d.by = S.user.email || ''; d.cr = firebase.firestore.FieldValue.serverTimestamp(); await DB.collection('tv_videos').add(d); } else await DB.collection('tv_videos').doc(v.id).update(d); closeSheet(); toast(isNew ? 'Published ' : 'Saved '); render(); }
         catch (e) { $('#eerr', s).textContent = 'Could not save. Check your internet and try again.'; $('#esave', s).disabled = false; }
       };
       const bl = $('#eblur', s); if (bl) bl.onclick = () => openBlur(v);
@@ -3576,11 +3611,11 @@ function editVideo(v) {
 /* blur a logo: drag a box over it on the picture. The video file itself is not changed, so it can be undone at any time */
 async function openBlur(v) {
   closeSheet(); const L = JSON.parse(JSON.stringify(v.blur || [])), ov = document.createElement('div'); ov.className = 'ce blr';
-  ov.innerHTML = '<div class="ce-top"><button class="btn sm" id="blx">✕</button><b>Blur a logo</b><button class="btn gold sm" id="bls">Save</button></div><div class="ce-pl"><div class="blw" id="blw"><div class="msg"><div>Loading…</div></div></div></div><div class="pad" style="padding-top:14px"><input type="range" id="blr" min="0" max="1000" value="100" aria-label="Move through the video" style="width:100%"><p class="muted sm" style="margin:12px 0 0"><b style="color:#fff">1.</b> Slide to a part where the logo shows.<br><b style="color:#fff">2.</b> Drag your finger across the logo to cover it.<br><b style="color:#fff">3.</b> Tap a box to remove it. Then tap Save.</p><p class="sm" id="bln" style="margin:12px 0 0;color:var(--gold2)"></p></div>';
+  ov.innerHTML = '<div class="ce-top"><button class="btn sm" id="blx"></button><b>Blur a logo</b><button class="btn gold sm" id="bls">Save</button></div><div class="ce-pl"><div class="blw" id="blw"><div class="msg"><div>Loading…</div></div></div></div><div class="pad" style="padding-top:14px"><input type="range" id="blr" min="0" max="1000" value="100" aria-label="Move through the video" style="width:100%"><p class="muted sm" style="margin:12px 0 0"><b style="color:#fff">1.</b> Slide to a part where the logo shows.<br><b style="color:#fff">2.</b> Drag your finger across the logo to cover it.<br><b style="color:#fff">3.</b> Tap a box to remove it. Then tap Save.</p><p class="sm" id="bln" style="margin:12px 0 0;color:var(--gold2)"></p></div>';
   document.body.appendChild(ov); document.body.style.overflow = 'hidden'; const w = $('#blw', ov), done = () => { ov.remove(); document.body.style.overflow = ''; }; let el = null, dirty = false;
-  const draw = () => { $$('.bx', w).forEach(x => x.remove()); L.forEach((b, i) => w.insertAdjacentHTML('beforeend', '<div class="bx" data-i="' + i + '" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + '%;height:' + b.h + '%"><span>✕</span></div>')); $('#bln', ov).textContent = L.length ? L.length + (L.length === 1 ? ' logo' : ' logos') + ' covered' : ''; }; draw();
+  const draw = () => { $$('.bx', w).forEach(x => x.remove()); L.forEach((b, i) => w.insertAdjacentHTML('beforeend', '<div class="bx" data-i="' + i + '" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + '%;height:' + b.h + '%"><span></span></div>')); $('#bln', ov).textContent = L.length ? L.length + (L.length === 1 ? ' logo' : ' logos') + ' covered' : ''; }; draw();
   $('#blx', ov).onclick = () => { if (dirty && !confirm('Close without saving?')) return; done(); };
-  $('#bls', ov).onclick = async () => { const b = $('#bls', ov); b.disabled = true; try { await DB.collection('tv_videos').doc(v.id).update({ blur: L }); v.blur = L; done(); toast(L.length ? 'Saved ✓ Viewers now see it blurred.' : 'Saved ✓ Nothing is blurred.'); } catch (e) { b.disabled = false; toast('Could not save. Check your internet.'); } };
+  $('#bls', ov).onclick = async () => { const b = $('#bls', ov); b.disabled = true; try { await DB.collection('tv_videos').doc(v.id).update({ blur: L }); v.blur = L; done(); toast(L.length ? 'Saved  Viewers now see it blurred.' : 'Saved  Nothing is blurred.'); } catch (e) { b.disabled = false; toast('Could not save. Check your internet.'); } };
   let d = null; const at = e => { const r = w.getBoundingClientRect(); return [Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)), Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100))]; }, R1 = n => Math.round(n * 10) / 10;
   w.onpointerdown = e => { if (!el) return; const bx = e.target.closest('.bx'); d = { a: at(e), i: bx ? +bx.dataset.i : -1, m: false }; w.setPointerCapture(e.pointerId); };
   w.onpointermove = e => { if (!d) return; const p = at(e), b = { x: R1(Math.min(p[0], d.a[0])), y: R1(Math.min(p[1], d.a[1])), w: R1(Math.abs(p[0] - d.a[0])), h: R1(Math.abs(p[1] - d.a[1])) }; if (b.w < 2 && b.h < 2 && !d.m) return; if (!d.m) { d.m = true; if (L.length >= 6) { d = null; return toast('Up to 6 boxes.'); } L.push(b); } else L[L.length - 1] = b; draw(); };
@@ -3596,16 +3631,16 @@ function stLibrary(box) {
   const vs = LIB.c ? vidSort(S.vids.filter(v => v.c === LIB.c && !v.live)) : S.vids.slice().sort((a, b) => new Date(b.at) - new Date(a.at));
   const arranged = LIB.c && vs.some(v => typeof v.ord === 'number');
   box.innerHTML = '<div class="libc"><button data-lc=""' + (LIB.c ? '' : ' class="on"') + '>All</button>' + S.cats.map(c => '<button data-lc="' + esc(c.id) + '"' + (LIB.c === c.id ? ' class="on"' : '') + '>' + esc(c.name) + '</button>').join('') + '</div>' +
-    (LIB.c ? '<div class="pad" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + (LIB.arr ? '<button class="btn sm gold" id="ladone">✓ Done arranging</button>' : '<button class="btn sm" id="larr">↕ Arrange the order</button>') +
+    (LIB.c ? '<div class="pad" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + (LIB.arr ? '<button class="btn sm gold" id="ladone"> Done arranging</button>' : '<button class="btn sm" id="larr"> Arrange the order</button>') +
       (arranged ? '<button class="btn sm" id="lreset">Back to date order</button>' : '') + '</div><p class="pad dim sm" style="margin:-4px 0 10px">' + (arranged ? 'Arranged by you. New uploads appear at the top.' : 'Newest first, oldest last (by date).') + '</p>' : '') +
     (vs.length ? vs.map((v, i) => (LIB.arr ? '<div class="item" data-id="' + esc(v.id) + '">' : '<button class="item" data-id="' + esc(v.id) + '">') + thumb(v).replace('<div class="lock">', '<div class="lock" hidden>') + '<div class="tx"><b>' + esc(v.t) + '</b><div class="sm muted">' + esc(catOf(v.c).name) + ' · ' + esc(fmtD(v.at)) + vwS(v) + '</div>' +
-      (v.st === 'pub' ? '<span class="tag g">Visible</span>' : '<span class="tag">Draft</span>') + (v.dl ? '<span class="tag">⬇ Downloads</span>' : '') + (v.feat ? '<span class="tag y">Featured</span>' : '') + (v.live ? '<span class="tag r">Live</span>' : '') + (v.chat ? '<span class="tag">💬 Chat</span>' : '') + (v.keep ? '<span class="tag">✂ Cut</span>' : '') + '</div>' +
-      (LIB.arr ? '<div class="arr"><button class="ib" data-mv="' + i + ':-1" aria-label="Move up"' + (i ? '' : ' disabled style="opacity:.3"') + '>↑</button><button class="ib" data-mv="' + i + ':1" aria-label="Move down"' + (i < vs.length - 1 ? '' : ' disabled style="opacity:.3"') + '>↓</button></div></div>' : '</button>')).join('') : '<div class="empty">Nothing in this category yet.</div>');
+      (v.st === 'pub' ? '<span class="tag g">Visible</span>' : '<span class="tag">Draft</span>') + (v.dl ? '<span class="tag"> Downloads</span>' : '') + (v.feat ? '<span class="tag y">Featured</span>' : '') + (v.live ? '<span class="tag r">Live</span>' : '') + (v.chat ? '<span class="tag"> Chat</span>' : '') + (v.keep ? '<span class="tag"> Cut</span>' : '') + '</div>' +
+      (LIB.arr ? '<div class="arr"><button class="ib" data-mv="' + i + ':-1" aria-label="Move up"' + (i ? '' : ' disabled style="opacity:.3"') + '></button><button class="ib" data-mv="' + i + ':1" aria-label="Move down"' + (i < vs.length - 1 ? '' : ' disabled style="opacity:.3"') + '></button></div></div>' : '</button>')).join('') : '<div class="empty">Nothing in this category yet.</div>');
   fillViews();
   $$('[data-lc]', box).forEach(b => b.onclick = () => { LIB = { c: b.dataset.lc, arr: false }; stLibrary(box); });
   const la = $('#larr', box); if (la) la.onclick = () => { LIB.arr = true; stLibrary(box); };
   const ld = $('#ladone', box); if (ld) ld.onclick = () => { LIB.arr = false; stLibrary(box); };
-  const lr = $('#lreset', box); if (lr) lr.onclick = async () => { if (!confirm('Put this category back in date order (newest first)?')) return; const bt = DB.batch(); vs.forEach(v => bt.update(DB.collection('tv_videos').doc(v.id), { ord: firebase.firestore.FieldValue.delete() })); try { await bt.commit(); vs.forEach(v => delete v.ord); toast('Back to date order ✓'); stLibrary(box); } catch (e) { toast('Could not save. Check your internet.'); } };
+  const lr = $('#lreset', box); if (lr) lr.onclick = async () => { if (!confirm('Put this category back in date order (newest first)?')) return; const bt = DB.batch(); vs.forEach(v => bt.update(DB.collection('tv_videos').doc(v.id), { ord: firebase.firestore.FieldValue.delete() })); try { await bt.commit(); vs.forEach(v => delete v.ord); toast('Back to date order '); stLibrary(box); } catch (e) { toast('Could not save. Check your internet.'); } };
   $$('[data-mv]', box).forEach(b => b.onclick = async () => {
     const [i, d] = b.dataset.mv.split(':').map(Number), j = i + d; if (j < 0 || j >= vs.length) return;
     const list = vs.slice(); [list[i], list[j]] = [list[j], list[i]];
@@ -3617,7 +3652,7 @@ function stLibrary(box) {
 function stCats(box) {
   box.innerHTML = '<div class="pad" style="margin-bottom:10px"><button class="btn sm gold" id="cadd">+ Add a category</button></div>' + S.cats.map((c, i) =>
     '<div class="item"><div class="tx"><b>' + esc(c.name) + '</b><div class="sm muted">' + esc(LVL[c.lvl] || '') + (c.lvl === 'key' ? (c.hasKey ? ' · <span style="color:#8ff0c2">key set</span>' : ' · <span style="color:#ffadb6">no key yet</span>') : '') + ' · ' + (n => n + (n === 1 ? ' message' : ' messages'))(S.vids.filter(v => v.c === c.id).length) + '</div></div>' +
-    '<button class="ib" data-up="' + i + '" aria-label="Move up"' + (i ? '' : ' disabled style="opacity:.3"') + '>↑</button><button class="btn sm" data-ed="' + esc(c.id) + '">Edit</button></div>').join('');
+    '<button class="ib" data-up="' + i + '" aria-label="Move up"' + (i ? '' : ' disabled style="opacity:.3"') + '></button><button class="btn sm" data-ed="' + esc(c.id) + '">Edit</button></div>').join('');
   $('#cadd').onclick = () => editCat(null);
   $$('[data-ed]', box).forEach(b => b.onclick = () => editCat(S.cats.find(c => c.id === b.dataset.ed)));
   $$('[data-up]', box).forEach(b => b.onclick = async () => { const i = +b.dataset.up; if (!i) return; const a = S.cats[i - 1], c = S.cats[i]; const bt = DB.batch(); bt.update(DB.collection('tv_cats').doc(a.id), { ord: c.ord || i + 1 }); bt.update(DB.collection('tv_cats').doc(c.id), { ord: a.ord || i }); if ((a.ord || 0) === (c.ord || 0)) { bt.update(DB.collection('tv_cats').doc(c.id), { ord: (a.ord || 0) - 1 }); } await bt.commit().catch(() => toast('Could not move.')); });
@@ -3640,7 +3675,7 @@ function editCat(c) {
           if (key && lvl === 'key') await DB.collection('tv_catKeys').doc(id).set({ kh: await sha256Hex(key) });
           const d = { name: name.slice(0, 60), lvl, hasKey: lvl === 'key' && (!!key || !!c.hasKey) };
           if (isNew) d.ord = (S.cats.reduce((m, x) => Math.max(m, x.ord || 0), 0)) + 1;
-          await DB.collection('tv_cats').doc(id).set(d, { merge: true }); closeSheet(); toast(key ? 'Saved. Share the new key with the right people.' : 'Saved ✓', 3500); render();
+          await DB.collection('tv_cats').doc(id).set(d, { merge: true }); closeSheet(); toast(key ? 'Saved. Share the new key with the right people.' : 'Saved ', 3500); render();
         } catch (e) { err.textContent = 'Could not save. Try again.'; $('#csave', s).disabled = false; }
       };
       const del = $('#cdel', s); if (del) del.onclick = async () => { const n = S.vids.filter(v => v.c === c.id).length; if (n) return toast('Move its ' + n + ' message(s) to another category first.', 3500); if (!confirm('Delete “' + c.name + '”?')) return; await DB.collection('tv_cats').doc(c.id).delete().catch(() => {}); await DB.collection('tv_catKeys').doc(c.id).delete().catch(() => {}); closeSheet(); render(); };
@@ -3659,7 +3694,7 @@ function stViewers(box) {
     const list = rows.filter(r => (r.st === 'blocked' ? 'blocked' : 'ok') === S.vfilter && (!q || String(r.name || '').toLowerCase().includes(q) || (qd && String(r.phone || '').includes(qd))));
     l.innerHTML = list.length ? list.map(r => '<div class="item"><div class="av">' + esc(initials(r.name)) + '</div><div class="tx"><b>' + esc(r.name) + '</b><div class="sm muted">+' + esc(r.phone) + (r.at && r.at.toDate ? ' · joined ' + esc(fmtD(r.at.toDate())) : '') + '</div></div>' +
       '<button class="btn sm" data-more="' + r.id + '">⋯</button></div>').join('') : '<div class="empty">' + (S.vfilter === 'blocked' ? 'Nobody is paused.' : 'No members yet.') + '</div>';
-    $$('[data-ok]', l).forEach(b => b.onclick = () => DB.collection('tv_users').doc(b.dataset.ok).update({ st: 'ok' }).then(() => toast('Approved ✓')).catch(() => toast('Could not approve.')));
+    $$('[data-ok]', l).forEach(b => b.onclick = () => DB.collection('tv_users').doc(b.dataset.ok).update({ st: 'ok' }).then(() => toast('Approved ')).catch(() => toast('Could not approve.')));
     $$('[data-more]', l).forEach(b => b.onclick = () => viewerMenu(rows.find(r => r.id === b.dataset.more)));
   };
   $('#vq').oninput = draw;
@@ -3667,13 +3702,13 @@ function stViewers(box) {
 }
 function viewerMenu(r) {
   sheet('<h3>' + esc(r.name) + '</h3><p class="muted sm" style="margin:0 0 8px">+' + esc(r.phone) + '</p>' +
-    (r.st === 'blocked' ? '<button class="opt" data-a="ok"><span class="ic">▶️</span><span class="tx"><b>Let them watch again</b><small>Undo the pause</small></span></button>' : '') +
-    (r.st !== 'blocked' ? '<button class="opt" data-a="blocked"><span class="ic">⏸️</span><span class="tx"><b>Pause this account</b><small>Stops all watching until you undo it</small></span></button>' : '') +
-    '<button class="opt" data-a="pin"><span class="ic">🔑</span><span class="tx"><b>Set a new PIN</b><small>For someone who forgot theirs</small></span></button>' +
-    '<button class="opt" data-a="keys"><span class="ic">🔓</span><span class="tx"><b>Remove their unlocked keys</b><small>They will need to type the keys again</small></span></button>', s => {
+    (r.st === 'blocked' ? '<button class="opt" data-a="ok"><span class="ic"></span><span class="tx"><b>Let them watch again</b><small>Undo the pause</small></span></button>' : '') +
+    (r.st !== 'blocked' ? '<button class="opt" data-a="blocked"><span class="ic"></span><span class="tx"><b>Pause this account</b><small>Stops all watching until you undo it</small></span></button>' : '') +
+    '<button class="opt" data-a="pin"><span class="ic"></span><span class="tx"><b>Set a new PIN</b><small>For someone who forgot theirs</small></span></button>' +
+    '<button class="opt" data-a="keys"><span class="ic"></span><span class="tx"><b>Remove their unlocked keys</b><small>They will need to type the keys again</small></span></button>', s => {
       $$('[data-a]', s).forEach(b => b.onclick = async () => {
         const a = b.dataset.a;
-        if (a === 'ok' || a === 'blocked') { await DB.collection('tv_users').doc(r.id).update({ st: a }).then(() => toast(a === 'ok' ? 'They can watch again ✓' : 'Paused')).catch(() => toast('Could not change.')); closeSheet(); }
+        if (a === 'ok' || a === 'blocked') { await DB.collection('tv_users').doc(r.id).update({ st: a }).then(() => toast(a === 'ok' ? 'They can watch again ' : 'Paused')).catch(() => toast('Could not change.')); closeSheet(); }
         else if (a === 'pin') { const pin = (prompt('New PIN for ' + r.name + ' (6 numbers):') || '').trim(); if (!pin) return; if (!/^[0-9]{6,12}$/.test(pin)) return toast('The PIN must be 6 to 12 numbers.'); try { const j = await api('/tv/pin', { uid: r.id, pin }); if (!j.ok) throw new Error(j.error); closeSheet(); toast('New PIN set. Tell ' + r.name + ' privately.', 3500); } catch (e) { toast('Could not set the PIN: ' + e.message, 4000); } }
         else if (a === 'keys') { try { const q = await DB.collection('tv_grants').where('u', '==', r.id).get(); await Promise.all(q.docs.map(d => d.ref.delete())); closeSheet(); toast('Keys removed (' + q.size + ')'); } catch (e) { toast('Could not remove keys.'); } }
       });
@@ -3683,17 +3718,17 @@ let teamUnsub = null;
 function stTeam(box) {
   if (teamUnsub) teamUnsub();
   box.innerHTML = '<div class="pad"><div class="card"><b>Add a media team member</b><p class="muted sm" style="margin:4px 0 0">They sign in with “Media team sign-in” using this email (the same account as the Admin app, or a new one they create and confirm there).</p><label class="f">Email</label><input class="in" id="tem" type="email"><button class="btn gold sm" id="tadd" style="margin-top:10px">Add</button></div></div><h2 class="rowt">Team</h2><div id="tl"></div>';
-  $('#tadd').onclick = async () => { const em = $('#tem').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(em)) return toast('Type a valid email.'); await DB.collection('tv_staff').doc(em).set({ role: 'media', at: firebase.firestore.FieldValue.serverTimestamp() }).then(() => { toast('Added ✓'); $('#tem').value = ''; }).catch(() => toast('Could not add.')); };
-  teamUnsub = DB.collection('tv_staff').onSnapshot(q => { const l = $('#tl'); if (!l) { teamUnsub(); return; } l.innerHTML = '<div class="item"><div class="av">★</div><div class="tx"><b>' + esc(OWNER) + '</b><div class="sm muted">Owner</div></div></div>' + q.docs.map(d => '<div class="item"><div class="av">' + esc(initials(d.id)) + '</div><div class="tx"><b>' + esc(d.id) + '</b><div class="sm muted">Media team</div></div><button class="btn sm" data-rm="' + esc(d.id) + '">Remove</button></div>').join(''); $$('[data-rm]', l).forEach(b => b.onclick = () => { if (confirm('Remove ' + b.dataset.rm + ' from the team?')) DB.collection('tv_staff').doc(b.dataset.rm).delete(); }); }, () => {});
+  $('#tadd').onclick = async () => { const em = $('#tem').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(em)) return toast('Type a valid email.'); await DB.collection('tv_staff').doc(em).set({ role: 'media', at: firebase.firestore.FieldValue.serverTimestamp() }).then(() => { toast('Added '); $('#tem').value = ''; }).catch(() => toast('Could not add.')); };
+  teamUnsub = DB.collection('tv_staff').onSnapshot(q => { const l = $('#tl'); if (!l) { teamUnsub(); return; } l.innerHTML = '<div class="item"><div class="av"></div><div class="tx"><b>' + esc(OWNER) + '</b><div class="sm muted">Owner</div></div></div>' + q.docs.map(d => '<div class="item"><div class="av">' + esc(initials(d.id)) + '</div><div class="tx"><b>' + esc(d.id) + '</b><div class="sm muted">Media team</div></div><button class="btn sm" data-rm="' + esc(d.id) + '">Remove</button></div>').join(''); $$('[data-rm]', l).forEach(b => b.onclick = () => { if (confirm('Remove ' + b.dataset.rm + ' from the team?')) DB.collection('tv_staff').doc(b.dataset.rm).delete(); }); }, () => {});
 }
 function stSettings(box) {
   box.innerHTML = '<div class="pad"><div class="card"><label class="f" style="margin:0">App name</label><input class="in" id="snm" value="' + esc(S.set.name || S.name) + '" maxlength="40"><button class="btn sm" id="ssnm" style="margin-top:10px">Save name</button>' +
     '<p class="dim sm" style="margin:12px 0 0">Anyone can join with their phone number and start watching straight away. Locked categories still need their key.</p></div>' +
-    '<div class="card" style="margin-top:14px"><b>Server</b><p class="muted sm" style="margin:6px 0 0">TV server: ' + (S.worker ? esc(S.worker) : '<span style="color:#ffadb6">not set</span>') + '<br>Videos and live streams come from your PeerTube server, set up on the TV server.</p></div>' +
+    '<div class="card" style="margin-top:14px"><b>Server</b><p class="muted sm" style="margin:6px 0 0">TV server: ' + (S.worker ? esc(S.worker) : '<span style="color:#ffadb6">not set</span>') + '<br>Videos are kept in the church’s own storage. The live comes straight from CW Studio.</p></div>' +
     '<div class="card" style="margin-top:14px"><b>Giving</b><p class="muted sm" style="margin:6px 0 10px">Paystack public key (starts with pk_live_) turns on Mobile Money and card giving. The secret key goes in Cloudflare, never here.</p><label class="f" style="margin:0">Paystack public key</label><input class="in" id="gpk" value="' + esc((S.set.give || {}).pk || '') + '" placeholder="pk_live_…" autocomplete="off"><label class="f">PayPal link or PayPal.Me name <span class="dim">(optional)</span></label><input class="in" id="gpp" value="' + esc((S.set.give || {}).paypal || '') + '" placeholder="paypal.me/…"><button class="btn sm" id="sgv" style="margin-top:10px">Save giving</button></div>' +
     '<button class="btn full" id="sout" style="margin-top:18px">Sign out</button></div>';
-  $('#sgv').onclick = () => { const pk = $('#gpk').value.trim(), pp = $('#gpp').value.trim(); if (pk && !/^pk_(live|test)_[A-Za-z0-9]+$/.test(pk)) return toast('That is not a Paystack public key (pk_live_…).'); DB.collection('tv_settings').doc('main').set({ give: { pk, paypal: pp.slice(0, 200) } }, { merge: true }).then(() => toast('Saved ✓')).catch(() => toast('Could not save.')); };
-  $('#ssnm').onclick = () => { const n = $('#snm').value.trim(); if (!n) return; DB.collection('tv_settings').doc('main').set({ name: n.slice(0, 40) }, { merge: true }).then(() => toast('Saved ✓')).catch(() => toast('Could not save.')); };
+  $('#sgv').onclick = () => { const pk = $('#gpk').value.trim(), pp = $('#gpp').value.trim(); if (pk && !/^pk_(live|test)_[A-Za-z0-9]+$/.test(pk)) return toast('That is not a Paystack public key (pk_live_…).'); DB.collection('tv_settings').doc('main').set({ give: { pk, paypal: pp.slice(0, 200) } }, { merge: true }).then(() => toast('Saved ')).catch(() => toast('Could not save.')); };
+  $('#ssnm').onclick = () => { const n = $('#snm').value.trim(); if (!n) return; DB.collection('tv_settings').doc('main').set({ name: n.slice(0, 40) }, { merge: true }).then(() => toast('Saved ')).catch(() => toast('Could not save.')); };
   $('#sout').onclick = async () => { if (confirm('Sign out?')) { await AUTH.signOut(); location.hash = 'home'; } };
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveProg(true); });
