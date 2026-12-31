@@ -125,6 +125,13 @@ for q in ('orig', '480', '360'):
     f = glob.glob(os.path.join(SENT, '*', q, 'index.m3u8')); pl = open(f[0]).read() if f else ''; seg = [x for x in pl.splitlines() if x.endswith('.ts')]
     note(len(seg) >= 3 and all(os.path.exists(os.path.join(os.path.dirname(f[0]), x)) for x in seg), 'live: %s pieces arrived and the list only names pieces that are there' % q, pl[-200:])
 note('"on": true' in log(), 'live: the app was told it is on')
+import re as _re, glob as _g
+for q in ('orig', '480', '360'):
+    f = _g.glob(os.path.join(SENT, '*', q, 'index.m3u8')); d = [float(x) for x in _re.findall(r'#EXTINF:([0-9.]+)', open(f[0]).read())] if f else []
+    note(len(d) >= 3 and max(d) <= 5.0 and min(d) >= 2.0, 'live: %s pieces are about 4 seconds long' % q, d)
+import subprocess as _s
+_t = _s.run(['powershell', '-NoProfile', '-Command', "Get-Process | Where-Object { $_.MainWindowTitle -like '*CW Studio*' } | ForEach-Object { $_.MainWindowTitle }"], capture_output=True, text=True).stdout.strip()
+note('CW Studio' in _t and 'Profile' not in _t and 'Scenes' not in _t, 'the title bar only says CW Studio', _t)
 open(os.path.join(SENT, 'down'), 'w').write('1'); time.sleep(18); note('"stuck":true' in web('/status'), 'live: notices when the internet is gone', web('/status')); os.remove(os.path.join(SENT, 'down')); time.sleep(12)
 st = web('/status'); note('"stuck":false' in st, 'live: carries on by itself when the internet is back', st)
 note(web('/../secret.txt').startswith('ERR'), 'live: only the video pieces can be fetched')
