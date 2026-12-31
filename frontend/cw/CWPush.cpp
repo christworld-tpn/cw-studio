@@ -48,7 +48,7 @@ struct Session {
 	std::atomic<bool> stop{false};
 	std::atomic<int> base{0};
 	std::mutex m; // guards everything below
-	QVector<Piece> small; // the 480p pieces that have arrived (shown in place of the original on weak internet)
+	QVector<Piece> smallPieces; // the 480p pieces that have arrived (shown in place of the original on weak internet)
 	bool have480 = false, have360 = false, haveOrig = false;
 	CWPushInfo info;
 	qint64 lastOk = 0;
@@ -282,9 +282,9 @@ void Run(std::shared_ptr<Session> s, int q)
 			QVector<Piece> fresh;
 			{
 				std::lock_guard<std::mutex> g(s->m);
-				for (; smallAt < s->small.size(); smallAt++)
-					if (s->small[smallAt].wall > lastWall + s->small[smallAt].dur * 500)
-						fresh << s->small[smallAt];
+				for (; smallAt < s->smallPieces.size(); smallAt++)
+					if (s->smallPieces[smallAt].wall > lastWall + s->smallPieces[smallAt].dur * 500)
+						fresh << s->smallPieces[smallAt];
 			}
 			for (Piece p : fresh) {
 				p.uri = "../480/" + p.uri;
@@ -326,7 +326,7 @@ void Run(std::shared_ptr<Session> s, int q)
 		bool canSwap = false;
 		if (q == 0) {
 			std::lock_guard<std::mutex> g(s->m);
-			canSwap = !s->small.isEmpty() && Now() - s->small.last().wall < 25000;
+			canSwap = !s->smallPieces.isEmpty() && Now() - s->smallPieces.last().wall < 25000;
 		}
 		const bool late = here.size() >= (q == 0 ? 3 : 6);
 		if (late && canSwap) {
@@ -336,7 +336,7 @@ void Run(std::shared_ptr<Session> s, int q)
 			weakFor = std::min(weakFor * 2, 300);
 			{
 				std::lock_guard<std::mutex> g(s->m);
-				smallAt = std::max(0, (int)s->small.size() - 8);
+				smallAt = std::max(0, (int)s->smallPieces.size() - 8);
 				s->info.weak = true;
 			}
 			blog(LOG_INFO, "[CW Studio] Live: the internet is slow, sending the smaller copy for now");
@@ -376,7 +376,7 @@ void Run(std::shared_ptr<Session> s, int q)
 			std::lock_guard<std::mutex> g(s->m);
 			if (q == 1) {
 				s->have480 = true;
-				s->small << line;
+				s->smallPieces << line;
 			} else if (q == 2)
 				s->have360 = true;
 			else
