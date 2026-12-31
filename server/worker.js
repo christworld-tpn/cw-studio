@@ -7,10 +7,10 @@
 // - POST /formlink: emails a person the private link to update the form they sent.
 // Secrets (Settings > Variables and Secrets): SERVICE_ACCOUNT (Firebase JSON key), MAILER_URL, MAILER_SECRET, RESEND_KEY, FIREBASE_API_KEY.
 // Optional, for calls on strict networks: TURN_KEY_ID, TURN_KEY_TOKEN (Cloudflare Realtime TURN key).
-// CW Studios (the church TV): PT_URL (the PeerTube address, e.g. https://studio.example.org), PT_USER and PT_PASS (its admin account).
+// CW Studios (the church TV): the videos are in the church's own storage (VIDS, STORES). Optional: R2_KEY_ID and R2_KEY (a read key for the storage,
+// so phones fetch the video there directly), YT_ID and YT_SECRET (Google sign-in for sending videos to the church's YouTube channel).
 // - POST /tv/play: checks the viewer may watch, then gives a short-lived private link to the video.
 // - POST /tv/live: which live services are on air now.
-// - POST /tv/pt: (media team) the videos on PeerTube, ready to publish.
 // - POST /tv/pin: (staff) set a new PIN for a viewer who forgot theirs.
 const OWNER = 'thepriestnation.inc@gmail.com';
 const KINDS = {
@@ -185,30 +185,6 @@ async function tvMay(env, who, cat, staff) {
   const [g, k] = await Promise.all([getDoc(env, 'tv_grants/' + who.uid + '_' + cat.id), getDoc(env, 'tv_catKeys/' + cat.id)]);
   return !!(g && k && k.kh && await hex(String(g.k || '')) === k.kh);
 }
-// PeerTube: sign in once with the admin account and keep the pass for a day
-let ptAuth = null, ptBusy = null;
-// one sign-in at a time, shared by requests that arrive together
-function ptLogin(env) { if (!ptBusy) ptBusy = ptLoginNow(env).finally(() => { ptBusy = null; }); return ptBusy; }
-async function ptLoginNow(env) {
-  const base = env.PT_URL.replace(/\/+$/, '');
-  const c = await (await fetch(base + '/api/v1/oauth-clients/local')).json();
-  const body = new URLSearchParams({ client_id: c.client_id, client_secret: c.client_secret, grant_type: 'password', username: env.PT_USER, password: env.PT_PASS });
-  const j = await (await fetch(base + '/api/v1/users/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body })).json();
-  if (!j.access_token) throw new Error('PeerTube sign-in failed: ' + JSON.stringify(j).slice(0, 150));
-  ptAuth = { tok: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 120000 }; return ptAuth.tok;
-}
-async function pt(env, path, opts = {}) {
-  if (!env.PT_URL) throw new Error('PeerTube is not set up yet');
-  const base = env.PT_URL.replace(/\/+$/, '');
-  for (let i = 0; i < 2; i++) {
-    const tok = (ptAuth && ptAuth.exp > Date.now()) ? ptAuth.tok : await ptLogin(env);
-    const r = await fetch(base + path, { ...opts, headers: { authorization: 'Bearer ' + tok, ...(opts.headers || {}) } });
-    if (r.status === 401 && i === 0) { if (ptAuth && ptAuth.tok === tok) ptAuth = null; continue; }
-    if (!r.ok) throw new Error('PeerTube ' + r.status);
-    return r.json();
-  }
-}
-
 /* ---------- live straight from CW Studio (no outside video service) ----------
    CW Studio tells us its tunnel address and whether the service is live (POST /tv/live-in, with the live key).
    Viewers get a signed address on this worker; we fetch the pieces through the tunnel and Cloudflare keeps
@@ -292,11 +268,43 @@ async function livePut(req, env, ctx, url) {
   if (url.pathname === '/tv/hls/put/test') { const b = await req.arrayBuffer(); return json({ ok: true, got: b.byteLength }); } // "can this computer send?"
   const m = url.pathname.match(/^\/tv\/hls\/put\/([a-z0-9]{16})\/(master\.m3u8|(orig|480|360)\/(index\.m3u8|s(\d{5})\.ts))$/); if (!m) return json({ ok: false, error: 'bad name' }, 400);
   const base = 'live/' + m[1] + '/', ts = m[5] !== undefined;
-  await env.VIDS.put(base + m[2], req.body || '', { httpMetadata: { contentType: ts ? 'video/mp2t' : 'application/vnd.apple.mpegurl' } });
+  const text = ts ? '' : await req.text(); // a list is small: read it, so a second one with direct addresses can be made
+  await env.VIDS.put(base + m[2], ts ? req.body || '' : text, { httpMetadata: { contentType: ts ? 'video/mp2t' : 'application/vnd.apple.mpegurl' } });
   const list = req.headers.get('x-cw-list'); if (ts && list && list.length < 8000) await env.VIDS.put(base + m[3] + '/index.m3u8', atob(list), { httpMetadata: { contentType: 'application/vnd.apple.mpegurl' } });
+  if (hasDirect(env)) { // the same lists with signed storage addresses: phones then need nothing more from this server
+    if (m[2] === 'master.m3u8') await putList(env, base + 'd-master.m3u8', await directList(env, text, base, q => q.replace('/index.m3u8', '/d.m3u8')));
+    else { const l = ts ? (list && list.length < 8000 ? atob(list) : '') : text; if (l) { if (await cutNow(env)) ctx.waitUntil(env.VIDS.delete(['orig', '480', '360'].map(q => base + q + '/d.m3u8')).catch(() => {})); else await putList(env, base + m[3] + '/d.m3u8', await directList(env, l, base + m[3] + '/')); } }
+  }
   if (ts && Number(m[5]) >= LIVE_KEEP) ctx.waitUntil(env.VIDS.delete(base + m[3] + '/s' + String(Number(m[5]) - LIVE_KEEP).padStart(5, '0') + '.ts').catch(() => {}));
   if (m[2] === 'master.m3u8') ctx.waitUntil(liveClean(env, m[1]).catch(() => {}));
   return json({ ok: true });
+}
+/* ---------- straight from the storage ----------
+   Every request to this server counts, and a video is hundreds of small pieces. So the server only checks the person and
+   hands out a signed address; the phone then reads the pieces from Cloudflare's storage itself. The address runs out by itself. */
+const R2_AT = { id: 'r2', endpoint: 'https://21bf81dda96f7817686366a00891fbae.r2.cloudflarestorage.com', bucket: 'cw-studios-videos', region: 'auto' };
+const hasDirect = env => !!(env.R2_KEY_ID && env.R2_KEY && env.VIDS);
+const signKeys = {};
+async function signUrl(env, key, { ttl = 8 * 3600, fixed = false, extra = {} } = {}) {
+  // fixed: the same piece keeps the same address from one list to the next (the day changes at 4am, when no service is on)
+  const now = new Date(fixed ? Math.floor((Date.now() - 4 * 36e5) / 864e5) * 864e5 + 4 * 36e5 : Date.now()), amz = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''), day = amz.slice(0, 8), st = R2_AT;
+  const ep = new URL(env.R2_TEST || st.endpoint), scope = day + '/' + st.region + '/s3/aws4_request', path = '/' + st.bucket + '/' + key.split('/').map(awsQ).join('/');
+  const q = { 'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': env.R2_KEY_ID + '/' + scope, 'X-Amz-Date': amz, 'X-Amz-Expires': fixed ? 48 * 3600 : ttl, 'X-Amz-SignedHeaders': 'host', ...extra };
+  const qs = Object.keys(q).sort().map(k => awsQ(k) + '=' + awsQ(String(q[k]))).join('&');
+  const toSign = ['AWS4-HMAC-SHA256', amz, scope, await sha(['GET', path, qs, 'host:' + ep.host + '\n', 'host', 'UNSIGNED-PAYLOAD'].join('\n'))].join('\n');
+  const kn = env.R2_KEY_ID + day; if (!signKeys[kn]) { let k = await hmacRaw('AWS4' + env.R2_KEY, day); for (const x of [st.region, 's3', 'aws4_request']) k = await hmacRaw(k, x); signKeys[kn] = k; }
+  return ep.origin + path + '?' + qs + '&X-Amz-Signature=' + hx(await hmacRaw(signKeys[kn], toSign));
+}
+async function directList(env, text, base, ren = q => q) { const out = []; for (const l of text.split(/\r?\n/)) out.push(l && l[0] !== '#' ? await signUrl(env, base + ren(l.trim()), { fixed: true }) : l); return out.join('\n'); }
+const putList = (env, key, text) => env.VIDS.put(key, text, { httpMetadata: { contentType: 'application/vnd.apple.mpegurl', cacheControl: 'no-cache' } });
+let cutSeen = { at: 0, cut: false };
+async function cutNow(env) { if (cutSeen.at < Date.now() - 4000) cutSeen = { at: Date.now(), cut: isCut(await getDoc(env, 'tv_settings/live').catch(() => null)) }; return cutSeen.cut; }
+// where a phone finds the live: the storage first; hls2 is the older way through this server, if the first does not answer
+async function liveLinks(env, st) {
+  if (!env.CW_LIVE_KEY) return { hls: '' };
+  const via = LIVE_AT + '/tv/hls/' + await hlsToken(env) + '/master.m3u8';
+  if (st.on && hasDirect(env) && st.url.startsWith('r2:')) { const k = 'live/' + st.url.slice(3) + '/d-master.m3u8'; if (await env.VIDS.head(k).catch(() => null)) return { hls: await signUrl(env, k), hls2: via }; }
+  return { hls: via };
 }
 async function liveClean(env, keep) { // what is left of earlier lives (nothing sent for 15 minutes)
   let cursor; for (let i = 0; i < 5; i++) {
@@ -313,57 +321,26 @@ async function tvPlay(env, who, id, origin) {
   if (!(await tvMay(env, who, cat, staff))) return { ok: false, error: 'locked', lvl: (cat && cat.lvl) || 'member' };
   if (v.src === 'cw') { // live straight from CW Studio
     const st = await cwLive(env); if (!st.on && !st.cut) await liveStale(env).catch(() => {});
-    return { ok: true, live: true, state: st.on ? 1 : 0, dur: 0, downloads: [], picture: st.picture, hls: env.CW_LIVE_KEY ? LIVE_AT + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' : '' };
+    return { ok: true, live: true, state: st.on ? 1 : 0, dur: 0, downloads: [], picture: st.picture, ...(await liveLinks(env, st)) };
   }
   if (v.src === 'store') { // a file uploaded from CW Host
-    const u = await fileUrl(env, origin, v.store, v.key);
-    const downloads = [], mp4 = [{ label: 'Original', url: u }];
+    const u = await fileLinks(env, origin, v.store, v.key);
+    const downloads = [], mp4 = [{ label: 'Original', ...u }];
     const full = await getDocDeep(env, 'tv_videos/' + id); // extra copies the media team added (smaller qualities, audio only)
-    if (v.dl) downloads.push({ label: 'Original quality', size: v.size || 0, url: u + '?dl=' + encodeURIComponent(String(v.t || 'video')) });
+    if (v.dl) downloads.push({ label: 'Original quality', size: v.size || 0, ...(await fileLinks(env, origin, v.store, v.key, String(v.t || 'video'))) });
     for (const a of (full && Array.isArray(full.alt) ? full.alt : [])) {
-      if (!a || !a.key || !a.store) continue; const au = await fileUrl(env, origin, a.store, a.key), audio = /audio/i.test(String(a.l || ''));
-      if (!audio) mp4.push({ label: String(a.l || 'Copy'), url: au }); // viewers may pick a smaller copy in the player
-      if (v.dl) downloads.push({ label: String(a.l || 'Copy'), audio, size: Number(a.size) || 0, url: au + '?dl=' + encodeURIComponent(String(v.t || 'video') + ' ' + String(a.l || '')) });
+      if (!a || !a.key || !a.store) continue; const au = await fileLinks(env, origin, a.store, a.key), audio = /audio/i.test(String(a.l || ''));
+      if (!audio) mp4.push({ label: String(a.l || 'Copy'), ...au }); // viewers may pick a smaller copy in the player
+      if (v.dl) downloads.push({ label: String(a.l || 'Copy'), audio, size: Number(a.size) || 0, ...(await fileLinks(env, origin, a.store, a.key, String(v.t || 'video') + ' ' + String(a.l || ''))) });
     }
     return { ok: true, live: false, state: 1, dur: v.dur || 0, loop: v.lk ? await fileUrl(env, origin, v.lst || v.store, v.lk) : '', mp4, downloads };
   }
-  if (!env.PT_URL) return { ok: false, error: 'no video server' };
-  const base = env.PT_URL.replace(/\/+$/, '');
-  const [d, t] = await Promise.all([pt(env, '/api/v1/videos/' + encodeURIComponent(v.pt)), pt(env, '/api/v1/videos/' + encodeURIComponent(v.pt) + '/token', { method: 'POST' })]);
-  const T = encodeURIComponent((t.files || {}).token || ''), sp = (d.streamingPlaylists || [])[0];
-  const out = { ok: true, live: !!d.isLive, state: (d.state || {}).id || 0, dur: d.duration || 0, downloads: [] };
-  if (sp && sp.playlistUrl) out.hls = addQ(sp.playlistUrl, 'videoFileToken=' + T + '&reinjectVideoFileToken=true');
-  const web = (d.files || []).filter(f => f.fileUrl).sort((a, b) => (b.resolution || {}).id - (a.resolution || {}).id);
-  if (!out.hls && web.length) out.mp4 = web.map(f => ({ label: (f.resolution || {}).label || '', url: addQ(f.fileUrl, 'videoFileToken=' + T) }));
-  if (v.dl && !d.isLive) {
-    const files = sp ? sp.files || [] : [], audio = files.find(f => f.hasVideo === false || (f.resolution || {}).id === 0);
-    const vids = files.filter(f => f !== audio).sort((a, b) => (b.resolution || {}).id - (a.resolution || {}).id);
-    for (const f of vids) out.downloads.push({ label: (f.resolution || {}).label || 'Video', size: f.size || 0,
-      url: audio ? base + '/download/videos/generate/' + d.uuid + '?videoFileIds=' + f.id + '&videoFileIds=' + audio.id + '&videoFileToken=' + T : addQ(f.fileDownloadUrl, 'videoFileToken=' + T) });
-    if (!vids.length) for (const f of web) out.downloads.push({ label: (f.resolution || {}).label || 'Video', size: f.size || 0, url: addQ(f.fileDownloadUrl, 'videoFileToken=' + T) });
-    if (audio) out.downloads.push({ label: 'Audio only', audio: true, size: audio.size || 0, url: base + '/download/videos/generate/' + d.uuid + '?videoFileIds=' + audio.id + '&videoFileToken=' + T });
-  }
-  return out;
+  return { ok: false, error: 'no video' };
 }
-const liveCache = {};
 async function tvLive(env, ids) {
   const states = {};
-  for (const id of ids.slice(0, 10)) {
-    const v = await getDoc(env, 'tv_videos/' + id); if (!v || v.st !== 'pub') continue;
-    if (v.src === 'cw') { states[id] = (await cwLive(env)).on; continue; }
-    if (!v.pt) continue;
-    const c = liveCache[v.pt];
-    if (c && c.at > Date.now() - 15000) { states[id] = c.on; continue; }
-    try { const d = await pt(env, '/api/v1/videos/' + encodeURIComponent(v.pt)); const on = !!d.isLive && (d.state || {}).id === 1; liveCache[v.pt] = { on, at: Date.now() }; states[id] = on; } catch (e) { states[id] = false; }
-  }
+  for (const id of ids.slice(0, 10)) { const v = await getDoc(env, 'tv_videos/' + id); if (v && v.st === 'pub' && v.src === 'cw') states[id] = (await cwLive(env)).on; }
   return states;
-}
-async function tvList(env, start) {
-  const base = env.PT_URL.replace(/\/+$/, '');
-  const q = 'isLocal=true&include=1&privacyOneOf=1&privacyOneOf=2&privacyOneOf=3&privacyOneOf=4&privacyOneOf=5&sort=-publishedAt&count=50&start=' + (Number(start) || 0);
-  const j = await pt(env, '/api/v1/videos?' + q);
-  return { total: j.total || 0, base, data: (j.data || []).map(x => ({ uuid: x.uuid, name: x.name, dur: x.duration || 0, live: !!x.isLive, state: (x.state || {}).id || 0,
-    th: x.thumbnailPath ? base + x.thumbnailPath : '', at: x.originallyPublishedAt || x.publishedAt || x.createdAt || '', desc: x.truncatedDescription || '', privacy: (x.privacy || {}).id || 0 })) };
 }
 // view counts: every play counts, also the same person playing it again. n = plays kept on a phone that had no internet.
 async function tvView(env, who, id, n) {
@@ -461,6 +438,14 @@ async function storeDel(env, store, key, size) {
   if (st.id === 'r2') await env.VIDS.delete(key); else await s3(env, st, 'DELETE', key);
   try { await env.VIDS.delete(['fs/' + st.id + '/' + key + '.json', 'fs/' + st.id + '/' + key + '.moov']); } catch (e) {}
   if (size) await addUsage(env, st.id, -size);
+}
+// the address of a stored video: straight from Cloudflare's storage when the file can start playing as it is; u2 is the way through this server
+async function fileLinks(env, origin, store, key, name) {
+  const via = await fileUrl(env, origin, store, key) + (name ? '?dl=' + encodeURIComponent(name) : '');
+  if (store !== 'r2' || !hasDirect(env)) return { url: via };
+  let L = 1; try { L = await fsLayout(env, storeOf(env, store), key); } catch (e) {} if (L) return { url: via };
+  const extra = name ? { 'response-content-disposition': 'attachment; filename="' + (name.replace(/[^\w .-]/g, '').slice(0, 80) || 'video') + '.' + key.split('.').pop() + '"' } : {};
+  return { url: await signUrl(env, key, { extra }), url2: via };
 }
 async function fileUrl(env, origin, store, key) { const exp = Math.floor(Date.now() / 1000) + 8 * 3600; return origin + '/tv/f/' + exp + '.' + await hmacHex(env, 'f:' + exp + ':' + store + ':' + key) + '/' + store + '/' + key; }
 // ---------- quick start for phone recordings ----------
@@ -574,6 +559,81 @@ async function serveFile(req, env, url) {
   const r = await s3(env, st, req.method === 'HEAD' ? 'HEAD' : 'GET', key, { headers: range ? { range } : {} });
   for (const h of ['content-type', 'content-length', 'content-range', 'etag', 'last-modified']) { const v = r.headers.get(h); if (v) out.set(h, v); }
   return new Response(r.body, { status: r.status, headers: out });
+}
+
+// ================= YouTube: the same video, title, description and picture on the church's channel =================
+// The church signs in to Google once (Host > Settings). The video goes from the storage to YouTube on the server, so nobody uploads twice.
+const YT = { doc: 'tv_private/youtube', scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly', part: 128 * 1024 * 1024 };
+const ytName = (env, p) => `projects/${project(env)}/databases/(default)/documents/${p}`;
+const ytApi = env => env.YT_TEST || 'https://www.googleapis.com', ytAuthAt = env => env.YT_TEST ? env.YT_TEST + '/token' : 'https://oauth2.googleapis.com/token';
+const ytBack = req => new URL(req.url).origin + '/tv/yt/back';
+let ytTok = null;
+async function ytToken(env) {
+  if (ytTok && ytTok.exp > Date.now()) return ytTok.t; const d = await getDoc(env, YT.doc); if (!d || !d.rt) return '';
+  const r = await fetch(ytAuthAt(env), { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: env.YT_ID, client_secret: env.YT_SECRET, refresh_token: d.rt, grant_type: 'refresh_token' }) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) { if (j.error === 'invalid_grant') await patch(env, ytName(env, YT.doc), { rt: '', bad: 1 }); return ''; }
+  ytTok = { t: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3000) * 1000 - 120000 }; return ytTok.t;
+}
+async function ytStatus(env) { if (!env.YT_ID || !env.YT_SECRET) return { ok: true, set: false, on: false }; const d = await getDoc(env, YT.doc); return { ok: true, set: true, on: !!(d && d.rt), bad: !!(d && Number(d.bad)), ch: (d && d.ch) || '' }; }
+async function ytBackPage(req, env, url) {
+  const page = (h, p, s = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YouTube</title><body style="font:17px/1.5 system-ui;background:#16181c;color:#fff;display:grid;place-content:center;min-height:90vh;text-align:center;padding:24px"><h2>' + h + '</h2><p>' + p + '</p>', { status: s, headers: { 'content-type': 'text/html; charset=utf-8', 'referrer-policy': 'no-referrer' } });
+  const t = await readTok(env, url.searchParams.get('state')).catch(() => null), code = url.searchParams.get('code');
+  if (!t || t.t !== 'yt') return page('This link has run out', 'Go back to CCW Host and tap Connect YouTube again.', 403);
+  if (!code) return page('YouTube was not connected', 'Go back to CCW Host to try again.');
+  const j = await (await fetch(ytAuthAt(env), { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: env.YT_ID, client_secret: env.YT_SECRET, code, redirect_uri: ytBack(req), grant_type: 'authorization_code' }) })).json().catch(() => ({}));
+  if (!j.refresh_token || !String(j.scope || YT.scope).includes('youtube.upload')) return page('YouTube was not connected', 'Try again and leave every box ticked on the Google page.');
+  const c = await (await fetch(ytApi(env) + '/youtube/v3/channels?part=snippet&mine=true', { headers: { authorization: 'Bearer ' + j.access_token } })).json().catch(() => ({})), ch = c.items && c.items[0] && c.items[0].snippet.title;
+  if (!ch) return page('That account has no YouTube channel', 'Choose the church channel and try again.');
+  await patch(env, ytName(env, YT.doc), { rt: j.refresh_token, ch, bad: 0, at: new Date() }); ytTok = null;
+  return page('YouTube is connected', 'You can close this page and go back to CCW Host.');
+}
+const ytId = u => { u = String(u || '').trim(); const m = u.match(/(?:v=|youtu\.be\/|\/(?:shorts|live|embed)\/)([A-Za-z0-9_-]{11})/) || u.match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : ''; };
+async function ytIds(env, id, yt) { const d = await getDoc(env, 'tv_private/ytids'); let m = {}; try { m = JSON.parse((d && d.m) || '{}'); } catch (e) {} if (id) { if (yt) m[id] = yt; else delete m[id]; await patch(env, ytName(env, 'tv_private/ytids'), { m: JSON.stringify(m) }); } return m; }
+async function ytSend(env, id, who) { // asked for by the media team: it is sent within a few minutes
+  const v = await getDoc(env, 'tv_videos/' + id); if (!v || v.src !== 'store' || !v.key || v.au === true) return { ok: false, error: 'not a video' };
+  if (v.yt) return { ok: true, yt: v.yt }; if (!(await ytStatus(env)).on) return { ok: false, error: 'not connected' };
+  await patch(env, ytName(env, 'tv_private/ytjob-' + id), { st: 'go', kind: 'yt', vid: id, vis: ['public', 'unlisted', 'private'].includes(who) ? who : 'public', url: '', sent: 0, tries: 0, lock: 0 });
+  await patch(env, ytName(env, 'tv_videos/' + id), { yts: 'wait' }); return { ok: true };
+}
+async function ytRun(env) { // from the 5-minute clock
+  if (!env.YT_ID || !env.YT_SECRET) return; const J = await query(env, 'tv_private', [eq('st', 'go')], 5), end = Date.now() + 4 * 60e3; let calls = 0;
+  for (const j of J) {
+    if (j.kind !== 'yt' || Number(j.lock) > Date.now()) continue; const me = ytName(env, 'tv_private/ytjob-' + j.vid), pub = ytName(env, 'tv_videos/' + j.vid);
+    const v = await getDoc(env, 'tv_videos/' + j.vid); if (!v) { await patch(env, me, { st: 'gone' }); continue; }
+    const st = storeOf(env, v.store), size = await fsSize(env, st, v.key); let up = j.url, sent = Number(j.sent) || 0, tok = await ytToken(env); if (!tok) return;
+    try {
+      if (!up) {
+        const r = await fetch(ytApi(env) + '/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json; charset=UTF-8', 'x-upload-content-length': String(size), 'x-upload-content-type': 'video/*' },
+          body: JSON.stringify({ snippet: { title: String(v.t || 'Message').replace(/[<>]/g, '').slice(0, 100), description: String(v.d || '').replace(/[<>]/g, '').slice(0, 4900), categoryId: '29' }, status: { privacyStatus: j.vis || 'public', selfDeclaredMadeForKids: false } }) });
+        up = r.headers.get('location') || ''; if (!r.ok || !up) throw new Error('YouTube said ' + r.status + ' ' + (await r.text()).slice(0, 160)); await patch(env, me, { url: up, sent: 0 });
+      } else { // carry on from what YouTube really has
+        const r = await fetch(up, { method: 'PUT', headers: { 'content-range': 'bytes */' + size, 'content-length': '0' } });
+        if (r.status === 308) { const g = (r.headers.get('range') || '').match(/-(\d+)$/); sent = g ? Number(g[1]) + 1 : 0; } else if (r.ok) { await ytDone(env, me, pub, j.vid, v, await r.json(), tok); continue; } else if (r.status === 404 || r.status === 410) { await patch(env, me, { url: '', sent: 0 }); continue; }
+      }
+      while (Date.now() < end && calls < 9) {
+        calls++; const n = Math.min(YT.part, size - sent); await patch(env, me, { lock: Date.now() + 5 * 60e3, sent });
+        await patch(env, pub, { yts: 'up ' + Math.floor(sent / size * 100) });
+        const body = st.id === 'r2' ? (await env.VIDS.get(v.key, { range: { offset: sent, length: n } })).body : (await s3(env, st, 'GET', v.key, { headers: { range: 'bytes=' + sent + '-' + (sent + n - 1) } })).body;
+        const fx = new FixedLengthStream(n), go = body.pipeTo(fx.writable); go.catch(() => {});
+        const r = await fetch(up, { method: 'PUT', headers: { 'content-range': 'bytes ' + sent + '-' + (sent + n - 1) + '/' + size }, body: fx.readable }); await go;
+        if (r.status === 308) { const g = (r.headers.get('range') || '').match(/-(\d+)$/); sent = g ? Number(g[1]) + 1 : 0; continue; }
+        if (!r.ok) throw new Error('YouTube said ' + r.status + ' ' + (await r.text()).slice(0, 160));
+        await ytDone(env, me, pub, j.vid, v, await r.json(), tok); break;
+      }
+      await patch(env, me, { lock: 0, sent });
+    } catch (e) { const t = (Number(j.tries) || 0) + 1; await patch(env, me, { tries: t, lock: 0, err: String(e.message || e).slice(0, 200), st: t >= 6 ? 'err' : 'go' }); if (t >= 6) await patch(env, pub, { yts: 'err' }); }
+    return; // one video at a time
+  }
+}
+async function ytDone(env, me, pub, id, v, j, tok) {
+  await patch(env, me, { st: 'done', yt: j.id, url: '' }); await patch(env, pub, { yt: j.id, yts: 'done' }); await ytIds(env, id, j.id);
+  if (v.thk) try { const st = storeOf(env, v.thst || v.store), p = st.id === 'r2' ? await env.VIDS.get(v.thk) : await s3(env, st, 'GET', v.thk); await fetch(ytApi(env) + '/upload/youtube/v3/thumbnails/set?videoId=' + j.id, { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'image/jpeg' }, body: await p.arrayBuffer() }); } catch (e) {}
+}
+async function ytViews(env, force) { // about once an hour: the YouTube views, shown together with ours
+  if (!env.YT_ID || !force && new Date().getUTCMinutes() >= 5) return; const m = await ytIds(env), ids = [...new Set(Object.values(m))]; if (!ids.length) return; const tok = await ytToken(env); if (!tok) return; const n = {};
+  for (let i = 0; i < Math.min(ids.length, 500); i += 50) { const j = await (await fetch(ytApi(env) + '/youtube/v3/videos?part=statistics&id=' + ids.slice(i, i + 50).join(','), { headers: { authorization: 'Bearer ' + tok } })).json(); if (!j.items) return; for (const x of j.items) n[x.id] = Number((x.statistics || {}).viewCount) || 0; }
+  await patch(env, ytName(env, 'tv_settings/views'), { y: JSON.stringify(Object.fromEntries(Object.entries(m).filter(([, y]) => n[y] !== undefined).map(([k, y]) => [k, n[y]]))) });
 }
 
 // ================= CW Studio (the church PC) =================
@@ -925,7 +985,7 @@ async function evRoute(req, env, path) {
     const dev = String(b.dev || ''); if (!/^[a-z0-9]{16,40}$/.test(dev)) return json({ ok: false }, 400);
     const live = async () => { // is it on, and where
       const t = Date.parse(e.at), now = Date.now(); if (evOver(e)) return { state: 'over' }; if (now < t - EV_EARLY) return { state: 'wait' }; if (e.room) return await evRoomOn(env, e.room) ? { state: 'room', talk: evTalk(e) ? 1 : 0 } : { state: 'wait', soon: true };
-      const st = await cwLive(env); return st.on ? { state: 'live', hls: LIVE_AT + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' } : { state: 'wait', soon: true };
+      const st = await cwLive(env); return st.on ? { state: 'live', ...(await liveLinks(env, st)) } : { state: 'wait', soon: true };
     };
     const pass = b.pass ? await readTok(env, b.pass).catch(() => null) : null;
     if (path === '/tv/ev/chat') { // only with a pass that was checked in the last 10 minutes, and only while the service is open
@@ -1098,7 +1158,10 @@ async function tvRoute(req, env, path) {
     if (path === '/tv/notify') { if (!String(b.title || '').trim()) return json({ ok: false }, 400); return json({ ok: await cwSend(env, b) }); }
     if (path === '/tv/ai') return json(await aiChat(env, b));
     if (path === '/tv/ai/status') return json(await aiStatus(env));
-    if (path === '/tv/pt') return json({ ok: true, ...(await tvList(env, b.start)) });
+    if (path === '/tv/yt/status') return json(await ytStatus(env));
+    if (path === '/tv/yt/start') { if (!env.YT_ID || !env.YT_SECRET) return json({ ok: false, error: 'not set' }); return json({ ok: true, url: 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: env.YT_ID, redirect_uri: ytBack(req), response_type: 'code', scope: YT.scope, access_type: 'offline', prompt: 'consent', state: await signTok(env, { t: 'yt', exp: Math.floor(Date.now() / 1000) + 1800 }) }) }); }
+    if (path === '/tv/yt/off') { await patch(env, ytName(env, YT.doc), { rt: '', ch: '', bad: 0 }); ytTok = null; return json({ ok: true }); }
+    if (path === '/tv/yt/send' || path === '/tv/yt/link') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); if (path === '/tv/yt/send') return json(await ytSend(env, id, String(b.vis || ''))); const y = ytId(b.yt); if (b.yt && !y) return json({ ok: false, error: 'link' }); await patch(env, ytName(env, 'tv_videos/' + id), { yt: y, yts: y ? 'done' : '' }); await ytIds(env, id, y); if (y) await ytViews(env, true).catch(() => {}); return json({ ok: true, yt: y }); }
     if (path === '/tv/up/start') return json(await upStart(env, b));
     if (path === '/tv/up/done') return json(await upDone(env, b));
     if (path === '/tv/space') { const u = await usage(env); const list = stores(env); const live = await Promise.all(list.map(async x => { if (x.id === 'r2') return true; try { const r = await s3(env, x, 'GET', '', { query: { 'list-type': 2, 'max-keys': 1 } }); return r.ok; } catch (e) { return false; } }));
@@ -1128,6 +1191,7 @@ export default {
     if (url.hostname === 'tv.thepriestnation.org' && url.pathname.startsWith('/tv/hls/') && (req.method === 'GET' || req.method === 'HEAD')) return liveHls(req, env, ctx, url);
     if (url.hostname === 'tv.thepriestnation.org') return url.pathname.startsWith('/e/') && (req.method === 'GET' || req.method === 'HEAD') ? evHtml(req, env, url) : fetch(req);
     if (url.pathname === '/' ) return json({ ok: true, service: 'TPN reminders' });
+    if (url.pathname === '/tv/yt/back' && req.method === 'GET') return ytBackPage(req, env, url);
     if (url.pathname === '/tv/live-in' && req.method === 'POST') return liveIn(req, env);
     if (url.pathname.startsWith('/tv/hls/') && (req.method === 'GET' || req.method === 'HEAD')) return liveHls(req, env, ctx, url);
     if (url.pathname.startsWith('/cw/') && req.method === 'POST') return cwRoute(req, env, url.pathname);
@@ -1206,5 +1270,5 @@ export default {
       return json({ ok: true, sent });
     } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil((async () => { await liveStale(env).catch(() => {}); await runCwNotes(env).catch(() => {}); await runOutbox(env); })()); },
+  async scheduled(event, env, ctx) { ctx.waitUntil((async () => { await liveStale(env).catch(() => {}); ctx.waitUntil(ytViews(env).catch(() => {}).then(() => ytRun(env)).catch(() => {})); await runCwNotes(env).catch(() => {}); await runOutbox(env); })()); },
 };
