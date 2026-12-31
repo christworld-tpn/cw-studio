@@ -52,7 +52,7 @@ input:focus,button:focus-visible,a:focus-visible{outline:3px solid #fbaa5c;outli
 <script>
 (() => {
 const W = 'https://tpn-reminders.thepriestnation-inc.workers.dev', ID = '' || (location.pathname.match(/^\/e\/([a-z0-9-]+)/) || [])[1] || '';
-let EV = null, key = (location.hash.match(/k=([0-9a-f.]+)/) || [])[1] || '', pass = '', name = '', timer = 0, tick = 0, hls = null, on = false, fails = 0;
+let EV = null, key = (location.hash.match(/k=([0-9a-f.]+)/) || [])[1] || '', pass = '', name = '', timer = 0, tick = 0, hls = null, on = false, fails = 0, hbad = 0;
 const $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const st = { get: k => { try { return localStorage.getItem(k); } catch (e) { return st[k] || null; } }, set: (k, v) => { st[k] = v; try { localStorage.setItem(k, v); } catch (e) {} } };
 if (key) st.set('gk:' + ID, key); else key = new URLSearchParams(location.search).has('new') ? '' : st.get('gk:' + ID) || '';
@@ -105,8 +105,8 @@ async function play(src) {
   if (!on) return;
   if (window.Hls && Hls.isSupported()) {
     hls = new Hls({ capLevelToPlayerSize: true, liveSyncDurationCount: 3, manifestLoadingMaxRetry: 6, levelLoadingMaxRetry: 8, fragLoadingMaxRetry: 8 }); hls.loadSource(src); hls.attachMedia(v); let r = 0;
-    hls.on(Hls.Events.ERROR, (_, d) => { if (!d.fatal) return; if (d.type === 'mediaError' && r++ < 5) return hls.recoverMediaError(); stop(); waiting(); clearTimeout(timer); timer = setTimeout(check, 6000); });
-  } else { v.src = src; v.onerror = () => { if (!on) return; stop(); waiting(); clearTimeout(timer); timer = setTimeout(check, 6000); }; }
+    hls.on(Hls.Events.ERROR, (_, d) => { if (!d.fatal) return; if (d.type === 'mediaError' && r++ < 5) return hls.recoverMediaError(); hbad++; stop(); waiting(); clearTimeout(timer); timer = setTimeout(check, 6000); });
+  } else { v.src = src; v.onerror = () => { if (!on) return; hbad++; stop(); waiting(); clearTimeout(timer); timer = setTimeout(check, 6000); }; }
 }
 // live chat: the same one the members have. New messages are looked for every 10 seconds while the page is open
 let ct = 0, seen = '';
@@ -146,7 +146,7 @@ function got(j) {
   fails = 0; if (j.pass) pass = j.pass; if (j.name) name = j.name; if (j.ev) { EV = j.ev; head(); }
   if (j.state === 'over') { stop(); if (window.CWROOM) CWROOM.leave(); $('#m').classList.remove('live'); return show('<h1>This ' + M() + ' has ended</h1><p class="q">Thank you for being with us.</p>'); }
   if (j.state !== 'wait') fin = false; if (fin) { clearTimeout(timer); timer = setTimeout(check, 60000); return; }
-  if (j.state === 'room') ready(j.talk); else if (j.state === 'live') play(j.hls); else if (on || !$('#cd')) { stop(); if (window.CWROOM) CWROOM.leave(); waiting(); } else if (name) V.querySelector('h1').textContent = 'Welcome, ' + name;
+  if (j.state === 'room') ready(j.talk); else if (j.state === 'live') play(hbad && j.hls2 ? j.hls2 : j.hls); else if (on || !$('#cd')) { stop(); if (window.CWROOM) CWROOM.leave(); waiting(); } else if (name) V.querySelector('h1').textContent = 'Welcome, ' + name;
   const far = EV.at - Date.now(); clearTimeout(timer); // quiet long before the service, quick around the start
   timer = setTimeout(check, j.state === 'live' || j.state === 'room' ? 90000 : far > 50 * 6e4 ? Math.min(far - 40 * 6e4, 36e5) : far > 6e4 ? 60000 : 15000 + Math.random() * 8000);
 }
