@@ -1,0 +1,186 @@
+PASS  connect to CW Studio (built-in link)
+PASS  version
+PASS  based on OBS 33.0.1
+PASS  scene list (3 test scenes)
+PASS  studio mode on (Preview / LIVE)
+PASS  create a scene
+PASS  add a colour source
+PASS  add a text source
+PASS  add the test video as a media source
+PASS  add an image source
+PASS  scene items listed
+PASS  move and resize an item
+PASS  hide and show an item
+PASS  show it again
+PASS  add a filter (colour correction)
+PASS  add an audio filter (noise suppression)
+PASS  filters listed
+PASS  put the test scene in Preview
+PASS  Preview shows the test scene
+PASS  transition: fade
+PASS  GO LIVE (transition to LIVE)
+PASS  LIVE scene is the test scene
+PASS  picture of LIVE
+PASS  audio: volume
+PASS  audio: mute
+PASS  audio: unmute
+PASS  audio: inputs listed
+PASS  start recording
+PASS  recording is running
+PASS  stop recording
+PASS  recording file saved  - C:/Users/runneradmin/Videos/2026-12-31 15-03-57.mp4 (7464 KB)
+PASS  start recording again
+PASS  pause recording
+PASS  recording paused: False (OBS cannot pause when recording quality is "Same as stream")
+PASS  stop recording again
+PASS  replay buffer start not on (normal unless switched on in Settings): Replay buffer is not available.
+PASS  virtual camera start not available on this test machine: VirtualCam is not available.
+PASS  stream settings readable
+PASS  video settings readable
+PASS  stats readable
+PASS  frames rendered 2168, skipped 349, CPU 0.0%
+PASS  live: the check says video can leave this computer  - {"behind":0,"check":"✅ Video can leave this computer (upload about 142.9 Mbps).","copies":false,"copiesBy":"the processor","mbps":0,"online":false,"picture":"","problem":"","receiving":false,"sendError":"","sending":false,"stuck":false,"weak":false,"worker":true}
+PASS  live: linked to the server  - {"behind":0,"check":"✅ Video can leave this computer (upload about 142.9 Mbps).","copies":false,"copiesBy":"the processor","mbps":0,"online":false,"picture":"","problem":"","receiving":false,"sendError":"","sending":false,"stuck":false,"weak":false,"worker":true}
+PASS  live: Start Streaming points at CW Studio's own receiver  - {'streamServiceSettings': {'key': 'cw', 'server': 'rtmp://127.0.0.1:1935/live'}, 'streamServiceType': 'rtmp_custom'}
+PASS  live: the small web server answers  - {"behind":0,"check":"✅ Video can leave this computer (upload about 142.9 Mbps).","copies":false,"copiesBy":"the processor","mbps":0,"online":false,"picture":"","problem":"","receiving":false,"sendError":"","sending":false,"stuck":false,"weak":false,"worker":true}
+PASS  live: start streaming
+PASS  live: streaming is running
+PASS  live: the receiver gets the stream  - {"behind":0,"check":"✅ Video can leave this computer (upload about 142.9 Mbps).","copies":true,"copiesBy":"the processor","mbps":2135.8823370635723,"online":true,"picture":"1920x1080","problem":"","receiving":true,"sendError":"","sending":true,"stuck":false,"weak":false,"worker":true}
+PASS  live: smaller copies are made (separately from the original)  - {"behind":0,"check":"✅ Video can leave this computer (upload about 142.9 Mbps).","copies":true,"copiesBy":"the processor","mbps":2135.8823370635723,"online":true,"picture":"1920x1080","problem":"","receiving":true,"sendError":"","sending":true,"stuck":false,"weak":false,"worker":true}
+PASS  live: original + 480p + 360p offered  - #EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-INDEPENDENT-SEGMENTS
+#EXT-X-STREAM-INF:BANDWIDTH=6500000,RESOLUTION=1920x1080
+orig/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=1300000,RESOLUTION=854x480
+480/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=750000,RESOLUTION=640x360
+360/index.m3u8
+
+PASS  live: orig pieces are served  - .ts
+#EXTINF:4.000000,
+s00002.ts
+#EXTINF:4.000000,
+s00003.ts
+#EXTINF:4.000000,
+s00004.ts
+#EXTINF:4.000000,
+s00005.ts
+#EXTINF:4.000000,
+s00006.ts
+#EXTINF:4.000000,
+s00007.ts
+#EXTINF:4.000000,
+s00008.ts
+
+PASS  live: 480 pieces are served  - .ts
+#EXTINF:4.000000,
+s00002.ts
+#EXTINF:4.000000,
+s00003.ts
+#EXTINF:4.000000,
+s00004.ts
+#EXTINF:4.000000,
+s00005.ts
+#EXTINF:4.000000,
+s00006.ts
+#EXTINF:4.000000,
+s00007.ts
+#EXTINF:4.000000,
+s00008.ts
+
+PASS  live: 360 pieces are served  - .ts
+#EXTINF:4.000000,
+s00002.ts
+#EXTINF:4.000000,
+s00003.ts
+#EXTINF:4.000000,
+s00004.ts
+#EXTINF:4.000000,
+s00005.ts
+#EXTINF:4.000000,
+s00006.ts
+#EXTINF:4.000000,
+s00007.ts
+#EXTINF:4.000000,
+s00008.ts
+
+PASS  live: viewers can watch what was sent  - {"behind":0,"check":"✅ Video can leave this computer (upload about 142.9 Mbps).","copies":true,"copiesBy":"the processor","mbps":2135.8823370635723,"online":true,"picture":"1920x1080","problem":"","receiving":true,"sendError":"","sending":true,"stuck":false,"weak":false,"worker":true}
+PASS  live: orig pieces arrived and the list only names pieces that are there  - #EXTINF:4.000,
+s00001.ts
+#EXTINF:4.000,
+s00002.ts
+#EXTINF:4.000,
+s00003.ts
+#EXTINF:4.000,
+s00004.ts
+#EXTINF:4.000,
+s00005.ts
+#EXTINF:4.000,
+s00006.ts
+#EXTINF:4.000,
+s00007.ts
+#EXTINF:4.000,
+s00008.ts
+
+PASS  live: 480 pieces arrived and the list only names pieces that are there  - #EXTINF:4.000,
+s00000.ts
+#EXTINF:4.000,
+s00001.ts
+#EXTINF:4.000,
+s00002.ts
+#EXTINF:4.000,
+s00003.ts
+#EXTINF:4.000,
+s00004.ts
+#EXTINF:4.000,
+s00005.ts
+#EXTINF:4.000,
+s00006.ts
+#EXTINF:4.000,
+s00007.ts
+
+PASS  live: 360 pieces arrived and the list only names pieces that are there  - #EXTINF:4.000,
+s00000.ts
+#EXTINF:4.000,
+s00001.ts
+#EXTINF:4.000,
+s00002.ts
+#EXTINF:4.000,
+s00003.ts
+#EXTINF:4.000,
+s00004.ts
+#EXTINF:4.000,
+s00005.ts
+#EXTINF:4.000,
+s00006.ts
+#EXTINF:4.000,
+s00007.ts
+
+PASS  live: the app was told it is on
+PASS  live: orig pieces are about 4 seconds long  - [4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0]
+PASS  live: 480 pieces are about 4 seconds long  - [4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0]
+PASS  live: 360 pieces are about 4 seconds long  - [4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0]
+PASS  the title bar only says CW Studio  - CW Studio - Portable Mode
+PASS  live: notices when the internet is gone  - {"behind":0,"check":"✅ Video can leave this computer (upload about 142.9 Mbps).","copies":true,"copiesBy":"the processor","mbps":2086.8882089598465,"online":true,"picture":"1920x1080","problem":"Could not reach the CCW Studios server: Server returned nothing (no headers, no data)","receiving":true,"sendError":"Failure when receiving data from the peer","sending":true,"stuck":true,"weak":true,"worker":true}
+PASS  live: carries on by itself when the internet is back  - {"behind":0,"check":"✅ Video can leave this computer (upload about 142.9 Mbps).","copies":true,"copiesBy":"the processor","mbps":1279.9286942426434,"online":true,"picture":"1920x1080","problem":"","receiving":true,"sendError":"","sending":true,"stuck":false,"weak":true,"worker":true}
+PASS  live: only the video pieces can be fetched
+PASS  live: the stream is not held back (dropped frames 0 of 2389)  - {'outputActive': True, 'outputBytes': 60949830, 'outputCongestion': 0.0, 'outputDuration': 79633, 'outputReconnecting': False, 'outputSkippedFrames': 0, 'outputTimecode': '00:01:19.633', 'outputTotalFrames': 2389}
+PASS  live: stop streaming
+PASS  live: the app was told it ended  - zc0z/480/s00018.ts 765912 True
+158.5 PUT d22guh7yto0vzc0z/orig/index.m3u8 411 True
+158.5 PUT d22guh7yto0vzc0z/360/s00018.ts 453268 True
+163.0 POST /tv/live-in {"on": false, "picture": "", "url": "r2:d22guh7yto0vzc0z"}
+164.0 POST /tv/live-in {"on": false, "picture": "", "url": "r2:d22guh7yto0vzc0z"}
+
+PASS  live: shows the stream ended  - {"behind":0,"check":"✅ Video can leave this computer (upload about 142.9 Mbps).","copies":false,"copiesBy":"the processor","mbps":0,"online":false,"picture":"","problem":"","receiving":false,"sendError":"","sending":false,"stuck":false,"weak":false,"worker":true}
+PASS  still running after live
+PASS  CW listening: microphones listed
+PASS  CW listening: start
+PASS  CW listening: stop (no crash)
+PASS  still running after listening
+PASS  back to the first scene
+PASS  remove the test scene
+PASS  still running after removing a scene
+
+77 checks, 0 failed

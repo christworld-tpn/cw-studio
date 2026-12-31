@@ -1,0 +1,120 @@
+diff --git a/src/obs-websocket.cpp b/src/obs-websocket.cpp
+index 6743a9d..ff080a7 100644
+--- a/src/obs-websocket.cpp
++++ b/src/obs-websocket.cpp
+@@ -117,7 +117,8 @@ void obs_module_post_load(void)
+ 	test_register_vendor();
+ #endif
+ 
+-	if (obs_frontend_is_safe_mode_enabled()) {
++	/* CW Studio: CW Scripture and the lower thirds need the built-in link, so it stays on in Safe Mode */
++	if (false && obs_frontend_is_safe_mode_enabled()) {
+ 		_serverOffBySafeMode = true;
+ 		if (_config->ServerEnabled)
+ 			blog(LOG_INFO, "[obs_module_post_load] OBS is in Safe Mode. WebSocket server will not be started.");
+diff --git a/src/requesthandler/RequestHandler_Scenes.cpp b/src/requesthandler/RequestHandler_Scenes.cpp
+index a0ed78b..1636bb0 100644
+--- a/src/requesthandler/RequestHandler_Scenes.cpp
++++ b/src/requesthandler/RequestHandler_Scenes.cpp
+@@ -58,6 +58,8 @@ RequestResult RequestHandler::GetSceneList(const Request &request)
+ 		}
+ 
+ 		OBSSourceAutoRelease currentPreviewScene = obs_frontend_get_current_preview_scene();
++	if (!currentPreviewScene)
++		return RequestResult::Error(RequestStatus::ResourceNotFound, "No preview scene right now.");
+ 		if (currentPreviewScene) {
+ 			responseData["currentPreviewSceneName"] = obs_source_get_name(currentPreviewScene);
+ 			responseData["currentPreviewSceneUuid"] = obs_source_get_uuid(currentPreviewScene);
+@@ -128,6 +130,9 @@ RequestResult RequestHandler::GetCurrentProgramScene(const Request &)
+ {
+ 	json responseData;
+ 	OBSSourceAutoRelease currentProgramScene = obs_frontend_get_current_scene();
++	/* CW Studio: the scene can be missing for a moment while one is being removed or while closing */
++	if (!currentProgramScene)
++		return RequestResult::Error(RequestStatus::ResourceNotFound, "No program scene right now.");
+ 	responseData["sceneName"] = responseData["currentProgramSceneName"] = obs_source_get_name(currentProgramScene);
+ 	responseData["sceneUuid"] = responseData["currentProgramSceneUuid"] = obs_source_get_uuid(currentProgramScene);
+ 
+@@ -191,6 +196,8 @@ RequestResult RequestHandler::GetCurrentPreviewScene(const Request &)
+ 		return RequestResult::Error(RequestStatus::StudioModeNotActive);
+ 
+ 	OBSSourceAutoRelease currentPreviewScene = obs_frontend_get_current_preview_scene();
++	if (!currentPreviewScene)
++		return RequestResult::Error(RequestStatus::ResourceNotFound, "No preview scene right now.");
+ 
+ 	json responseData;
+ 	responseData["sceneName"] = responseData["currentPreviewSceneName"] = obs_source_get_name(currentPreviewScene);
+diff --git a/src/utils/Json.cpp b/src/utils/Json.cpp
+index d292f8a..1f8265a 100644
+--- a/src/utils/Json.cpp
++++ b/src/utils/Json.cpp
+@@ -178,9 +178,9 @@ json Utils::Json::ObsDataToJson(obs_data_t *d, bool includeDefault)
+ 	return j;
+ }
+ 
+-bool Utils::Json::GetJsonFileContent(std::string fileName, json &content)
++static bool ReadJsonFile(const std::filesystem::path &path, const std::string &fileName, json &content)
+ {
+-	std::ifstream f(std::filesystem::u8path(fileName));
++	std::ifstream f(path);
+ 	if (!f.is_open())
+ 		return false;
+ 
+@@ -195,6 +195,14 @@ bool Utils::Json::GetJsonFileContent(std::string fileName, json &content)
+ 	return true;
+ }
+ 
++bool Utils::Json::GetJsonFileContent(std::string fileName, json &content)
++{
++	/* CW Studio: if the file was cut short (power cut, crash), use the last good copy */
++	if (ReadJsonFile(std::filesystem::u8path(fileName), fileName, content))
++		return true;
++	return ReadJsonFile(std::filesystem::u8path(fileName + ".bak"), fileName + ".bak", content);
++}
++
+ bool Utils::Json::SetJsonFileContent(std::string fileName, const json &content, bool makeDirs)
+ {
+ 	auto jsonFilePath = std::filesystem::u8path(fileName);
+@@ -211,14 +219,36 @@ bool Utils::Json::SetJsonFileContent(std::string fileName, const json &content,
+ 		}
+ 	}
+ 
+-	std::ofstream f(jsonFilePath);
+-	if (!f.is_open()) {
+-		blog(LOG_ERROR, "[Utils::Json::SetJsonFileContent] Failed to open file `%s` for writing", fileName.c_str());
+-		return false;
++	/* CW Studio: write a new copy first, keep the last good one, then swap, so a crash never leaves an empty file */
++	auto tmpPath = std::filesystem::u8path(fileName + ".tmp");
++	{
++		std::ofstream f(tmpPath, std::ios::trunc);
++		if (!f.is_open()) {
++			blog(LOG_ERROR, "[Utils::Json::SetJsonFileContent] Failed to open file `%s` for writing",
++			     fileName.c_str());
++			return false;
++		}
++
++		// Set indent to 2 spaces, then dump content
++		f << std::setw(2) << content;
++		f.flush();
++		if (!f.good()) {
++			blog(LOG_ERROR, "[Utils::Json::SetJsonFileContent] Failed to write file `%s`", fileName.c_str());
++			return false;
++		}
+ 	}
+ 
+-	// Set indent to 2 spaces, then dump content
+-	f << std::setw(2) << content;
++	std::error_code ec;
++	if (std::filesystem::exists(jsonFilePath, ec) && std::filesystem::file_size(jsonFilePath, ec) > 2)
++		std::filesystem::copy_file(jsonFilePath, std::filesystem::u8path(fileName + ".bak"),
++					   std::filesystem::copy_options::overwrite_existing, ec);
++	ec.clear();
++	std::filesystem::rename(tmpPath, jsonFilePath, ec);
++	if (ec) {
++		blog(LOG_ERROR, "[Utils::Json::SetJsonFileContent] Failed to save file `%s`: %s", fileName.c_str(),
++		     ec.message().c_str());
++		return false;
++	}
+ 
+ 	return true;
+ }

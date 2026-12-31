@@ -1,0 +1,37 @@
+/* CW Studio — Black & Crimson (design H). A variant of OBS's Yami theme. */
+
+@OBSThemeMeta {
+    name: 'CW Black & Crimson';
+    id: 'org.thepriestnation.CW.Black_Crimson';
+    extends: 'com.obsproject.Yami';
+    author: 'The PriestNation';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    --blue1: #F09A9A;
+    --blue2: #DA5A5A;
+    --blue3: #C0392B;
+    --blue4: #9E2A22;
+    --blue5: #7A1E18;
+    --blue6: #3A1010;
+    --grey1: #504244;
+    --grey2: #433234;
+    --grey3: #392729;
+    --grey4: #301B1E;
+    --grey5: #221113;
+    --grey6: #1A0D0F;
+    --grey7: #12090A;
+    --grey8: #0A0606;
+
+    --bg_window: var(--grey7);
+    --bg_base: var(--grey6);
+    --bg_preview: var(--grey8);
+
+    --primary: var(--blue3);
+    --primary_light: var(--blue2);
+    --primary_lighter: var(--blue1);
+    --primary_dark: var(--blue4);
+    --primary_darker: var(--blue5);
+    --highlight_color: var(--blue2);
+}

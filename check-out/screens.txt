@@ -1,0 +1,2 @@
+1920x1080: result 0
+1-fullhd did not close by itself

@@ -1,0 +1,63 @@
+9.9 POST /tv/live-in {"on": false, "picture": "", "url": ""}
+9.9 PUT test 2000 True
+10.0 PUT test 1500000 True
+83.4 PUT d22guh7yto0vzc0z/orig/s00000.ts 3101812 True
+87.2 PUT d22guh7yto0vzc0z/orig/s00001.ts 3160468 True
+91.3 PUT d22guh7yto0vzc0z/orig/s00002.ts 3177764 True
+92.8 PUT d22guh7yto0vzc0z/480/s00000.ts 632244 True
+92.8 PUT d22guh7yto0vzc0z/360/s00000.ts 387656 True
+92.8 PUT d22guh7yto0vzc0z/480/s00001.ts 742976 True
+93.1 PUT d22guh7yto0vzc0z/360/s00001.ts 448380 True
+93.1 PUT d22guh7yto0vzc0z/master.m3u8 265 True
+93.8 POST /tv/live-in {"on": true, "picture": "1920x1080", "url": "r2:d22guh7yto0vzc0z"}
+94.3 PUT d22guh7yto0vzc0z/480/s00002.ts 413600 True
+94.3 PUT d22guh7yto0vzc0z/360/s00002.ts 273728 True
+95.6 PUT d22guh7yto0vzc0z/orig/s00003.ts 3138660 True
+98.4 PUT d22guh7yto0vzc0z/480/s00003.ts 798812 True
+98.4 PUT d22guh7yto0vzc0z/360/s00003.ts 478648 True
+99.5 PUT d22guh7yto0vzc0z/orig/s00004.ts 3162912 True
+102.5 PUT d22guh7yto0vzc0z/480/s00004.ts 495004 True
+102.5 PUT d22guh7yto0vzc0z/360/s00004.ts 305312 True
+103.6 PUT d22guh7yto0vzc0z/orig/s00005.ts 3140916 True
+106.6 PUT d22guh7yto0vzc0z/480/s00005.ts 754068 True
+106.6 PUT d22guh7yto0vzc0z/360/s00005.ts 454208 True
+107.5 PUT d22guh7yto0vzc0z/orig/s00006.ts 3167424 True
+110.5 PUT d22guh7yto0vzc0z/480/s00006.ts 738276 True
+110.5 PUT d22guh7yto0vzc0z/360/s00006.ts 445184 True
+111.4 PUT d22guh7yto0vzc0z/orig/s00007.ts 3165920 True
+114.6 PUT d22guh7yto0vzc0z/480/s00007.ts 626416 True
+114.6 PUT d22guh7yto0vzc0z/360/s00007.ts 366788 True
+115.4 PUT d22guh7yto0vzc0z/orig/s00008.ts 3148436 True
+115.8 POST /tv/live-in {"on": true, "picture": "1920x1080", "url": "r2:d22guh7yto0vzc0z"}
+118.5 PUT d22guh7yto0vzc0z/480/s00008.ts 639952 True
+118.5 PUT d22guh7yto0vzc0z/360/s00008.ts 383332 True
+119.5 PUT d22guh7yto0vzc0z/orig/s00009.ts 3152948 True
+122.5 PUT d22guh7yto0vzc0z/480/s00009.ts 588440 True
+122.6 PUT d22guh7yto0vzc0z/360/s00009.ts 360960 True
+123.4 PUT d22guh7yto0vzc0z/orig/s00010.ts 3153324 True
+126.4 PUT d22guh7yto0vzc0z/480/s00010.ts 621340 True
+126.4 PUT d22guh7yto0vzc0z/360/s00010.ts 371300 True
+127.5 PUT d22guh7yto0vzc0z/orig/s00011.ts 3141668 True
+148.0 POST /tv/live-in {"on": true, "picture": "1920x1080", "url": "r2:d22guh7yto0vzc0z"}
+148.1 PUT d22guh7yto0vzc0z/480/s00011.ts 640704 True
+148.1 PUT d22guh7yto0vzc0z/480/s00012.ts 545764 True
+148.1 PUT d22guh7yto0vzc0z/480/s00013.ts 742036 True
+148.1 PUT d22guh7yto0vzc0z/480/s00014.ts 752940 True
+148.1 PUT d22guh7yto0vzc0z/480/s00015.ts 507600 True
+148.2 PUT d22guh7yto0vzc0z/360/s00011.ts 391228 True
+148.9 PUT d22guh7yto0vzc0z/360/s00012.ts 320352 True
+148.9 PUT d22guh7yto0vzc0z/360/s00013.ts 446500 True
+148.9 PUT d22guh7yto0vzc0z/360/s00014.ts 454396 True
+148.9 PUT d22guh7yto0vzc0z/360/s00015.ts 306628 True
+149.1 PUT d22guh7yto0vzc0z/orig/index.m3u8 389 True
+150.3 PUT d22guh7yto0vzc0z/480/s00016.ts 495944 True
+150.4 PUT d22guh7yto0vzc0z/360/s00016.ts 307004 True
+150.6 PUT d22guh7yto0vzc0z/orig/index.m3u8 397 True
+154.4 PUT d22guh7yto0vzc0z/480/s00017.ts 741284 True
+154.4 PUT d22guh7yto0vzc0z/360/s00017.ts 446688 True
+154.7 PUT d22guh7yto0vzc0z/orig/index.m3u8 404 True
+158.4 PUT d22guh7yto0vzc0z/480/s00018.ts 765912 True
+158.5 PUT d22guh7yto0vzc0z/orig/index.m3u8 411 True
+158.5 PUT d22guh7yto0vzc0z/360/s00018.ts 453268 True
+163.0 POST /tv/live-in {"on": false, "picture": "", "url": "r2:d22guh7yto0vzc0z"}
+164.0 POST /tv/live-in {"on": false, "picture": "", "url": "r2:d22guh7yto0vzc0z"}

@@ -1,0 +1,64 @@
+name: CW Studio check (pictures only)
+
+# Runs when the "cw-check" branch is pushed; the build to check is named in .github/cw-check/run-id.txt
+on:
+  push:
+    branches: [cw-check]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  check:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          sparse-checkout: .github/cw-check
+      - name: Which build
+        id: which
+        shell: bash
+        run: echo "id=$(tr -d '[:space:]' < .github/cw-check/run-id.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: CW-Studio-Windows-x64-portable
+          run-id: ${{ steps.which.outputs.id }}
+          github-token: ${{ github.token }}
+          path: dl
+      - name: Which older build (to make settings like the service laptop's)
+        id: old
+        shell: bash
+        run: echo "id=$(tr -d '[:space:]' < .github/cw-check/old-run-id.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: CW-Studio-Windows-x64-portable
+          run-id: ${{ steps.old.outputs.id }}
+          github-token: ${{ github.token }}
+          path: dl-old
+      - name: Look at CW Studio on Windows
+        shell: powershell
+        run: |
+          $stage = Join-Path $env:GITHUB_WORKSPACE "stage"
+          Expand-Archive -Path (Join-Path $env:GITHUB_WORKSPACE "dl\CW-Studio-Windows-x64.zip") -DestinationPath $stage
+          $old = Join-Path $env:GITHUB_WORKSPACE "stage-old"
+          Expand-Archive -Path (Join-Path $env:GITHUB_WORKSPACE "dl-old\CW-Studio-Windows-x64.zip") -DestinationPath $old
+          & "$env:GITHUB_WORKSPACE\.github\cw-check\check.ps1" -stage $stage -old $old
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: CW-Studio-Check
+          path: ${{ github.workspace }}/check-out
+          if-no-files-found: ignore
+      - name: Keep the pictures where they can be read
+        if: always()
+        shell: bash
+        run: |
+          cat check-out/*.txt || true
+          git config user.name "cw-check"; git config user.email "cw-check@users.noreply.github.com"
+          git checkout --orphan cw-check-results
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f --sparse check-out
+          git commit -q -m "pictures for build $(cat .github/cw-check/run-id.txt)"
+          git push -f origin HEAD:refs/heads/cw-check-results

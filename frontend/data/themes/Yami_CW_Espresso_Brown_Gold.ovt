@@ -1,0 +1,37 @@
+/* CW Studio — Espresso Brown & Gold (design E). A variant of OBS's Yami theme. */
+
+@OBSThemeMeta {
+    name: 'CW Espresso Brown & Gold';
+    id: 'org.thepriestnation.CW.Espresso_Brown_Gold';
+    extends: 'com.obsproject.Yami';
+    author: 'The PriestNation';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    --blue1: #F0D890;
+    --blue2: #E2BF6A;
+    --blue3: #D8A848;
+    --blue4: #B88A30;
+    --blue5: #8E6820;
+    --blue6: #3A2C12;
+    --grey1: #564D46;
+    --grey2: #4B3F36;
+    --grey3: #42352C;
+    --grey4: #3A2B21;
+    --grey5: #2B1F16;
+    --grey6: #221811;
+    --grey7: #18110C;
+    --grey8: #0F0A07;
+
+    --bg_window: var(--grey7);
+    --bg_base: var(--grey6);
+    --bg_preview: var(--grey8);
+
+    --primary: var(--blue3);
+    --primary_light: var(--blue2);
+    --primary_lighter: var(--blue1);
+    --primary_dark: var(--blue4);
+    --primary_darker: var(--blue5);
+    --highlight_color: var(--blue2);
+}

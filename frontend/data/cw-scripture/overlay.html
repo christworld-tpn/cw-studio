@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CW Scripture — On screen</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  .layer { position: absolute; inset: 0; transition: transform .45s ease; }
+  #note { position: absolute; top: 12px; left: 12px; font: 600 18px Arial, sans-serif; color: #fff; background: rgba(180,0,0,.85); padding: 8px 12px; border-radius: 8px; display: none; }
+</style>
+</head>
+<body>
+<!-- separate layers: scriptures, lyrics, names & titles, social media. Each shows and hides on its own. -->
+<div id="verseLayer" class="layer"></div>
+<div id="lyricsLayer" class="layer"></div>
+<div id="sermonLayer" class="layer"></div>
+<div id="nameLayer" class="layer"></div>
+<div id="socialLayer" class="layer"></div>
+<div id="note"></div>
+<script src="tpn-lt.js"></script>
+<script src="common.js"></script>
+<script>
+  'use strict';
+  const q = new URLSearchParams(location.search);
+  const note = document.getElementById('note');
+  const LAYERS = ['verse', 'lyrics', 'sermon', 'name', 'social'], el = {};
+  LAYERS.forEach(l => el[l] = document.getElementById(l + 'Layer'));
+  let style = {}; try { style = JSON.parse(localStorage.getItem('cwStyle') || '{}'); } catch (e) {}
+  const now = {}, hideT = {};
+
+  function draw() { LAYERS.forEach(l => CW.renderLT(el[l], now[l] || null, CW.layerStyle(style, l))); stack(); }
+  // when several are on screen in the same place, stack them so they never cover each other
+  function stack() {
+    setTimeout(() => {
+      const k = innerWidth / 1920, used = { top: 0, bottom: 0 };
+      LAYERS.forEach(l => {
+        const pos = CW.layerStyle(style, l).position || 'bottom', box = el[l].querySelector('.tpl, .tps, .tsm, .tly.in, .tly:not(.out), .cwlt[aria-hidden="false"]');
+        el[l].style.transform = '';
+        if (!now[l] || !box || pos === 'center') return;
+        const lift = used[pos];
+        if (lift) el[l].style.transform = `translateY(${pos === 'top' ? lift : -lift}px)`;
+        used[pos] += box.getBoundingClientRect().height + 18 * k;
+      });
+    }, 80);
+  }
+  function handle(m) {
+    const layer = LAYERS.includes(m.layer) ? m.layer : 'verse';
+    if (m.type === 'style') { style = m.style || {}; try { localStorage.setItem('cwStyle', JSON.stringify(style)); } catch (e) {} draw(); }
+    else if (m.type === 'show') {
+      if (m.style) style = m.style;
+      now[layer] = m.data; draw();
+      clearTimeout(hideT[layer]);
+      const s = +(m.secs || 0) || (layer === 'verse' ? +(style.autoHide || 0) : 0);
+      if (s > 0) hideT[layer] = setTimeout(() => { now[layer] = null; draw(); }, s * 1000);
+    }
+    else if (m.type === 'hide') { now[layer] = null; clearTimeout(hideT[layer]); draw(); }
+    else if (m.type === 'hideAll') { LAYERS.forEach(l => now[l] = null); draw(); }
+  }
+  // the link to CW Studio (its built-in remote link)
+  const link = CW.OBSLink({ port: q.get('port') || 4466, password: q.get('password') || '' });
+  link.onEvent = handle;
+  link.onState = (s, why) => {
+    note.style.display = s === 'error' && performance.now() < 60000 ? 'block' : 'none';
+    note.textContent = 'CW Scripture: ' + (why || 'cannot reach CW Studio');
+    if (s === 'ok') link.send({ type: 'hello' }); // ask the panel for the current look and what is on screen
+  };
+  // the preview window opened from the panel (same browser)
+  try { const bc = new BroadcastChannel('cwscripture'); bc.onmessage = e => handle(e.data); bc.postMessage({ type: 'hello' }); } catch (e) {}
+  window.addEventListener('storage', e => { if (e.key !== 'cwMsg' || !e.newValue) return; try { handle(JSON.parse(e.newValue)); } catch (x) {} });
+  window.addEventListener('resize', draw);
+  draw();
+</script>
+</body>
+</html>
