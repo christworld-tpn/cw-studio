@@ -5,7 +5,7 @@ $check = Join-Path $env:GITHUB_WORKSPACE "check-out"
 New-Item -ItemType Directory -Force -Path $check | Out-Null
 $cfg = Join-Path $src "config\cw-studio"
 New-Item -ItemType Directory -Force -Path $cfg | Out-Null
-Set-Content -Path (Join-Path $cfg "user.ini") -Value "[General]`r`nFirstRun=true`r`n[Basic]`r`nSceneCollection=CW Check`r`nSceneCollectionFile=cw_check`r`nProfile=CW Check`r`nProfileDir=cw_check`r`n[CWLive]`r`nWorker=https://tpn-reminders.thepriestnation-inc.workers.dev`r`nKey=cw-check-wrong-key`r`n"
+Set-Content -Path (Join-Path $cfg "user.ini") -Value "[General]`r`nFirstRun=true`r`n[Basic]`r`nSceneCollection=CW Check`r`nSceneCollectionFile=cw_check`r`nProfile=CW Check`r`nProfileDir=cw_check`r`n[CWLive]`r`nWorker=http://127.0.0.1:8787`r`nKey=TESTKEY`r`n"
 # a test scene collection: two "cameras" (a looping test video with sound) in three scenes
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $scenes = Join-Path $cfg "basic\scenes"
@@ -57,9 +57,21 @@ function Run-CW([string]$name, [string]$program, [switch]$tests, [switch]$maximi
 function Set-Res([int]$w, [int]$h) { $r = [CWShot]::Res($w, $h); Add-Content (Join-Path $check "screens.txt") "${w}x${h}: result $r"; return $r }
 cmd /c "python -m pip install --quiet websocket-client >nul 2>&1"
 
+$sent = Join-Path $check "sent"; New-Item -ItemType Directory -Force -Path $sent | Out-Null; $env:CW_SENT = $sent
+$sink = Start-Process python -ArgumentList "`"$(Join-Path $here 'sink.py')`"","`"$sent`"" -PassThru
 # Service checks on a full-HD screen
 Set-Res 1920 1080 | Out-Null
 Run-CW "1-fullhd" $exe -maximize -tests
+Stop-Process -Id $sink.Id -Force -ErrorAction SilentlyContinue
+# the pieces that arrived, played from start to end
+$ff = Get-ChildItem -Path $src -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+Get-ChildItem $sent -Directory | ForEach-Object { foreach ($q in "orig","480","360") { $d = Join-Path $_.FullName $q; if (Test-Path $d) { $l = Join-Path $d "all.txt"; Get-ChildItem $d -Filter *.ts | Sort-Object Name | ForEach-Object { "file '" + $_.FullName.Replace("\","/") + "'" } | Set-Content $l -Encoding ascii; $o = cmd /c "`"$($ff.FullName)`" -hide_banner -f concat -safe 0 -i `"$l`" -map 0:v -f null - 2>&1" | Select-Object -Last 3; Add-Content (Join-Path $check "played.txt") "$($_.Name) $q pieces $((Get-ChildItem $d -Filter *.ts).Count): $o" } } }
+Get-ChildItem $sent -Recurse -Filter *.ts | Remove-Item -Force
+# the real server, with a wrong key: proves a secure upload leaves Windows and gets an answer
+$ini = Join-Path $cfg "user.ini"; (Get-Content $ini -Raw).Replace("Worker=http://127.0.0.1:8787","Worker=https://tpn-reminders.thepriestnation-inc.workers.dev").Replace("Key=TESTKEY","Key=cw-check-wrong-key") | Set-Content $ini -Encoding utf8
+$p = Start-Process -FilePath $exe -ArgumentList "--portable","--multi","--disable-updater","--disable-shutdown-check" -WorkingDirectory (Split-Path $exe) -PassThru; Start-Sleep -Seconds 40
+try { (Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:18990/status").Content | Set-Content (Join-Path $check "real-server.txt") } catch { "ERR $_" | Set-Content (Join-Path $check "real-server.txt") }
+$p.CloseMainWindow() | Out-Null; if (-not $p.WaitForExit(25000)) { Stop-Process -Id $p.Id -Force }; Get-Process obs64,obs-browser-page -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 3
 
 $crashes = Join-Path $src "config\cw-studio\crashes"
 if (Test-Path $crashes) { Copy-Item "$crashes\*" $check -ErrorAction SilentlyContinue }

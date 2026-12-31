@@ -106,8 +106,8 @@ import urllib.request
 def web(path):
     try: return urllib.request.urlopen('http://127.0.0.1:18990' + path, timeout=5).read().decode('utf-8', 'replace')
     except Exception as e: return 'ERR ' + str(e)
-st0 = web('/status'); note('"tunnel":true' in st0, 'live: the free Cloudflare tunnel connected', st0)
-note('not the same' in st0, 'live: secure connection to the CW Studios worker works (it answered: wrong test key)', st0)
+st0 = web('/status'); note('Video can leave' in st0, 'live: the check says video can leave this computer', st0)
+note('"worker":true' in st0, 'live: linked to the server', st0)
 ss = req('GetStreamServiceSettings')[1]; note('127.0.0.1' in json.dumps(ss), 'live: Start Streaming points at CW Studio\'s own receiver', ss)
 note(not web('/status').startswith('ERR'), 'live: the small web server answers', web('/status'))
 check('live: start streaming', 'StartStream'); time.sleep(40)
@@ -118,9 +118,19 @@ m = web('/master.m3u8'); note(m.count('EXT-X-STREAM-INF') == 3, 'live: original 
 for q in ('orig', '480', '360'):
     pl = web('/' + q + '/index.m3u8'); seg = [x for x in pl.splitlines() if x.endswith('.ts')]
     note(len(seg) > 0 and not web('/' + q + '/' + seg[-1]).startswith('ERR'), 'live: %s pieces are served' % q, pl[-200:])
+import os, glob
+SENT = os.environ['CW_SENT']; log = lambda: open(os.path.join(SENT, 'log.txt')).read()
+note('"sending":true' in web('/status'), 'live: viewers can watch what was sent', web('/status'))
+for q in ('orig', '480', '360'):
+    f = glob.glob(os.path.join(SENT, '*', q, 'index.m3u8')); pl = open(f[0]).read() if f else ''; seg = [x for x in pl.splitlines() if x.endswith('.ts')]
+    note(len(seg) >= 3 and all(os.path.exists(os.path.join(os.path.dirname(f[0]), x)) for x in seg), 'live: %s pieces arrived and the list only names pieces that are there' % q, pl[-200:])
+note('"on": true' in log(), 'live: the app was told it is on')
+open(os.path.join(SENT, 'down'), 'w').write('1'); time.sleep(18); note('"stuck":true' in web('/status'), 'live: notices when the internet is gone', web('/status')); os.remove(os.path.join(SENT, 'down')); time.sleep(12)
+st = web('/status'); note('"stuck":false' in st, 'live: carries on by itself when the internet is back', st)
 note(web('/../secret.txt').startswith('ERR'), 'live: only the video pieces can be fetched')
 ss2 = req('GetStreamStatus')[1]; note(ss2.get('outputSkippedFrames', 0) <= max(30, ss2.get('outputTotalFrames', 1) * 0.02), 'live: the stream is not held back (dropped frames %s of %s)' % (ss2.get('outputSkippedFrames'), ss2.get('outputTotalFrames')), ss2)
-check('live: stop streaming', 'StopStream'); time.sleep(6)
+check('live: stop streaming', 'StopStream'); time.sleep(9)
+note('"on": false' in log(), 'live: the app was told it ended', log()[-300:])
 st = web('/status'); note('"receiving":false' in st, 'live: shows the stream ended', st)
 check('still running after live', 'GetVersion')
 # CW Studio's own listening engine
