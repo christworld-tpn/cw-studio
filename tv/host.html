@@ -971,7 +971,7 @@ body #acts #agive,.top .givebtn,.gpill.g{background:radial-gradient(90% 130% at 
 @media (prefers-reduced-motion:reduce){.btn,.chip,.ib,.givebtn,.gpill,.opt .ic,.gi{transition:none}}
 svg.pi{fill:currentColor!important;stroke:none!important}svg.pi .b,.lon svg.pi .a{display:none}.lon svg.pi .b{display:inline}
 /* views, like YouTube */
-.ml{display:block;width:0;min-width:100%;overflow:hidden}.ml .mw{display:flex;flex-wrap:wrap;margin-left:-.9em}.ml .mc,.ml .md{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.ml .mc:before,.ml .md:before{content:"·";display:inline-block;width:.9em;text-align:center}
+.ml{display:block;width:0;min-width:100%;height:1.45em;line-height:1.45em;overflow:hidden}.ml .mw{display:flex;flex-wrap:wrap;align-content:flex-end;height:1.45em;margin-left:-.9em}.ml .mc,.ml .md{white-space:nowrap;max-width:100%}.vc .ml .mc{display:none}.ml .mc:before,.ml .md:before{content:"·";display:inline-block;width:.9em;text-align:center}
 .winfo{padding-bottom:13px!important}.winfo .vwn{white-space:nowrap}
 @media (max-width:899px){body .top .brand b{font-size:15px!important;white-space:nowrap}body .top .givebtn{padding:0 13px;gap:5px}}#acts .btn{gap:6px}
 .winfo .vwn{font-weight:700;color:#fff}
@@ -2543,8 +2543,8 @@ function chatStart(v) {
 /* view counts: every play counts, also the same person playing it again. Plays from a download are kept on the phone and sent when there is internet */
 const YTV = () => { try { return JSON.parse((S.vwy) || '{}'); } catch (e) { return {}; } };
 const vwS = v => v.live ? '' : '<span class="vwn" data-vw="' + esc(v.id) + '"></span>';
-// category, date and views: the date and the views always stay together on one line
-const metaL = v => '<span class="ml"><span class="mw"><span class="mc">' + esc(catOf(v.c).name) + '</span><span class="md">' + esc(fmtD(v.at)) + vwS(v) + '</span></span></span>';
+// category, date and views, always one line. Where there is no room, the category is left out (it is the heading of the row anyway)
+const metaL = (v, noCat) => '<span class="ml"><span class="mw">' + (noCat ? '' : '<span class="mc">' + esc(catOf(v.c).name) + '</span>') + '<span class="md">' + esc(fmtD(v.at).replace(/^[A-Za-z]{3,4},? /, '')) + vwS(v) + '</span></span></span>';
 const vwT = n => (n < 1000 ? n : n < 1e6 ? (n / 1000).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, '') + 'K' : (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M') + (n === 1 ? ' view' : ' views');
 function fillViews() { const c = S.vw || (S.vw = ls.get('cwVw', {})), y = YTV(); $$('[data-vw]').forEach(e => { const n = (c[e.dataset.vw] || 0) + (Number(y[e.dataset.vw]) || 0), t = n || HOST ? vwT(n) : ''; if (e.textContent !== t) e.textContent = t; }); }
 async function viewsLoad() { viewsLoad.t = Date.now(); viewSend(); try { const d = await DB.collection('tv_settings').doc('views').get(); if (d.exists) { S.vw = d.data().n || {}; S.vwy = d.data().y || ''; ls.set('cwVw', S.vw); fillViews(); } } catch (e) {} }
@@ -3669,7 +3669,7 @@ function stLibrary(box) {
   box.innerHTML = '<div class="libc"><button data-lc=""' + (LIB.c ? '' : ' class="on"') + '>All</button>' + S.cats.map(c => '<button data-lc="' + esc(c.id) + '"' + (LIB.c === c.id ? ' class="on"' : '') + '>' + esc(c.name) + '</button>').join('') + '</div>' +
     (LIB.c ? '<div class="pad" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' + (LIB.arr ? '<button class="btn sm gold" id="ladone"> Done arranging</button>' : '<button class="btn sm" id="larr"> Arrange the order</button>') +
       (arranged ? '<button class="btn sm" id="lreset">Back to date order</button>' : '') + '</div><p class="pad dim sm" style="margin:-4px 0 10px">' + (arranged ? 'Arranged by you. New uploads appear at the top.' : 'Newest first, oldest last (by date).') + '</p>' : '') +
-    (vs.length ? vs.map((v, i) => (LIB.arr ? '<div class="item" data-id="' + esc(v.id) + '">' : '<button class="item" data-id="' + esc(v.id) + '">') + thumb(v).replace('<div class="lock">', '<div class="lock" hidden>') + '<div class="tx"><b>' + esc(v.t) + '</b><div class="sm muted">' + metaL(v) + '</div>' +
+    (vs.length ? vs.map((v, i) => (LIB.arr ? '<div class="item" data-id="' + esc(v.id) + '">' : '<button class="item" data-id="' + esc(v.id) + '">') + thumb(v).replace('<div class="lock">', '<div class="lock" hidden>') + '<div class="tx"><b>' + esc(v.t) + '</b><div class="sm muted">' + metaL(v, 1) + '</div><span class="tag">' + esc(catOf(v.c).name) + '</span>' +
       (v.st === 'pub' ? '<span class="tag g">Visible</span>' : '<span class="tag">Draft</span>') + (v.dl ? '<span class="tag"> Downloads</span>' : '') + (v.feat ? '<span class="tag y">Featured</span>' : '') + (v.live ? '<span class="tag r">Live</span>' : '') + (v.chat ? '<span class="tag"> Chat</span>' : '') + (ytSay(v) ? '<span class="tag">' + esc(ytSay(v)) + '</span>' : '') + (v.keep ? '<span class="tag"> Cut</span>' : '') + '</div>' +
       (LIB.arr ? '<div class="arr"><button class="ib" data-mv="' + i + ':-1" aria-label="Move up"' + (i ? '' : ' disabled style="opacity:.3"') + '></button><button class="ib" data-mv="' + i + ':1" aria-label="Move down"' + (i < vs.length - 1 ? '' : ' disabled style="opacity:.3"') + '></button></div></div>' : '</button>')).join('') : '<div class="empty">Nothing in this category yet.</div>');
   fillViews();
