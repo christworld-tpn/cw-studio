@@ -17,4 +17,4 @@ jobs:
           path: dl
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create cw-v1.0.50 dl/CW-Studio-Setup.exe --repo "${{ github.repository }}" --target "3a9f8592216a1e6541b33c353014251724d76110" --title "CW Studio 1.0.50" --notes "Members are less behind on the live: about 12 to 15 seconds. The title bar only says CW Studio. A warning when the canvas is smaller than 1920x1080." --latest
+        run: gh release create cw-v1.0.50 dl/CW-Studio-Setup.exe --repo "${{ github.repository }}" --target "3a9f8592216a1e6541b33c353014251724d76110" --title "CW Studio 1.0.50" --notes "Members are less behind on the live, about 12 to 15 seconds. The title bar only says CW Studio. A warning when the canvas is smaller than 1920x1080." --latest
