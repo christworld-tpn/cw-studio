@@ -365,17 +365,14 @@ async function tvList(env, start) {
   return { total: j.total || 0, base, data: (j.data || []).map(x => ({ uuid: x.uuid, name: x.name, dur: x.duration || 0, live: !!x.isLive, state: (x.state || {}).id || 0,
     th: x.thumbnailPath ? base + x.thumbnailPath : '', at: x.originallyPublishedAt || x.publishedAt || x.createdAt || '', desc: x.truncatedDescription || '', privacy: (x.privacy || {}).id || 0 })) };
 }
-// view counts: one view per person, per message, per day. Totals live in one small record the apps read.
-async function tvView(env, who, id) {
+// view counts: every play counts, also the same person playing it again. n = plays kept on a phone that had no internet.
+async function tvView(env, who, id, n) {
   const v = await getDoc(env, 'tv_videos/' + id); if (!v || v.st !== 'pub') return null;
-  const day = new Date().toISOString().slice(0, 10), key = '`' + id + '`', root = `projects/${project(env)}/databases/(default)/documents/`;
-  const mine = await getDocDeep(env, 'tv_viewed/' + encodeURIComponent(who.uid));
-  if (mine && mine.d && mine.d[id] === day) return { ok: true };
+  const add = Math.max(1, Math.min(20, Math.floor(Number(n)) || 1)), root = `projects/${project(env)}/databases/(default)/documents/`;
   const r = await fs(env, ':commit', { method: 'POST', body: JSON.stringify({ writes: [
-    { update: { name: root + 'tv_viewed/' + who.uid, fields: { d: { mapValue: { fields: { [id]: { stringValue: day } } } } } }, updateMask: { fieldPaths: ['d.' + key] } },
-    { transform: { document: root + 'tv_settings/views', fieldTransforms: [{ fieldPath: 'n.' + key, increment: { integerValue: '1' } }] } }] }) });
+    { transform: { document: root + 'tv_settings/views', fieldTransforms: [{ fieldPath: 'n.`' + id + '`', increment: { integerValue: String(add) } }] } }] }) });
   if (!r.ok) throw new Error('view: ' + r.status + ' ' + (await r.text()).slice(0, 150));
-  const j = await r.json(), t = (((j.writeResults || [])[1] || {}).transformResults || [])[0] || {};
+  const j = await r.json(), t = (((j.writeResults || [])[0] || {}).transformResults || [])[0] || {};
   return { ok: true, n: Number(t.integerValue) || 0 };
 }
 async function tvSetPin(env, uid, pin) {
@@ -1049,7 +1046,7 @@ async function tvRoute(req, env, path) {
     const b = await req.json(), who = await tvWho(env, String(b.idToken || ''));
     if (!who) return json({ ok: false, error: 'not signed in' }, 401);
     if (path === '/tv/play') { const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false }, 400); const r = await tvPlay(env, who, id, new URL(req.url).origin); return json(r, r.ok ? 200 : (r.error === 'locked' ? 403 : 404)); }
-    if (path === '/tv/view') { const id = String(b.id || ''); const r = /^[A-Za-z0-9_-]{1,80}$/.test(id) ? await tvView(env, who, id) : null; return r ? json(r) : json({ ok: false }, 400); }
+    if (path === '/tv/view') { const id = String(b.id || ''); const r = /^[A-Za-z0-9_-]{1,80}$/.test(id) ? await tvView(env, who, id, b.n) : null; return r ? json(r) : json({ ok: false }, 400); }
     if (path === '/tv/live') { const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter(x => /^[A-Za-z0-9_-]{1,80}$/.test(x)); return json({ ok: true, states: await tvLive(env, ids) }); }
     if (path === '/tv/give/ok') { // a gift made in the app: checked with Paystack, then kept for the treasury
       const ref = String(b.ref || ''); if (!/^cw[a-z0-9]{6,30}$/.test(ref) || !env.PAYSTACK_SECRET) return json({ ok: false });
