@@ -237,7 +237,10 @@ async function liveIn(req, env) {
   // another computer that is only open (or stopping) must not end the live this one is sending
   if (!on && was && String(before.url || '').startsWith('r2:') && url !== before.url && Date.parse(before.at) > Date.now() - 70000) return json({ ok: true, on: false, other: true });
   await patch(env, liveDoc(env), { url, on, at: new Date(), picture: String(b.picture || '').slice(0, 20) });
-  if (on !== (was ? 1 : 0)) { // phones listen to this record, so they start and stop at once
+  // phones listen to this record, so they start and stop at once. An old "on" that nobody ended counts as ended,
+  // so the next service is always announced (and an old cut is taken away)
+  const fresh = was && Date.parse(before.at) > Date.now() - 70000;
+  if (on !== (was ? 1 : 0) || (on && (!fresh || url !== before.url))) {
     const pub = `projects/${project(env)}/databases/(default)/documents/tv_settings/live`;
     const p = await getDoc(env, 'tv_settings/live');
     await patch(env, pub, { on, onAt: new Date() });
@@ -245,6 +248,14 @@ async function liveIn(req, env) {
     if (on && isCut(p)) await fetch('https://firestore.googleapis.com/v1/' + pub + '?updateMask.fieldPaths=cut', { method: 'PATCH', headers: { authorization: 'Bearer ' + await accessToken(env), 'content-type': 'application/json' }, body: JSON.stringify({ fields: { cut: { booleanValue: false } } }) });
   }
   liveState = null; return json({ ok: true, on: !!on });
+}
+// the computer went away without saying the service ended (closed, no internet): say it for it
+async function liveStale(env) {
+  const d = await getDoc(env, 'tv_private/livein');
+  if (!d || Number(d.on) !== 1 || Date.parse(d.at) > Date.now() - 150000) return false;
+  await patch(env, liveDoc(env), { on: 0 });
+  await patch(env, `projects/${project(env)}/databases/(default)/documents/tv_settings/live`, { on: 0, onAt: new Date() });
+  liveState = null; return true;
 }
 async function hmacHex(env, msg) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('cw-hls:' + env.CW_LIVE_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -301,7 +312,7 @@ async function tvPlay(env, who, id, origin) {
   const cat = await getDoc(env, 'tv_cats/' + v.c); if (cat) cat.id = v.c;
   if (!(await tvMay(env, who, cat, staff))) return { ok: false, error: 'locked', lvl: (cat && cat.lvl) || 'member' };
   if (v.src === 'cw') { // live straight from CW Studio
-    const st = await cwLive(env);
+    const st = await cwLive(env); if (!st.on && !st.cut) await liveStale(env).catch(() => {});
     return { ok: true, live: true, state: st.on ? 1 : 0, dur: 0, downloads: [], picture: st.picture, hls: env.CW_LIVE_KEY ? LIVE_AT + '/tv/hls/' + await hlsToken(env) + '/master.m3u8' : '' };
   }
   if (v.src === 'store') { // a file uploaded from CW Host
@@ -1198,5 +1209,5 @@ export default {
       return json({ ok: true, sent });
     } catch (e) { return json({ ok: false, error: String(e.message || e) }, 500); }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil((async () => { await runCwNotes(env).catch(() => {}); await runOutbox(env); })()); },
+  async scheduled(event, env, ctx) { ctx.waitUntil((async () => { await liveStale(env).catch(() => {}); await runCwNotes(env).catch(() => {}); await runOutbox(env); })()); },
 };
