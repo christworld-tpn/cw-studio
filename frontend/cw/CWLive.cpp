@@ -231,7 +231,7 @@ void WriteMaster()
 		w = wh[0].toInt();
 		h = wh[1].toInt();
 	}
-	const int bw = h >= 2160 ? 16000000 : h >= 1440 ? 9000000 : h >= 1080 ? 5000000 : h >= 720 ? 3000000 : 1500000;
+	const int bw = h >= 2160 ? 16000000 : h >= 1440 ? 9000000 : h >= 1080 ? 6500000 : h >= 720 ? 3000000 : 1500000;
 	const bool copies = QFile::exists(L.dir + "/480/index.m3u8") && QFile::exists(L.dir + "/360/index.m3u8");
 	QString m = "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-INDEPENDENT-SEGMENTS\n";
 	m += QString("#EXT-X-STREAM-INF:BANDWIDTH=%1,RESOLUTION=%2x%3\norig/index.m3u8\n").arg(bw).arg(w).arg(h);
@@ -600,6 +600,9 @@ QString StatusText()
 	if (obs_get_video_info(&ovi) && ovi.output_height < ovi.base_height && ovi.output_height < 1080)
 		t << QString("⚠️ The picture is made smaller before it is sent and recorded: %1x%2 becomes %3x%4. For full quality choose %1x%2 in Settings > Video > Output (Scaled) Resolution.")
 			     .arg(ovi.base_width).arg(ovi.base_height).arg(ovi.output_width).arg(ovi.output_height);
+	if (ovi.base_height > 0 && ovi.base_height < 1080)
+		t << QString("⚠️ The canvas is only %1x%2, so the picture is less sharp. Choose 1920x1080 in Settings > Video > Base (Canvas) Resolution.")
+			     .arg(ovi.base_width).arg(ovi.base_height);
 	const CWPushInfo up = CWPushStatus();
 	if (OwnTunnel())
 		t << (L.url.isEmpty() ? "Tunnel: connecting…" : "Tunnel: " + L.url);

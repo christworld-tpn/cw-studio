@@ -244,6 +244,11 @@ void AdvancedOutput::UpdateStreamSettings()
 		obs_data_set_bool(settings, "lookahead", false);
 	}
 
+	/* CW: a full picture every 2 seconds, so the live can be cut in short pieces and members are less behind */
+	const int cwKey = (int)obs_data_get_int(settings, "keyint_sec");
+	if (cwKey < 1 || cwKey > 2)
+		obs_data_set_int(settings, "keyint_sec", 2);
+
 	video_t *video = obs_get_video();
 	enum video_format format = video_output_get_format(video);
 

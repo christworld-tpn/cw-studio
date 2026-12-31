@@ -327,6 +327,8 @@ void SimpleOutput::Update()
 
 	obs_data_set_string(videoSettings, "rate_control", "CBR");
 	obs_data_set_int(videoSettings, "bitrate", videoBitrate);
+	/* CW: a full picture every 2 seconds, so the live can be cut in short pieces and members are less behind */
+	obs_data_set_int(videoSettings, "keyint_sec", 2);
 
 	if (advanced) {
 		obs_data_set_string(videoSettings, "x264opts", custom);
