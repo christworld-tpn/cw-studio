@@ -978,6 +978,7 @@ svg.pi{fill:currentColor!important;stroke:none!important}svg.pi .b,.lon svg.pi .
 
 /* our own colours on every phone: no browser may recolour the page */
 :root{color-scheme:only dark!important}iframe{color-scheme:light}
+.tvtime{flex:0 0 76px!important;font-size:12.5px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1210,7 +1211,7 @@ function normPhone(p) { let d = String(p || '').replace(/[^0-9+]/g, ''); if (d.s
 function phoneAlts(d) { const a = []; if (/^1[2-9]\d{9}$/.test(d)) a.push(d.slice(1)); else if (/^[2-9]\d{9}$/.test(d)) a.push('1' + d); if (/^\d{9}$/.test(d)) a.push(CC + d); if (d.startsWith(CC + '0')) a.push(CC + d.slice(CC.length + 1)); return a; }
 const badLogin = c => /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c || '');
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-function closeSheet() { if (UP.busy && !confirm('A video is still uploading. Stop the upload?')) return; if (UP.busy) UP.stop = true; const o = $('.ov'); if (o) o.remove(); }
+function closeSheet() { if (UP.busy && !confirm('A video is still uploading. Stop the upload?')) return; if (UP.busy) UP.stop = true; const o = $('.ov'); if (o) o.remove(); if (S.late) setTimeout(() => { if (S.late && !$('.sheet')) softRender(); }, 60); }
 function sheet(html, onOpen) { closeSheet(); const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = '<div class="sheet"><div class="shtop"><button class="shx" type="button">‹ Back</button><div class="grab"></div><span></span></div>' + html + '</div>'; o.addEventListener('click', e => { if (e.target === o) closeSheet(); }); o.querySelector('.shx').onclick = () => closeSheet(); document.body.appendChild(o); if (onOpen) onOpen(o.firstChild); return o.firstChild; }
 
 /* ---------- start ---------- */
@@ -1234,7 +1235,7 @@ function boot() {
   });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   // always the newest version: check when the app opens or comes back on screen, and reload if a newer one is out
-  const APPV = 'v60';
+  const APPV = 'v61';
   // the app looks for a newer version every minute, when it comes back on screen and when the internet returns.
   // It changes over by itself at a quiet moment; it never cuts off a message, a meeting, an upload or something being typed.
   let next = '', lastTouch = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(k => addEventListener(k, () => { lastTouch = Date.now(); }, { passive: true, capture: true }));
@@ -1370,7 +1371,7 @@ async function api(path, body) {
 
 /* ---------- screens ---------- */
 const route = () => (location.hash.slice(1) || 'home').split('/');
-function softRender() { const r = route()[0]; if (r === 'tv') { const inf = $('#tvinfo'); if (inf) { inf.innerHTML = tvInfoHTML(tvLiveNow(), tvAt(Date.now())); bindTVInfo(); } return; } if (r === 'watch') { const w = $('#more'); if (w) { w.innerHTML = moreHTML(); fillViews(); } return; } if ((r === 'studio' || HOST) && $('.sheet')) return; if ($('.sheet') && r !== 'home') return; render(true); }
+function softRender() { const r = route()[0]; if (r === 'tv') { const inf = $('#tvinfo'); if (inf) { inf.innerHTML = tvInfoHTML(tvLiveNow(), tvAt(Date.now())); bindTVInfo(); } return; } if (r === 'watch') { const w = $('#more'); if (w) { w.innerHTML = moreHTML(); fillViews(); } return; } if ((r === 'studio' || HOST) && $('.sheet')) { S.late = true; return; } if ($('.sheet') && r !== 'home') { S.late = true; return; } S.late = false; render(true); }
 let lastHome = '';
 function render(soft) {
   const app = $('#app'); if (!S.user) { app.innerHTML = authHTML(); bindAuth(); return; }
@@ -1621,7 +1622,7 @@ const CURSYM = { GHS: 'GH₵ ', USD: 'US$ ', CAD: 'C$ ', GBP: '£', EUR: '€', 
 const fmtMoney = (n, c) => (CURSYM[c] || c + ' ') + (c === 'GHS' ? Number(n).toLocaleString() : Number(n).toLocaleString('en-US', { minimumFractionDigits: c === 'JPY' ? 0 : 2, maximumFractionDigits: c === 'JPY' ? 0 : 2 }));
 function giveCfg() {
   const G = (S.set && S.set.give) || {};
-  return { telecel: G.telecel || { num: '0501276371', name: 'Tettey Roberta Akuorkor' }, mtn: G.mtn && G.mtn.num ? G.mtn : null, paypal: G.paypalEmail || 'thepriestnation.inc@gmail.com' };
+  return { telecel: G.telecel || { num: '0501276371', name: 'Tettey Roberta Akuorkor' }, mtn: G.mtn && G.mtn.num ? G.mtn : null, paypal: G.paypalEmail || 'thepriestnation.inc@gmail.com', ppme: (String(G.paypal || '').match(/paypal\.(?:me|com\/paypalme)\/([A-Za-z0-9]{1,40})/i) || [])[1] || '' };
 }
 function giveSheet(purpose) {
   const C = giveCfg(); api('/tv/live', { ids: [] }).catch(() => {}); // gets the server address ready for PayPal
@@ -1656,8 +1657,8 @@ function giveSheet(purpose) {
     const q = new URLSearchParams({ cmd: '_xclick', business: C.paypal, item_name: 'The PriestNation: ' + what, amount: cur === 'JPY' ? String(Math.round(amt)) : amt.toFixed(2), currency_code: cur, custom: id, no_shipping: '1', no_note: '1', return: location.origin + location.pathname + '#home', cancel_return: location.origin + location.pathname + '#home' });
     if (S.worker) q.set('notify_url', S.worker + '/pp/ipn');
     api('/tv/give/start', { id, purpose: what, amount: amt, cur }).catch(() => {});
-    window.open('https://www.paypal.com/cgi-bin/webscr?' + q.toString(), '_blank');
-    $('#gbody', s).innerHTML = '<div class="gc" style="text-align:center;padding:18px 6px"><b style="font-size:18px">Finish in PayPal</b><p class="muted">PayPal opened in a new window for ' + esc(fmtMoney(amt, cur)) + ' (' + esc(what) + '). Your gift is complete only when PayPal says the payment went through.</p><button class="btn full" id="gdone">Done</button></div>';
+    window.open(C.ppme ? 'https://www.paypal.com/paypalme/' + C.ppme + '/' + (cur === 'JPY' ? Math.round(amt) : amt.toFixed(2)) + cur : 'https://www.paypal.com/cgi-bin/webscr?' + q.toString(), '_blank');
+    $('#gbody', s).innerHTML = '<div class="gc" style="text-align:center;padding:18px 6px"><b style="font-size:18px">Finish in PayPal</b><p class="muted">PayPal opened in a new window for ' + esc(fmtMoney(amt, cur)) + ' (' + esc(what) + '). It goes straight to <b>The PriestNation</b>' + (C.ppme ? '' : ' (' + esc(C.paypal) + ')') + '.</p><p class="muted">If PayPal asks for an email, type <b>your own</b> PayPal email, not the church\'s. Your gift is complete only when PayPal says the payment went through.</p><button class="btn full" id="gdone">Done</button></div>';
     $('#gdone', s).onclick = closeSheet;
   };
   const sendStep = () => {
@@ -2478,6 +2479,14 @@ async function offPlay(id, soundOk) { // the copy on this phone, if there is one
 }
 const playInfo = async id => (await offPlay(id)) || api('/tv/play', { id });
 /* Save for later and Favourites: two small buttons on the player; the lists are on the Me page */
+/* picture in picture. Safari on iPhone: webkitSetPresentationMode; the others: requestPictureInPicture. true = the small window really opened */
+const canPip = () => !!document.pictureInPictureEnabled || !!HTMLVideoElement.prototype.webkitSetPresentationMode;
+async function pipGo(el) {
+  if (document.pictureInPictureElement) { await document.exitPictureInPicture().catch(() => {}); return true; }
+  const wk = el.webkitSupportsPresentationMode && el.webkitSupportsPresentationMode('picture-in-picture');
+  if (wk) { const on = el.webkitPresentationMode === 'picture-in-picture'; try { el.webkitSetPresentationMode(on ? 'inline' : 'picture-in-picture'); } catch (e) {} if (on) return true; for (let k = 0; k < 12; k++) { if (el.webkitPresentationMode === 'picture-in-picture') return true; await new Promise(r => setTimeout(r, 100)); } return false; }
+  try { await el.requestPictureInPicture(); return true; } catch (e) { return false; }
+}
 const SVI = { later: '<svg class="pi" viewBox="0 0 256 256"><path class="a" d="M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z"/><path class="b" d="M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Z"/></svg>', fav: '<svg class="pi" viewBox="0 0 256 256"><path class="a" d="M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z"/><path class="b" d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg>' };
 function lsBtns() { ['later', 'fav'].forEach(k => { const b = document.getElementById(k === 'later' ? 'bsv' : 'bfv'); if (!b) return; const on = (S[k] || []).includes(P.id); b.classList.toggle('lon', on); b.setAttribute('aria-label', k === 'later' ? (on ? 'Saved for later' : 'Save for later') : (on ? 'In favourites' : 'Add to favourites')); }); offBadge(); }
 async function lsToggle(k, quiet) {
@@ -2673,7 +2682,7 @@ function startPlayer(v, first) {
     '<div class="tl" style="left:' + (TV.on ? 10 : 56) + 'px">' + (j.live ? '<span class="livetag" id="lvt">LIVE</span>' : j.tv ? '<span class="livetag tvtag" id="tvt">ON Commonwealth TV</span>' : '') + '</div>' +
     '<div class="mid">' + (j.live || j.tv ? '' : '<button id="brw" aria-label="Back 10 seconds">' + ICON.rw + '</button>') + '<button class="big" id="bpp" aria-label="Play"' + (j.tv ? ' hidden' : '') + '>' + ICON.play + '</button>' + (j.live || j.tv ? '' : '<button id="bff" aria-label="Forward 10 seconds">' + ICON.ff + '</button>') + '</div>' +
     '<div class="bar">' + (j.live || j.tv ? '' : '<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek">') + '<div class="l1"><span id="tm">' + (j.live || j.tv ? '' : '0:00 / ' + fmtT(j.dur)) + '</span><span class="sp"></span>' +
-    (j.live || j.tv ? '' : '<button id="bsv" class="lsb" aria-label="Save for later">' + SVI.later + '</button><button id="bfv" class="lsb" aria-label="Add to favourites">' + SVI.fav + '</button>') + '<button id="bset" aria-label="Settings">' + ICON.gearp + '</button>' + (!audio && document.pictureInPictureEnabled ? '<button id="bpip" aria-label="Picture in picture">' + ICON.pip + '</button>' : '') + (HOST ? '' : '<button id="bmini" class="bmini" aria-label="Small player" title="Small player">' + ICON.mini + '</button>') + (j.tv ? '' : '<button id="bfs" aria-label="Full screen">' + (document.fullscreenElement || document.webkitFullscreenElement || $('.dock-full') ? ICON.fsx : ICON.fs) + '</button>') + '</div></div></div>' + (j.tv ? '<button class="tvfsb" id="bfs" aria-label="Full screen">' + (document.fullscreenElement || document.webkitFullscreenElement || $('.dock-full') ? ICON.fsx : ICON.fs) + '</button>' : ''));
+    (j.live || j.tv ? '' : '<button id="bsv" class="lsb" aria-label="Save for later">' + SVI.later + '</button><button id="bfv" class="lsb" aria-label="Add to favourites">' + SVI.fav + '</button>') + '<button id="bset" aria-label="Settings">' + ICON.gearp + '</button>' + (!audio && canPip() ? '<button id="bpip" aria-label="Picture in picture">' + ICON.pip + '</button>' : '') + (HOST ? '' : '<button id="bmini" class="bmini" aria-label="Small player" title="Small player">' + ICON.mini + '</button>') + (j.tv ? '' : '<button id="bfs" aria-label="Full screen">' + (document.fullscreenElement || document.webkitFullscreenElement || $('.dock-full') ? ICON.fsx : ICON.fs) + '</button>') + '</div></div></div>' + (j.tv ? '<button class="tvfsb" id="bfs" aria-label="Full screen">' + (document.fullscreenElement || document.webkitFullscreenElement || $('.dock-full') ? ICON.fsx : ICON.fs) + '</button>' : ''));
   if (j.hls && !window.Hls && !canNative()) { hlsReady().then(() => { if (P.el === el && window.Hls) startPlayer(v, first); }); }
   // source
   const qi = j.mp4 && j.mp4.length ? Math.min(P.qi || 0, j.mp4.length - 1) : 0; // the original, unless the viewer chose a smaller copy
@@ -2766,7 +2775,7 @@ function bindPlayer(v, box, el) {
   const sv = $('#bsv', box), fv = $('#bfv', box); if (sv) sv.onclick = e => { e.stopPropagation(); lsToggle('later'); }; if (fv) fv.onclick = e => { e.stopPropagation(); lsToggle('fav'); }; lsBtns();
   const fs = $('#bfs', box); if (fs) fs.onclick = e => { e.stopPropagation(); fullScreen(box, el); };
   const mn = $('#bmini', box); if (mn) mn.onclick = e => { e.stopPropagation(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); miniGo(); };
-  const pip = $('#bpip', box); if (pip) pip.onclick = async e => { e.stopPropagation(); try { document.pictureInPictureElement ? await document.exitPictureInPicture() : await el.requestPictureInPicture(); } catch (x) { toast('Picture-in-picture is not available here.'); } };
+  const pip = $('#bpip', box); if (pip) pip.onclick = async e => { e.stopPropagation(); if (!await pipGo(el)) { if (!HOST) { miniGo(); toast('Playing small inside the app. Your phone keeps videos inside home-screen apps.', 4200); } else toast('This phone cannot play a small window here.'); } };
   setPP();
 }
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $$('#bfs').forEach(b => { b.innerHTML = on ? ICON.fsx : ICON.fs; b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); }); const t = $('#tvfs'); if (t) t.textContent = on ? 'Leave full screen' : ' Watch full screen'; const pl = document.fullscreenElement || document.webkitFullscreenElement; if (pl && pl.classList) pl.classList.remove('hideui'); }));
