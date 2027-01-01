@@ -978,6 +978,16 @@ svg.pi{fill:currentColor!important;stroke:none!important}svg.pi .b,.lon svg.pi .
 
 /* our own colours on every phone: no browser may recolour the page */
 :root{color-scheme:only dark!important}iframe{color-scheme:light}
+.tvdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff453a;flex:none;animation:tvdot 1.8s ease-out infinite}@keyframes tvdot{0%{box-shadow:0 0 0 0 #ff453a99}80%,100%{box-shadow:0 0 0 9px #ff453a00}}
+.nav a[href="#tv"]{position:relative}.tvbd{display:none;position:absolute;width:9px;height:9px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 2px #2b2d34;top:8px;left:calc(50% + 11px);pointer-events:none}body.tvnow .tvbd{display:block}.nav a .tvbd{font-size:0}@media (min-width:900px){.nav a[href="#tv"] .tvbd{top:5px;left:auto;right:3px}}body:has(.tvnote:not(.out)) .top,body:has(.tvnote:not(.out)) .tabs,body:has(.tvnote:not(.out)) .ytabs{opacity:0;pointer-events:none}.top,.tabs,.ytabs{transition:opacity .35s}
+.tvpv .tvph{position:absolute;inset:0;background-size:cover;background-position:center}.tvpv .tvvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}.tvpv .tvvid.on{opacity:1}.tvpv:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(16,17,21,.5),rgba(16,17,21,0) 30%,rgba(16,17,21,.25) 52%,#15161a 99%)!important}
+.tvonn{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:13px;color:#fff;padding:8px 14px 8px 12px;margin-bottom:12px;border-radius:99px;background:linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,.08));-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.14)}
+@media (max-width:899px){.hsv .hi.tvhi{position:absolute!important;left:0!important;right:0!important;bottom:0!important;min-height:0!important;padding:0 18px 22px!important;text-align:left}.cdtv{position:relative!important;inset:auto!important}}
+.tvnote{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,0);z-index:120;width:min(94vw,430px);box-sizing:border-box;display:flex;align-items:center;gap:13px;padding:11px 13px 13px 11px;border-radius:26px;color:#fff;text-decoration:none;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(120% 90% at 12% -20%,rgba(255,255,255,.42),rgba(255,255,255,0) 58%),linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.05) 60%),rgba(26,28,38,.5);-webkit-backdrop-filter:blur(28px) saturate(1.9);backdrop-filter:blur(28px) saturate(1.9);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.6),inset 0 0 0 1px rgba(255,255,255,.2),inset 0 -10px 18px rgba(255,255,255,.07),0 18px 46px rgba(0,0,0,.5);animation:tvnIn .55s cubic-bezier(.2,1.1,.3,1);transition:transform .32s,opacity .32s}
+.tvnote.out{transform:translate(-50%,-150%)!important;opacity:0}@keyframes tvnIn{from{transform:translate(-50%,-150%) scale(.94);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
+.tnp{width:84px;aspect-ratio:16/10;border-radius:16px;flex:none;background:#2b2d36 center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 5px 14px rgba(0,0,0,.35)}.tnt{flex:1;min-width:0;line-height:1.28;text-shadow:0 1px 5px rgba(0,0,0,.55)}.tnt small{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px;color:#ffe3a0}.tnt b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.tnt em{font-style:normal;font-size:13px;color:#eceef3}
+.tnb{flex:none;font-weight:700;font-size:14px;padding:10px 15px;border-radius:99px;color:#1b1406;background:radial-gradient(90% 130% at 50% -45%,rgba(255,255,255,.8),rgba(255,255,255,0) 66%),linear-gradient(#f3d891,#c99a38);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.8),0 5px 13px rgba(0,0,0,.32)}.tnl{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#f3d891,#ffffffb0);animation:tnl 9s linear forwards}@keyframes tnl{to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.tvnote,.tvdot,.tnl{animation:none}}
 .tvtime{flex:0 0 76px!important;font-size:12.5px;white-space:nowrap}
 </style>
 </head>
@@ -1438,7 +1448,7 @@ function navHTML(r) {
     return '<nav class="nav">' + it.map(([k, t, i]) => '<a href="#studio" data-hs="' + k + '" class="' + (g === k ? 'on' : '') + '">' + i + t + '</a>').join('') + '</nav>';
   }
   const it = [['home', 'Home', ICON.home], ['tv', 'TV', ICON.tv], ['testimonies', 'Testimonies', ICON.chat], ['rooms', 'Rooms', ICON.rooms], ['cats', 'Studio', ICON.studio]];
-  return '<nav class="nav">' + it.map(([k, t, i]) => '<a href="#' + k + '" class="' + (r === k || (k === 'home' && r === 'cat') ? 'on' : '') + '">' + i + t + '</a>').join('') + '</nav>';
+  return '<nav class="nav">' + it.map(([k, t, i]) => '<a href="#' + k + '" class="' + (r === k || (k === 'home' && r === 'cat') ? 'on' : '') + '">' + i + (k === 'tv' ? '<i class="tvbd"></i>' : '') + t + '</a>').join('') + '</nav>';
 }
 function thumb(v, big) {
   const cat = catOf(v.c), ok = may(cat), p = ls.get('cwp:' + v.id, null), on = v.live && S.live[v.id];
@@ -1529,6 +1539,36 @@ function leftParts(at) { const s = Math.max(0, at - Date.now()) / 1000; return [
 function shortLeft(at) { if (at <= Date.now()) return 'Starting now'; const [d, h, m] = leftParts(at); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + ' min'; }
 function cdnHTML(nx) { const [d, h, m] = leftParts(nx.at); return '<div class="cdn" data-cdn="' + nx.at + '"><div class="gl"><b>' + d + '</b><span>days</span></div><div class="gl"><b>' + String(h).padStart(2, '0') + '</b><span>hours</span></div><div class="gl"><b>' + String(m).padStart(2, '0') + '</b><span>mins</span></div></div>'; }
 let homeTick = 0, homeRot = 0;
+/* ---------- Commonwealth TV, where people will see it ---------- */
+const tvNowItem = () => { if (!S.chOk || !tvOn() || TV.on || tvLiveNow()) return null; const it = tvAt(Date.now()); return it && !it.gap && it.v ? it : null; };
+function tvSlide(it) {
+  const nx = tvNextProgs(Date.now(), 1)[0], th = it.v.th ? ' style="background-image:url(&quot;' + esc(new URL(it.v.th, location.href).href) + '&quot;)"' : '';
+  return '<div class="pv tvpv"><div class="ph tvph"' + th + '></div></div><div class="hi tvhi"><div class="tvonn"><i class="tvdot"></i>On now · Commonwealth TV</div><div class="ht">' + heroT(progName(it.seg) || it.v.t) + '</div><div class="hm">Until ' + clock(it.seg.s1 || it.e) + (nx ? ' · Next: ' + esc(nx.name) + (nx.when === 'Tomorrow' || /^\d/.test(nx.when) ? '' : ', ' + esc(nx.when)) + ' ' + clock(nx.s) : '') + '</div><div class="hb"><a class="w" href="#tv"> Watch TV</a></div></div>';
+}
+// the real picture of the channel, without sound, at the moment it has reached
+async function tvClip(box, it) {
+  const ph = $('.tvph', box); if (!ph) return; let j; try { j = await playInfo(it.v.id); } catch (e) { return; }
+  const src = j && j.ok && !j.live && j.mp4 && j.mp4.length ? j.mp4[j.mp4.length - 1].url : ''; if (!src || !ph.isConnected) return;
+  const v = document.createElement('video'); v.muted = v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.className = 'tvvid'; v.src = src;
+  v.onloadedmetadata = () => { const t = (Date.now() - it.s) / 1000; if (t > 1 && t < v.duration - 3) v.currentTime = t; v.play().catch(() => {}); }; v.onplaying = () => v.classList.add('on'); ph.after(v);
+}
+// a programme from the schedule has just begun: a glass card from the top, once for each programme, and a red dot on the TV button while it is on
+function tvAlertTick() {
+  if (HOST || !S.user || !S.ready || !S.chOk) return; const it = tvOn() && !tvLiveNow() ? tvAt(Date.now()) : null, prog = it && !it.gap && it.v && it.seg.kind !== 'fill' ? it : null;
+  document.body.classList.toggle('tvnow', !!prog); if (!prog) return;
+  const s0 = prog.seg.s0 || prog.s, k = prog.seg.id + '@' + s0, r = route()[0]; if (Date.now() - s0 > 10 * 60000 || ls.get('cwTvA', '') === k) return;
+  if (document.hidden || TV.on || r === 'tv' || r === 'room' || r === 'rooms' || $('.ov') || document.fullscreenElement || $('.dock-full') || $('.tvnote')) return;
+  ls.set('cwTvA', k); tvNote(prog, Date.now() - s0 < 90000);
+}
+function tvNote(it, now) {
+  const d = document.createElement('a'); d.className = 'tvnote'; d.href = '#tv'; d.setAttribute('role', 'status');
+  d.innerHTML = '<span class="tnp"' + (it.v.th ? ' style="background-image:url(&quot;' + esc(new URL(it.v.th, location.href).href) + '&quot;)"' : '') + '></span><span class="tnt"><small><i class="tvdot"></i>' + (now ? 'Starting now' : 'On now') + ' on TV</small><b>' + esc(progName(it.seg) || it.v.t) + '</b><em>' + clock(it.seg.s0 || it.s) + ' – ' + clock(it.seg.s1 || it.e) + '</em></span><span class="tnb">Watch</span><i class="tnl"></i>';
+  let y = null, gone = false; const out = () => { if (gone) return; gone = true; d.classList.add('out'); setTimeout(() => d.remove(), 350); };
+  d.onpointerdown = e => { y = e.clientY; }; d.onpointermove = e => { if (y !== null) d.style.transform = 'translate(-50%,' + Math.min(0, e.clientY - y) + 'px)'; };
+  d.onpointerup = d.onpointercancel = e => { const m = y === null ? 0 : e.clientY - y; y = null; d.style.transform = ''; if (m < -14) { d.dataset.sw = 1; out(); } };
+  d.ondragstart = e => e.preventDefault(); d.onclick = e => { if (d.dataset.sw) { e.preventDefault(); return; } out(); }; document.body.appendChild(d); setTimeout(out, 9000);
+}
+setInterval(tvAlertTick, 10000); setTimeout(tvAlertTick, 4000);
 function bindHome() {
   clearInterval(homeTick);
   if (!$('.hh')) return;
@@ -1543,19 +1583,21 @@ function bindHome() {
   const turn = n => SV.length < 2 || n % 2 === 0 ? 0 : 1 + (n >> 1) % (SV.length - 1);
   const SLIDE = 12000; // a service stays on screen longer than a video preview
   const cd = $('.hh.cd');
-  if (cd && SV.length > 1) { let j = 0; homeRot = setInterval(() => { const c = $('.hh.cd'); if (!c) return clearInterval(homeRot); j++; const q = turn(j); c.innerHTML = svcInner(SV[q], q, SV.length); bindRem(); }, SLIDE); }
+  if (cd && (SV.length > 1 || tvOn())) { let j = 0, n = 0; homeRot = setInterval(() => { const c = $('.hh.cd'); if (!c) return clearInterval(homeRot); const it = n++ % 3 === 1 && tvNowItem(); if (it) { c.style.minHeight = c.offsetHeight + 'px'; c.classList.add('hsv', 'on', 'cdtv'); c.innerHTML = tvSlide(it); tvClip(c, it); return; } c.classList.remove('hsv', 'on', 'cdtv'); j++; const q = turn(j); c.innerHTML = svcInner(SV[q], q, SV.length); bindRem(); }, SLIDE); }
   const box = $('.hh [data-hero]');
   if (box && 'IntersectionObserver' in window) {
     const list = S.vids.filter(v => v.st === 'pub' && !v.live && !v.au && v.feat && may(catOf(v.c))).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 12);
     if (!list.length) return;
     const hh = $('.hh'), hsv = $('#hsv');
-    let shows = 0, j = 0, svcOn = false, seen = false, calmT = 0;
+    let shows = 0, j = 0, slot = 0, svcOn = false, seen = false, calmT = 0;
     const c = pvCard(hh, null, { list, clip: 35000, keep: true, art: isWide() ? 3000 : 0, onPlay: () => { clearTimeout(calmT); calmT = setTimeout(() => hh.classList.add('calm'), 6000); }, onShow: (v, k) => {
       shows++; if (shows > 1 && hsv) { showSvc(); return; } // a service after every video
       $('#htt').innerHTML = heroT(v.t); $('#htg').innerHTML = dual(esc(catOf(v.c).name), 'Featured message'); $('#htm').textContent = heroSub(v); $('#hgo').href = '#watch/' + v.id; $('#hds').textContent = heroDesc(v); $('#hbg').innerHTML = heroBdg(v); hh.classList.remove('calm'); hh.classList.toggle('dark', heroLook(v) === 'dark'); } });
+    // the second turn, and then every third: what is on Commonwealth TV right now, then a service again
+    function showTv() { const it = tvNowItem(); if (!it) return false; svcOn = true; c.pause(); hsv.innerHTML = tvSlide(it, list.length); hsv.classList.add('on'); tvClip(hsv, it); homeRot = setTimeout(() => { if ($('#hsv')) showSvc(); }, 22000); return true; }
     function showSvc() {
       svcOn = true; c.pause(); const q = turn(j); hsv.innerHTML = svcInner(SV[q], q, SV.length + list.length); hsv.classList.add('on'); bindRem(); clearTimeout(calmT);
-      homeRot = setTimeout(() => { if (!$('#hsv')) return; hsv.classList.remove('on'); j++; shows = 0; svcOn = false; if (seen) c.start(); }, SLIDE);
+      homeRot = setTimeout(() => { if (!$('#hsv')) return; j++; if (slot++ % 3 === 1 && showTv()) return; hsv.classList.remove('on'); shows = 0; svcOn = false; if (seen) c.start(); }, SLIDE);
     }
     if (hsv) { showSvc(); setTimeout(() => hsv.classList.remove('now0'), 60); if (!isWide()) { const fit = () => { const hi = $('.hi', hsv); if (hi && hi.offsetHeight > hh.offsetHeight) hh.style.height = hi.offsetHeight + 'px'; }; fit(); const lg = $('.cdl', hsv); if (lg && !lg.complete) lg.addEventListener('load', fit, { once: true }); } }
     pvStop(); PV.io = new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting && e.intersectionRatio >= 0.4; if (seen && !svcOn) c.start(); else if (!seen) c.pause(); }), { threshold: [0, 0.4, 1] });
